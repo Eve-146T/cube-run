@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g3d.Environment
 import com.badlogic.gdx.graphics.g3d.ModelBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
-import cube.run.BuildConfig
+import cube.run.core.BuildFlags
 import cube.run.core.Gdx3DGame
 import cube.run.core.GameSession
 import cube.run.core.Stage
@@ -324,7 +324,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         }
         track.portalEvery = if (Settings.devMode || Settings.testSpaceWorld) 28 else 110 - 14 * Progress.level(Progress.PORTALS) // dev: portals galore too
         powerUps.reset(); redPill.reset()
-        if (BuildConfig.DEBUG && BuildConfig.JACKPOT_TEST_WORLD && !Settings.performanceCourse) {
+        if (BuildFlags.debug && BuildFlags.jackpotTestWorld && !Settings.performanceCourse) {
             track.portalPool = emptyList()
             powerUps.magnet.start(3600f)
         }
@@ -375,7 +375,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     /** A fatal hit. */
     private fun crash() {
         if (dead) return
-        if ((BuildConfig.DEBUG || BuildConfig.PERFORMANCE_TEST) && testCrashObserver != null) { testCrashObserver!!.invoke(); return }
+        if ((BuildFlags.debug || BuildFlags.performanceTest) && testCrashObserver != null) { testCrashObserver!!.invoke(); return }
         if (Progress.useRevive()) { secondWind(); return }
         if (reachingForBox()) session.riskyBoxDeath()
         die()
@@ -398,7 +398,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      */
     private fun fallIntoSpace(kind: VoidFall.Kind, row: Row? = null) {
         if (dead) return
-        if (BuildConfig.DEBUG && testCrashObserver != null) { testCrashObserver!!.invoke(); return }
+        if (BuildFlags.debug && testCrashObserver != null) { testCrashObserver!!.invoke(); return }
         if (reachingForBox()) session.riskyBoxDeath()
         loseRoad(kind, row)
     }
@@ -499,7 +499,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      * there to land on. A tar pit is never a hole: touching it is a crash.
      */
     private fun voidBeneath(px: Float): Boolean {
-        if (BuildConfig.DEBUG && testCrashObserver != null) return false
+        if (BuildFlags.debug && testCrashObserver != null) return false
         if (bonus == Bonus.SPACE && abs(px) > Lanes.halfRoad) return true
         for (row in track.rows) {
             if (abs(row.z) >= 0.86f) continue
@@ -996,7 +996,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             if (t > curTier) { curTier = t; fx.tierUp(t, worldHue()); rig.punch(0.5f) }
         }
         track.tier = curTier
-        if (BuildConfig.DEBUG && Settings.devMode && Settings.testJetEvery >= 0f && started && !dead && !player.flying && runT > 2f) {
+        if (BuildFlags.debug && Settings.devMode && Settings.testJetEvery >= 0f && started && !dead && !player.flying && runT > 2f) {
             jetGroundT += dt // dev: another flight after a beat on the ground
             if (jetGroundT >= Settings.testJetEvery) { jetGroundT = 0f; collectPickup(Row(-0.5f, arrayListOf()).apply { pickup = Pickup.JET }, -0.5f) }
         }

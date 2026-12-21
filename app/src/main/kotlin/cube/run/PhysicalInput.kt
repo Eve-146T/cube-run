@@ -3,13 +3,9 @@ package cube.run.core
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import cube.run.core.PhysicalAction
 import cube.run.core.gfx.TouchInput
 import kotlin.math.abs
-
-enum class PhysicalAction(val swipe: Int? = null) {
-    LEFT(TouchInput.LEFT), RIGHT(TouchInput.RIGHT), UP(TouchInput.UP), DOWN(TouchInput.DOWN),
-    CONFIRM, BACK, PAUSE, BOOST,
-}
 
 /** UI-thread input decoder. One press/axis excursion produces one discrete action. */
 class PhysicalInput(private val action: (PhysicalAction) -> Unit) {

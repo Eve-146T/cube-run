@@ -1,6 +1,6 @@
 package cube.run.data
 
-import android.content.SharedPreferences
+import cube.run.core.platform.KeyValueStore
 
 /** Calm, evolving cards. Earlier tiers stay earned; only the next goal is presented. */
 object Achievements {
@@ -96,9 +96,9 @@ object Achievements {
     )
     /** The achievements on offer. */
     val all = tracked.filterNot { it.id in parked }
-    private lateinit var prefs: SharedPreferences
+    private lateinit var prefs: KeyValueStore
     private val pending = LinkedHashMap<String, Unlock>()
-    internal fun init(preferences: SharedPreferences) { prefs = preferences; synchronized(this) { pending.clear() }; evaluate(false) }
+    internal fun init(preferences: KeyValueStore) { prefs = preferences; synchronized(this) { pending.clear() }; evaluate(false) }
     private fun value(definition: Definition): Int = when (definition.id) {
         "runner" -> Progress.achievementScore
         "coins" -> Progress.achievementCoins
@@ -126,9 +126,9 @@ object Achievements {
         val value = value(definition)
         val earned = earnedTiers(definition, value)
         val awarded = if (::prefs.isInitialized && Progress.achievementsUnlocked)
-            prefs.getInt(definition.earnedKey, 0).coerceIn(0, definition.thresholds.size) else 0
+            prefs.int(definition.earnedKey, 0).coerceIn(0, definition.thresholds.size) else 0
         val achieved = maxOf(earned, awarded)
-        val claimed = if (::prefs.isInitialized) prefs.getInt(definition.claimedKey, 0).coerceIn(0, achieved) else 0
+        val claimed = if (::prefs.isInitialized) prefs.int(definition.claimedKey, 0).coerceIn(0, achieved) else 0
         return Snapshot(definition, value, achieved, claimed)
     }
     fun snapshot(): List<Snapshot> = all.map(::snapshot)
@@ -136,11 +136,11 @@ object Achievements {
         if (!::prefs.isInitialized || !Progress.achievementsUnlocked) return
         // Most pickups and score changes cross no tier. Read only what awarding
         // needs; snapshots and their claimed-tier reads belong to the UI.
-        var edit: SharedPreferences.Editor? = null
+        var edit: KeyValueStore.Editor? = null
         for (index in all.indices) {
             val definition = all[index]
             if (Progress.zenRun && definition.id != "monk") continue
-            val previous = prefs.getInt(definition.earnedKey, 0)
+            val previous = prefs.int(definition.earnedKey, 0)
             val earned = maxOf(earnedTiers(definition, value(definition)), previous.coerceIn(0, definition.thresholds.size))
             if (earned > previous) {
                 val changes = edit ?: prefs.edit().also { edit = it }

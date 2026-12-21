@@ -1,6 +1,6 @@
 package cube.run.intro
 
-import android.os.SystemClock
+
 
 /** One clock shared by the native view and GL; loading never restarts the animation. */
 class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROSE) {
@@ -15,7 +15,7 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
     @Synchronized fun start() {
         // A first frame may arrive after onPause during a window transition.
         // Start at the paused instant so resume cannot move the origin into the future.
-        if (startNanos == 0L) startNanos = pausedNanos.takeIf { it != 0L } ?: SystemClock.elapsedRealtimeNanos()
+        if (startNanos == 0L) startNanos = pausedNanos.takeIf { it != 0L } ?: System.nanoTime()
     }
     /** Android already animated the cube in its starting window. Continue that time. */
     fun adoptSystemStart(epochMillis: Long, durationMillis: Long = 1000L) {
@@ -36,7 +36,7 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
     @Synchronized private fun elapsedSeconds(): Float {
         val start = startNanos
         if (start == 0L) return 0f
-        val now = pausedNanos.takeIf { it != 0L } ?: SystemClock.elapsedRealtimeNanos()
+        val now = pausedNanos.takeIf { it != 0L } ?: System.nanoTime()
         return ((now-start)/1e9f).coerceAtLeast(0f)
     }
     fun motionSeconds(): Float = elapsedSeconds()+spinOffset
@@ -55,11 +55,11 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
         else -> OpeningPose.ease((elapsedSeconds()-tintStart)/.24f)
     }
     fun finish() { ended = true }
-    @Synchronized fun pause() { if (pausedNanos == 0L) pausedNanos = SystemClock.elapsedRealtimeNanos() }
+    @Synchronized fun pause() { if (pausedNanos == 0L) pausedNanos = System.nanoTime() }
     @Synchronized fun resume() {
         val paused = pausedNanos
         if (paused != 0L) {
-            if (startNanos != 0L) startNanos += SystemClock.elapsedRealtimeNanos()-paused
+            if (startNanos != 0L) startNanos += System.nanoTime()-paused
             pausedNanos = 0L
         }
     }

@@ -1,11 +1,12 @@
 package cube.run.data
 
-import android.content.Context
-import android.content.SharedPreferences
+import cube.run.core.BuildFlags
+import cube.run.core.platform.KeyValueStore
+import cube.run.core.platform.KeyValueStores
 
 /** Persistent player-facing options. Safe to read from the GL thread (values are @Volatile). */
 object Settings {
-    private lateinit var prefs: SharedPreferences
+    private lateinit var prefs: KeyValueStore
 
     /**
      * Master flag for the experimental "smooth control" feature *and* its UI.
@@ -94,13 +95,13 @@ object Settings {
     @Volatile var testJetEvery = -1f
 
     @Volatile private var performanceCourseSelected = false
-    val performanceCourse: Boolean get() = cube.run.BuildConfig.DEBUG && performanceCourseSelected
+    val performanceCourse: Boolean get() = BuildFlags.debug && performanceCourseSelected
     private var performancePreviousDev = false
     private var performancePreviousWorld = -1
 
     /** A process-scoped course: retries retain it, a fresh app process does not. */
     fun selectPerformanceCourse() {
-        if (!cube.run.BuildConfig.DEBUG) return
+        if (!BuildFlags.debug) return
         if (!performanceCourseSelected) {
             performancePreviousDev = devMode
             performancePreviousWorld = testWorld
@@ -120,17 +121,17 @@ object Settings {
         if (!performancePreviousDev) Progress.leaveDev()
     }
 
-    fun init(ctx: Context) {
-        prefs = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        multiSwipe = prefs.getBoolean("multi_swipe", false)
-        smoothControlPref = prefs.getBoolean("smooth_control", false)
-        smoothSensitivity = prefs.getFloat("smooth_sensitivity", 0.5f)
-        soundEnabled = prefs.getBoolean("sound_enabled", true)
-        hapticsEnabled = prefs.getBoolean("haptics_enabled", true)
-        volume = prefs.getInt("volume", VOLUME_STEPS).coerceIn(1, VOLUME_STEPS)
-        startSpeed = prefs.getInt("start_speed", 0).coerceIn(0, 10)
-        startSpeedEnabled = prefs.getBoolean("start_speed_enabled", true)
-        quietCoins = prefs.getBoolean("quiet_coins", !prefs.getBoolean("road_coins", true))
+    fun init(stores: KeyValueStores) {
+        prefs = stores.open("settings")
+        multiSwipe = prefs.boolean("multi_swipe", false)
+        smoothControlPref = prefs.boolean("smooth_control", false)
+        smoothSensitivity = prefs.float("smooth_sensitivity", 0.5f)
+        soundEnabled = prefs.boolean("sound_enabled", true)
+        hapticsEnabled = prefs.boolean("haptics_enabled", true)
+        volume = prefs.int("volume", VOLUME_STEPS).coerceIn(1, VOLUME_STEPS)
+        startSpeed = prefs.int("start_speed", 0).coerceIn(0, 10)
+        startSpeedEnabled = prefs.boolean("start_speed_enabled", true)
+        quietCoins = prefs.boolean("quiet_coins", !prefs.boolean("road_coins", true))
         if (prefs.contains("dev_mode")) prefs.edit().remove("dev_mode").apply() // was persisted once; never again
     }
 

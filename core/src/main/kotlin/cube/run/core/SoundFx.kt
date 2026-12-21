@@ -1,9 +1,7 @@
 package cube.run.core
 
-import android.content.Context
 import cube.run.data.Settings
-import android.media.AudioAttributes
-import android.media.SoundPool
+import cube.run.core.platform.SoundSink
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.concurrent.thread
@@ -28,32 +26,30 @@ object SoundFx {
     @Volatile var testMutedName: String? = null
     @Volatile var testObserver: ((String, Long, Long, Int) -> Unit)? = null
     private const val SR = 44100
-    // Loop controls need the pool as well as the queued one-shot playback worker.
-    private var pool: SoundPool? = null
+    // The platform sink owns the actual playback (a SoundPool on Android,
+    // libGDX audio on the desktop); loops need it as well as the queued one-shots.
+    private var sink: SoundSink? = null
     private val ids = HashMap<String, Int>()
     @Volatile private var ready = false
     private data class Playback(val name: String, val id: Int, val volume: Float, val rate: Float)
     private var playback: SoundPlaybackQueue<Playback>? = null
 
     private var initializing = false
-    @Synchronized fun init(ctx: Context) {
+    @Synchronized fun init(sound: SoundSink, cacheDir: File) {
         if (initializing) return
         initializing = true
         thread(name = "sfx-load") {
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-            val p = SoundPool.Builder().setMaxStreams(12).setAudioAttributes(attrs).build()
-            pool = p
+            Thread.currentThread().priority = Thread.NORM_PRIORITY - 2
+            sink = sound
             playback = SoundPlaybackQueue { effect ->
                 if (Settings.soundEnabled) {
-                    val observer = if (cube.run.BuildConfig.DEBUG) testObserver else null
+                    val observer = if (BuildFlags.debug) testObserver else null
                     val before = if (observer != null) System.nanoTime() else 0L
-                    val stream = p.play(effect.id, effect.volume, effect.volume, 1, 0, effect.rate)
+                    val stream = sound.play(effect.id, effect.volume, effect.rate)
                     observer?.invoke(effect.name, before, System.nanoTime(), stream)
                 }
             }
-            val dir = File(ctx.cacheDir, "sfx").apply { mkdirs() }
+            val dir = File(cacheDir, "sfx").apply { mkdirs() }
             val names = listOf("tap", "blip", "pop", "place", "perfect", "combo", "success", "fail", "whoosh", "boom", "coin", "rise", "slide", "fanfare", "drain", "bell",
                 "moonjump", "moonland", "flyby", "stardust", "hum", "bubble_ready", "buy")
             // A redesigned sound gets a new file name, so installed games synthesize it again.
@@ -62,18 +58,15 @@ object SoundFx {
             if (names.any { !file(it).exists() || file(it).length() == 0L }) {
                 for ((name, pcm) in synthAll()) if (!file(name).exists() || file(name).length() == 0L) file(name).writeBytes(wav(pcm))
             }
-            val loaded = java.util.concurrent.atomic.AtomicInteger(0)
-            val submitted = java.util.concurrent.atomic.AtomicBoolean(false)
-            fun publish() { if (submitted.get() && loaded.get() >= names.size) ready = true }
-            p.setOnLoadCompleteListener { _, _, _ -> loaded.incrementAndGet(); publish() }
-            for (name in names) ids[name] = p.load(file(name).path, 1)
-            submitted.set(true); publish()
+            // The sink reports readiness once every sample can actually play.
+            val loadedIds = sound.load(names, ::file) { ready = true }
+            for ((name, id) in loadedIds) ids[name] = id
         }
     }
 
     fun play(name: String, rate: Float = 1f, vol: Float = 1f) {
         if (!ready || !Settings.soundEnabled) return
-        if (cube.run.BuildConfig.DEBUG && name == testMutedName) return
+        if (BuildFlags.debug && name == testMutedName) return
         val id = ids[name] ?: return
         val v = vol.coerceIn(0f, 1f) * Settings.soundGain
         playback?.offer(Playback(name, id, v, rate.coerceIn(0.5f, 2f)))
@@ -84,16 +77,16 @@ object SoundFx {
         if (!ready || !Settings.soundEnabled) return 0
         val id = ids[name] ?: return 0
         val v = vol.coerceIn(0f, 1f) * Settings.soundGain
-        return pool?.play(id, v, v, 2, -1, 1f) ?: 0
+        return sink?.loop(id, v) ?: 0
     }
 
     fun setVolume(stream: Int, vol: Float) {
         if (stream == 0) return
         val v = vol.coerceIn(0f, 1f) * Settings.soundGain
-        pool?.setVolume(stream, v, v)
+        sink?.setVolume(stream, v)
     }
 
-    fun stop(stream: Int) { if (stream != 0) pool?.stop(stream) }
+    fun stop(stream: Int) { if (stream != 0) sink?.stop(stream) }
 
     // ------------------------------------------------------------------ synth
 

@@ -1,0 +1,39 @@
+package cube.run.desktop
+
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
+import cube.run.core.BuildFlags
+import cube.run.core.LaunchTrace
+import cube.run.data.Progress
+import cube.run.data.Scores
+import cube.run.data.Settings
+import java.io.File
+
+/**
+ * Cube Run on the desktop: the platform-neutral `:core` game on the LWJGL3
+ * backend, with keyboard + mouse steering and a minimal text overlay instead
+ * of the Android view HUD (menus, shop and wardrobe stay Android-only).
+ *
+ * Persistence lives in `~/.config/cube-run` (scores, wallet,
+ * settings) so runs and the coin bank survive restarts.
+ */
+fun main() {
+    BuildFlags.debug = java.lang.Boolean.getBoolean("cubeRun.debug") // -DcubeRun.debug=true
+    val stores = FileStores(File(System.getProperty("user.home"), ".config/cube-run"))
+    Scores.init(stores)
+    Settings.init(stores)
+    Progress.init(stores)
+    LaunchTrace.mark("desktop start")
+    val config = Lwjgl3ApplicationConfiguration().apply {
+        setTitle("Cube Run")
+        // The run is portrait: a tall window by default, but free to resize.
+        setWindowedMode(450, 800)
+        setResizable(true)
+        setWindowSizeLimits(320, 480, -1, -1)
+        // The Android host uses GLES 3 (falling back to 2); match it with desktop GL 3.
+        setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2)
+        setForegroundFPS(60)
+        setIdleFPS(15)
+    }
+    Lwjgl3Application(DesktopGame(), config)
+}

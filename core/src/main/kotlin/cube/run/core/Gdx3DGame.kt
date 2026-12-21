@@ -66,7 +66,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     }
 
     /** GL-thread resets happen before drawing, so the next complete scene swap is sufficient. */
-    internal fun afterNextSceneFrame(action: () -> Unit) {
+    fun afterNextSceneFrame(action: () -> Unit) {
         sceneCallback = SceneCallback(sceneFramesDrawn+1, action)
     }
     private var firstFrameDrawn = false
@@ -217,7 +217,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
 
     override fun create() {
         LaunchTrace.mark("gl create")
-        cube.run.crash.CrashCatcher.note("GPU", "${Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER)} · ${Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION)}")
+        CrashNotes.note("GPU", "${Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER)} · ${Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION)}")
         cam = PerspectiveCamera(60f, sw.toFloat(), sh.toFloat()).apply {
             position.set(7f, 7f, 7f)
             lookAt(0f, 0f, 0f)

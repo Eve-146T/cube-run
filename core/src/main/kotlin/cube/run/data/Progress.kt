@@ -1,7 +1,7 @@
 package cube.run.data
 
-import android.content.Context
-import android.content.SharedPreferences
+import cube.run.core.platform.KeyValueStore
+import cube.run.core.platform.KeyValueStores
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -14,8 +14,8 @@ import kotlin.random.Random
  * at run start, so every field is @Volatile.
  */
 object Progress {
-    private lateinit var prefs: SharedPreferences
-    private lateinit var appContext: Context
+    private lateinit var prefs: KeyValueStore
+    private lateinit var stores: KeyValueStores
 
     /**
      * A permanent upgrade: the duration of one power-up, bought one level at a
@@ -175,8 +175,8 @@ object Progress {
         private set
     /** Read both histories so an already-open activity cannot hide an older saved record. */
     val achievementScore: Int get() = maxOf(bestRunScore,
-        if (::appContext.isInitialized) appContext.getSharedPreferences("scores", Context.MODE_PRIVATE)
-            .getInt("best_cuberun", 0) else 0)
+        if (::stores.isInitialized) stores.open("scores")
+            .int("best_cuberun", 0) else 0)
     @Volatile var totalPowerups = 0
         private set
     @Volatile var maxBubbles = 0
@@ -343,44 +343,44 @@ object Progress {
     private fun saturatedAdd(a: Int, b: Int): Int = (a.toLong() + b).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
 
-    fun init(ctx: Context) {
-        appContext = ctx.applicationContext
-        prefs = appContext.getSharedPreferences("progress", Context.MODE_PRIVATE)
-        coins = prefs.getInt("coins", 0)
+    fun init(storeSource: KeyValueStores) {
+        stores = storeSource
+        prefs = stores.open("progress")
+        coins = prefs.int("coins", 0)
         if (prefs.contains(DEV_BANK)) leaveDev() // dev mode never survives a launch; neither does its bank
-        bubbles = prefs.getInt("bubbles", 0)
-        bubbleLevel = prefs.getInt(BUBBLE.key, 0)
-        magnetLevel = prefs.getInt(MAGNET.key, 0)
-        multLevel = prefs.getInt(MULT.key, 0)
-        jetLevel = prefs.getInt(JET.key, 0)
-        revives = prefs.getInt("revives", 0)
-        coalAlchemyRevealed = prefs.getBoolean("coal_alchemy_revealed", false)
-        for (u in perks) perkLevels[u.key] = prefs.getInt(u.key, 0)
-        for (k in Shards.all) shardCounts[k.id] = prefs.getInt("shards_${k.id}", 0)
-        skin = prefs.getInt("skin", 0)
-        ownedSkins = prefs.getInt("owned_skins", 1) or 1
-        bubbleSkin = prefs.getInt("bubble_skin", 0)
-        ownedBubbleSkins = prefs.getInt("owned_bubble_skins", 1) or 1
-        trail = prefs.getInt("trail", 0)
-        ownedTrails = prefs.getInt("owned_trails", 1) or 1
-        totalCoins = prefs.getInt("total_coins", 0)
-        runs = prefs.getInt("runs", 0)
-        boxesOpened = prefs.getInt("boxes_opened", 0)
-        boxCoinStreak = prefs.getInt("box_coin_streak", 0).coerceIn(0, 2)
-        achievementsUnlocked = prefs.getBoolean("achievements_unlocked", false)
-        bestRunScore = maxOf(prefs.getInt("achievement_best_score", 0), ctx.applicationContext.getSharedPreferences("scores", Context.MODE_PRIVATE).getInt("best_cuberun", 0))
-        totalPowerups = prefs.getInt("total_powerups", 0)
-        maxBubbles = maxOf(bubbles, prefs.getInt("max_bubbles", 0))
-        maxRunBounces = prefs.getInt("max_run_bounces", 0)
+        bubbles = prefs.int("bubbles", 0)
+        bubbleLevel = prefs.int(BUBBLE.key, 0)
+        magnetLevel = prefs.int(MAGNET.key, 0)
+        multLevel = prefs.int(MULT.key, 0)
+        jetLevel = prefs.int(JET.key, 0)
+        revives = prefs.int("revives", 0)
+        coalAlchemyRevealed = prefs.boolean("coal_alchemy_revealed", false)
+        for (u in perks) perkLevels[u.key] = prefs.int(u.key, 0)
+        for (k in Shards.all) shardCounts[k.id] = prefs.int("shards_${k.id}", 0)
+        skin = prefs.int("skin", 0)
+        ownedSkins = prefs.int("owned_skins", 1) or 1
+        bubbleSkin = prefs.int("bubble_skin", 0)
+        ownedBubbleSkins = prefs.int("owned_bubble_skins", 1) or 1
+        trail = prefs.int("trail", 0)
+        ownedTrails = prefs.int("owned_trails", 1) or 1
+        totalCoins = prefs.int("total_coins", 0)
+        runs = prefs.int("runs", 0)
+        boxesOpened = prefs.int("boxes_opened", 0)
+        boxCoinStreak = prefs.int("box_coin_streak", 0).coerceIn(0, 2)
+        achievementsUnlocked = prefs.boolean("achievements_unlocked", false)
+        bestRunScore = maxOf(prefs.int("achievement_best_score", 0), stores.open("scores").int("best_cuberun", 0))
+        totalPowerups = prefs.int("total_powerups", 0)
+        maxBubbles = maxOf(bubbles, prefs.int("max_bubbles", 0))
+        maxRunBounces = prefs.int("max_run_bounces", 0)
         // Records, not progress: a finished card shows the best run, so nothing caps them at the goal.
-        bestCenteredScore = prefs.getInt("best_centered_score", 0).coerceAtLeast(0)
-        bestCoinlessScore = prefs.getInt("best_coinless_score", 0).coerceAtLeast(0)
-        maxRunMissedBoxes = prefs.getInt("max_run_missed_boxes", 0).coerceAtLeast(0)
+        bestCenteredScore = prefs.int("best_centered_score", 0).coerceAtLeast(0)
+        bestCoinlessScore = prefs.int("best_coinless_score", 0).coerceAtLeast(0)
+        maxRunMissedBoxes = prefs.int("max_run_missed_boxes", 0).coerceAtLeast(0)
         // Retain old progress and rewards when replacing Cookie Clicker.
-        totalHapticTaps = prefs.getInt("total_haptic_taps", prefs.getInt("total_mute_toggles", 0)).coerceAtLeast(0)
-        voidPurchases = prefs.getInt("void_purchases", 0).coerceAtLeast(0)
+        totalHapticTaps = prefs.int("total_haptic_taps", prefs.int("total_mute_toggles", 0)).coerceAtLeast(0)
+        voidPurchases = prefs.int("void_purchases", 0).coerceAtLeast(0)
         achievementMetrics.clear()
-        for (definition in Achievements.tracked) achievementMetrics[definition.id] = prefs.getInt("metric_${definition.id}", 0).coerceAtLeast(0)
+        for (definition in Achievements.tracked) achievementMetrics[definition.id] = prefs.int("metric_${definition.id}", 0).coerceAtLeast(0)
         achievementMetrics["regular"] = maxOf(metric("regular"), runs)
         shopSpendSerial = 0; shopOpenSerial = -1
         unbankedRunCoins = 0
@@ -395,11 +395,10 @@ object Progress {
     @Synchronized fun resetForDeveloper(): Boolean {
         if (!Settings.devMode || !::prefs.isInitialized) return false
         val progressSaved = prefs.edit().clear().commit()
-        val scoresSaved = appContext.getSharedPreferences("scores", Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        val scoresSaved = stores.open("scores").edit().clear().commit()
         // Reload every cached counter, equipped item and achievement queue from fresh defaults.
         // The old pre-dev bank is intentionally gone too; toggling dev off must not restore it.
-        init(appContext)
+        init(stores)
         return progressSaved && scoresSaved
     }
 
@@ -428,7 +427,7 @@ object Progress {
 
     @Synchronized fun leaveDev() {
         if (!prefs.contains(DEV_BANK)) return
-        coins = prefs.getInt(DEV_BANK, coins)
+        coins = prefs.int(DEV_BANK, coins)
         prefs.edit().remove(DEV_BANK).putInt("coins", coins).apply()
     }
 
@@ -447,7 +446,7 @@ object Progress {
         if (amount <= 0 || coins.toLong() + amount > Int.MAX_VALUE) return 0
         // Dev mode replaces the spendable bank, but claims are permanent. Preserve
         // their payout in the real bank too, so leaving dev cannot erase a reward.
-        val realBank = if (prefs.contains(DEV_BANK)) prefs.getInt(DEV_BANK, 0) else null
+        val realBank = if (prefs.contains(DEV_BANK)) prefs.int(DEV_BANK, 0) else null
         if (realBank != null && realBank.toLong() + amount > Int.MAX_VALUE) return 0
         val balance = coins + amount
         prefs.edit()
@@ -474,13 +473,13 @@ object Progress {
     @Synchronized internal fun redeemCode(code: RedeemCodes.Definition): RedeemCodes.Result {
         if (!::prefs.isInitialized) return RedeemCodes.Result.Unavailable
         val marker = "code_redeemed_${code.id}"
-        if (prefs.getBoolean(marker, false)) return RedeemCodes.Result.AlreadyUsed
+        if (prefs.boolean(marker, false)) return RedeemCodes.Result.AlreadyUsed
         val edit = prefs.edit().putBoolean(marker, true)
         val rollback = prefs.edit().remove(marker)
         var balance = coins
         when (val effect = code.effect) {
             is RedeemCodes.Effect.Coins -> {
-                val realBank = if (prefs.contains(DEV_BANK)) prefs.getInt(DEV_BANK, 0) else null
+                val realBank = if (prefs.contains(DEV_BANK)) prefs.int(DEV_BANK, 0) else null
                 if (effect.amount <= 0 || coins.toLong() + effect.amount > Int.MAX_VALUE ||
                     (realBank != null && realBank.toLong() + effect.amount > Int.MAX_VALUE)) return RedeemCodes.Result.Unavailable
                 balance += effect.amount
@@ -494,7 +493,7 @@ object Progress {
             is RedeemCodes.Effect.Unlock -> {
                 val key = "code_unlock_${effect.key}"
                 edit.putBoolean(key, true)
-                if (prefs.contains(key)) rollback.putBoolean(key, prefs.getBoolean(key, false)) else rollback.remove(key)
+                if (prefs.contains(key)) rollback.putBoolean(key, prefs.boolean(key, false)) else rollback.remove(key)
             }
         }
         if (!edit.commit()) {
@@ -507,7 +506,7 @@ object Progress {
 
     /** Future secret settings can reveal themselves using a code's persistent unlock flag. */
     @Synchronized fun isCodeUnlocked(key: String): Boolean =
-        ::prefs.isInitialized && prefs.getBoolean("code_unlock_$key", false)
+        ::prefs.isInitialized && prefs.boolean("code_unlock_$key", false)
 
     /** One more run finished (for the stats). */
     @Synchronized fun countRun() {

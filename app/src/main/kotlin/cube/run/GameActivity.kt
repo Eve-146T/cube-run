@@ -157,13 +157,13 @@ open class GameActivity : AndroidApplication() {
         hostSession = session
         // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
         val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
-        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).also { openingClock = it } else null
+        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(cube.run.platform.AndroidStores(this))).also { openingClock = it } else null
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld
             else -> cube.run.data.Worlds.all.random().id
         }
-        cube.run.intro.LaunchAppearance.remember(this, firstWorld)
+        cube.run.intro.rememberLaunchAppearance(this, firstWorld)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
             openingClock = clock, firstWorld = firstWorld)
