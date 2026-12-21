@@ -33,7 +33,48 @@ Latest APK: [GitHub releases](https://github.com/Eve-146T/cube-run/releases/late
 - If you're a pro gamer you can press the headstart icon up to 5 times to start faster
 
 
+## Desktop-Version (Linux)
+
+Dieser Fork portiert Cube Run zusätzlich als Linux-Desktop-Version — das
+plattformneutrale Spiel liegt jetzt im eigenen Modul `:core`, der Desktop-Host
+(`:desktop`) läuft auf dem libGDX-LWJGL3-Backend mit Maus- und
+Tastatursteuerung. Die Android-Fassung bleibt unverändert und baut wie gehabt.
+
+**Bauen & Starten** (JDK 17+):
+
+```bash
+./gradlew desktop:run      # direkt aus dem Checkout spielen
+./gradlew desktop:dist     # oder als Jar: desktop/build/libs/desktop.jar
+java -jar desktop/build/libs/desktop.jar
+./gradlew :app:assembleDebug   # Android-APK (unverändert)
+```
+
+**Steuerung** (Tastatur und Maus, parallel zur Touch-/Swipe-Steuerung):
+
+| Taste / Geste                              | Aktion                                  |
+| ------------------------------------------ | --------------------------------------- |
+| `WASD` oder Pfeiltasten links/rechts       | eine Spur wechseln                      |
+| `WASD` oder Pfeiltasten hoch               | springen                               |
+| `WASD` oder Pfeiltasten runter             | rutschen — in der Luft: Slam            |
+| `Enter` / `Leertaste` / Klick              | Run starten; Doppel-Tipp: Bubble-Schild  |
+| `P` oder `Esc`                             | Pause / Weiter                          |
+| `B`                                        | Boost                                    |
+| `R`                                        | Neustart                                |
+| Maus-Drag                                  | Swipe-Ersatz (wie Finger-Wischen)        |
+
+Bestwert, Coin-Wallet und Einstellungen liegen unter `~/.config/cube-run/`.
+Details: [`desktop/README.md`](desktop/README.md), Änderungsübersicht:
+[`STATUS.md`](STATUS.md).
+
 ## License
 
 Cube Run is free software, licensed under the
 [GNU General Public License v3.0](LICENSE). Built with [libGDX](https://libgdx.com/).
+
+This fork keeps the original project under the same
+[GPL v3](LICENSE) license. All credit for Cube Run — the game, its design and
+its content — goes to the original authors,
+[Eve-146T](https://github.com/Eve-146T) and the
+[cube-run contributors](https://github.com/Eve-146T/cube-run/graphs/contributors);
+the Linux desktop port in this fork is a derivative work under the same
+license.

@@ -108,6 +108,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(project(":bot"))
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

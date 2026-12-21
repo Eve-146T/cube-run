@@ -16,6 +16,9 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import cube.run.platform.AndroidHapticsDriver
+import cube.run.platform.AndroidStores
+import cube.run.platform.SoundPoolSink
 import android.widget.ScrollView
 import android.widget.TextView
 import cube.run.GameActivity
@@ -47,7 +50,7 @@ class UhOhActivity : Activity() {
         super.onCreate(savedInstanceState)
         kit = UiKit(this)
         // The game's tap sound and buzzes, following the player's settings.
-        runCatching { Settings.init(this); Haptics.init(this); SoundFx.init(this) }
+        runCatching { val stores = AndroidStores(this); Settings.init(stores); Haptics.init(AndroidHapticsDriver(this)); SoundFx.init(SoundPoolSink(), cacheDir) }
         val report = CrashLog.named(this, intent.getStringExtra(EXTRA_REPORT)) ?: CrashLog.pending(this) ?: CrashLog.reports(this).firstOrNull()
         CrashLog.clearPending(this)
         if (report == null) { playAgain(); return }
