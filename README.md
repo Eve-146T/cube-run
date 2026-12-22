@@ -8,7 +8,7 @@ Endless runner but you are cube.
 > [!TIP]
 > Cube run is made using agentic engineering and vibe coded pull requests are welcome here! 
     
-Latest APK: [GitHub releases](https://github.com/marv-in1/cube-run-pc/releases).
+Latest AppImage: [GitHub releases](https://github.com/marv-in1/cube-run-pc/releases).
 
 ## Screenshots
 
