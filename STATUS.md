@@ -285,6 +285,33 @@ sollten zentriert sein und zentrieren). Live gezoomt verifiziert:
 Labels/Hinweise beginnen sauber neben den Kacheln, devScript ohne
 Exceptions.
 
+## Feature: Geschenk-Sequenz nach dem Tod (22.12.)
+
+Der Test zeigte: mit eingesammelten Mystery-Boxen ins Ziel kommen und
+sterben löste die Auspack-Sequenz nicht aus — der Port zeigte nur ein
+„×N" auf der Results-Karte (bewusst nicht portiert gewesen).
+
+Nachgeholt, originalgetreu über die Core-Engine (die die Sequenz längst
+mitbringt — es fehlte nur die UI): Results-Karte zeigt bei Boxen im Run
+den **OPEN GIFTS**-Button → `Stage.mode = Stage.BOX` (die 3D-Geschenk-
+bühne des Originals: Box fällt ein, wackelt bei jedem Klick stärker,
+zerplatzt, Prize hängt mit Funkenspur, Münzen springen weg, Sonnen-
+strahl in Reward-Farbe) mit Überschrift, Boxen-Rack (geöffnete dimmen),
+Footer-Hinweis im Original-Wortlaut (TAP TO OPEN → SKIP → NEXT BOX →
+MENU) und der Reward-Karte (Coins +N mit Münz-Icon, BUBBLE SHIELD +N,
+Shards +N mit Shard-Diamant in Kindsfarbe, Skin mit „NEW KATEGORIE!" +
+Name). `DesktopSession.boxOpened` (vorher no-op) leitet den Reward an
+den Results-Flow. Wie im Original: nach der letzten Box ein Klick →
+Menü.
+
+Verifikation: devScript um Geschenk-Schritte erweitert
+(`-DcubeRun.testBoxes=N`), live gescreenshotet — Results-Karte mit
+OPEN GIFTS, 3D-Bühne mit Box im Shake, Reward-Karte Skin („NEW TRAIL!
+STARTER SPARKS"), zweite Box, Reward-Karte „+39" Coins; danach sauber
+ins Menü. Normales devScript ohne Boxen: unverändert grün (keine
+OPEN GIFTS-Button). Spielstand des Nutzers für den Test gesichert und
+zurückgespielt.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`

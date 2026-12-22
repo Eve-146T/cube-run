@@ -75,8 +75,17 @@ class DesktopSession : GameSession {
         boostOpen = open; boostTaps = taps; boostMax = max
     }
     override fun setBonus(id: Int) {}
-    /** Mystery boxes open on the Android gift stage; the desktop keeps them banked. */
-    override fun boxOpened(kind: Int, amount: Int, cat: Int, id: Int) {}
+    /** The 3D gift stage just opened a box; the results flow polls this. */
+    @Volatile var rewardSeq = 0; private set
+    @Volatile var rewardKind = 0; private set
+    @Volatile var rewardAmount = 0; private set
+    @Volatile var rewardCat = -1; private set
+    @Volatile var rewardId = -1; private set
+
+    override fun boxOpened(kind: Int, amount: Int, cat: Int, id: Int) {
+        rewardKind = kind; rewardAmount = amount; rewardCat = cat; rewardId = id
+        rewardSeq++
+    }
 
     override fun gameOver() {
         if (!over.compareAndSet(false, true)) return

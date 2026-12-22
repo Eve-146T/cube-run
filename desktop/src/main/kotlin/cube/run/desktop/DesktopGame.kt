@@ -60,6 +60,8 @@ class DesktopGame : ApplicationListener {
      * Android test bots; inert in normal builds.
      */
     private val devScript = BuildFlags.debug && java.lang.Boolean.getBoolean("cubeRun.devScript")
+    /** Debug: inject collected mystery boxes into the scripted run, then walk the gift flow. */
+    private val testBoxes = if (BuildFlags.debug) System.getProperty("cubeRun.testBoxes")?.toIntOrNull() ?: 0 else 0
     private var scriptT = 0f
 
     override fun create() {
@@ -238,11 +240,18 @@ class DesktopGame : ApplicationListener {
         scriptT += dt
         fun at(step: Int, t: Float, cond: Boolean = true) = scriptStep == step && scriptT >= t && cond
         when {
-            at(0, 1f, state == GameState.MENU) -> { scriptStep = 1; startRun() }
+            at(0, 1f, state == GameState.MENU) -> { scriptStep = 1; startRun(); if (testBoxes > 0) session.setBoxes(testBoxes) }
             at(1, 3.2f, state == GameState.RUN && session.runStarted) -> { scriptStep = 2; openPause() }
             at(2, 5.2f) -> { scriptStep = 3; resumeRun() }
             at(3, 7f, state == GameState.RUN && session.runStarted) -> { scriptStep = 4; Stage.endRun = true }
-            at(4, 12.5f, state == GameState.OVER) -> { scriptStep = 5; toMenu() }
+            at(4, 12.5f, state == GameState.OVER) -> {
+                if (testBoxes > 0) { scriptStep = 20; gameOver.debugOpenGifts() } else { scriptStep = 5; toMenu() }
+            }
+            // the gift flow: tap per box, then the final tap leaves to the menu
+            at(20, 14.5f, state == GameState.OVER) -> { scriptStep = 21; gameOver.debugTap() }
+            at(21, 17.5f, state == GameState.OVER) -> { scriptStep = 22; gameOver.debugTap() }
+            at(22, 20.5f, state == GameState.OVER) -> { scriptStep = 23; gameOver.debugTap() }
+            at(23, 22.5f, state == GameState.MENU) -> Gdx.app.exit()
             at(5, 13.2f, state == GameState.MENU) -> { scriptStep = 6; openShop() }
             at(6, 15.4f, state == GameState.SHOP) -> { scriptStep = 7; leaveShop() }
             at(7, 16f, state == GameState.MENU) -> { scriptStep = 8; openWardrobe() }
@@ -251,7 +260,7 @@ class DesktopGame : ApplicationListener {
             at(10, 18.6f, state == GameState.MENU) -> { scriptStep = 11; openAchievements() } // debug walks the page even when locked
             at(11, 20.5f, state == GameState.ACHIEVEMENTS) -> { scriptStep = 12; leaveAchievements() }
             scriptT >= 21f && scriptStep >= 10 -> Gdx.app.exit() // achievements skipped when locked
-            scriptT >= 26f -> Gdx.app.exit() // safety net: never wedge a scripted run
+            scriptT >= 32f -> Gdx.app.exit() // safety net: never wedge a scripted run
         }
     }
 
