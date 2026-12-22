@@ -13,17 +13,8 @@ Latest AppImage: [GitHub releases](https://github.com/marv-in1/cube-run-pc/relea
 ## Screenshots
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="22%" alt="Cube Run main menu in Candy Fields">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="22%" alt="Lollipops and a giant donut line the road in Candy Fields">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="22%" alt="Grab coins under the Neon City skyline">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="22%" alt="A long road through the crystal fields of Lava Caves">
-</p>
-
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="22%" alt="A donut planet floats beside the glass road in Outer Space">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="22%" alt="Pick a bubble shield in the wardrobe">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="22%" alt="A bubble shield saves a run in Sunset Dunes">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="22%" alt="Roll past the ice castle in Frost Peaks">
+  <img src="Bildschirmfoto_20261222_125822.png" width="50%" alt="Cube Run main menu">
+  
 </p>
 
 ## Gameplay
