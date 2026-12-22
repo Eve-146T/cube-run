@@ -10,8 +10,12 @@ import com.badlogic.gdx.graphics.Color
  */
 object DTheme {
     // ---- surfaces
-    val PAGE_TOP = Color(0xFFE4F3FF.toInt())
-    val PAGE_BOTTOM = Color(0xD9F2FFFF.toInt())
+    // Android's page gradient (FFE4F3/D9F2FF) is near-white: on a desktop-sized
+    // window it reads as a glaring, washed-out surface with the white cards barely
+    // separating (~6% contrast). The same pink-to-blue hues, deepened for the big
+    // screen: pastel still, but the cards stand out (~20%).
+    val PAGE_TOP = Color(0xFFC5E5FF.toInt())
+    val PAGE_BOTTOM = Color(0x9CD2FFFF.toInt())
     val CARD = Color(0xFFFFFFFF.toInt())
     val CARD_ALT = Color(0xF4F0FFFF.toInt())
     val SETTINGS_BLUE = Color(0xD9F2FFFF.toInt())

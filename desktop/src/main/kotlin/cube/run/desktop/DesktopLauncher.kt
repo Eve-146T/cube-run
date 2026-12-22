@@ -31,7 +31,8 @@ fun main() {
         // screen at the game's 450:800 aspect, so the UI (which scales with
         // the window) is readable on any display — 450×800 is the floor.
         val screen = Lwjgl3ApplicationConfiguration.getDisplayMode()
-        val h = (screen.height * 0.82f).toInt().coerceAtLeast(800)
+        // a debug override pins the window size (screenshot verification on displays smaller than the user's)
+        val h = (System.getProperty("cubeRun.windowHeight")?.toIntOrNull() ?: (screen.height * 0.82f).toInt()).coerceAtLeast(800)
         setWindowedMode((h * 450f / 800f).toInt().coerceAtLeast(450), h)
         setResizable(true)
         setWindowSizeLimits(320, 480, -1, -1)

@@ -322,6 +322,22 @@ die Zeile darunter (je halbe Breite); ohne Boxen bleibt das
 Original-Paar unverändert. Pixelmesse + Screenshot verifiziert, beide
 devScript-Varianten (mit/ohne Boxen) grün.
 
+## Bugfix: Erfolge-Menü „übersteuert/knallhell" (22.12.)
+
+Pixelanalyse: Die Pastell-Seite (Erfolge, Settings) hatte **52 % der
+Fläche bei Luminanz > 250** — Androids Seiten-Gradient
+(`FFE4F3`→`D9F2FF`) ist nahezu weiß, und die weißen Karten haben
+darauf nur ~6 % Kontrast. Auf dem Handy funktioniert das; auf einem
+Desktop-Fenster in Bildschirmhöhe wirkt es wie eine geblitzte,
+kontrastarme Weißfläche („tut in den Augen weh, nichts zu erkennen").
+
+Fix: Die Seiten-Farben auf denselben Rosa→Blau-Tönen vertieft
+(`FFC5E5`→`9CD2FF`, ~-12 % Helligkeit): weiterhin Pastell-Candy, aber
+die Karten heben sich jetzt deutlich ab (~20 % Kontrast) und die
+Bokeh-Kreise lesen. Bewusste, dokumentierte Desktop-Abweichung vom
+Android-Wert (Bildschirmgröße); nur die zwei hellen Seiten nutzen
+diese Tokens. Bei Fensterhöhe 1148 (Nutzer-Monitor) verifiziert.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`
