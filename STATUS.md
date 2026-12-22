@@ -1,6 +1,6 @@
 # Desktop-Port: Status
 
-**Stand:** 21.12.2026 · Branch `desktop-port` · GPL v3 (unverändert)
+**Stand:** 22.12.2026 · Branch `desktop-port` · GPL v3 (unverändert)
 
 Cube Run läuft jetzt zusätzlich als **Linux-Desktop-Version** (libGDX/LWJGL3) mit
 Maus- und Tastatursteuerung. Die Android-Fassung ist von der Umstellung technisch
@@ -30,10 +30,11 @@ parallel und unverändert.
      Touch interpretiert.
    - `DesktopSession` — die minimale `GameSession`-Implementierung (Score,
      Run-Coins → persistente Wallet, Boxen, Shards, Bestwert, Game-Over-Sound).
-   - `DesktopHud` — dezentes Text-Overlay (Score, Best, Coins, Statuszeile,
-     Steuerungs-Hinweis) als Ersatz für die Android-View-HUD. **Bewusst
-     minimal:** Menü, Shop, Garderobe und Erfolge bleiben Android-only
-   (nach Nutzervotum: „Minimal: Spiel + Overlay").
+   - UI (Vollversion, siehe unten): `MainMenuScreen`, `RunHud`, `PauseScreen`,
+     `GameOverScreen`, `SettingsScreen` + Immediate-Mode-Widget-Kit
+     (`ui/DTheme`, `ui/DFonts`, `ui/Draw`, `ui/DUi`) — der komplette App-Flow
+     im Original-Candy-Design. (Das frühere Text-Overlay `DesktopHud` wurde
+     damit ersetzt und gelöscht.)
    - `DesktopSoundSink` — spielt die prozedural synthetisierten WAVs über
      libGDX/OpenAL; alle OpenAL-Aufrufe werden auf den GL-Thread gemarshallt.
    - `FileStores` — Persistenz als Properties-Dateien unter
@@ -86,11 +87,13 @@ parallel und unverändert.
   `LD_LIBRARY_PATH`-Überschreibung) — kein Fehler des Ports; mit bereinigter
   Umgebung lief die Session mit vollem Hardware-Rendering.
 
-## Bekannte Grenzen (beabsichtigt, minimaler Port)
+## Bekannte Grenzen (bewusster Scope der Vollversion)
 
-- Shop, Garderobe, Erfolge, Einstellungs- und Menü-Seiten existieren nur auf
-  Android (native Android-Views). Der Desktop startet direkt ins laufende
-  Spiel („click/space to run"), Spielstand/Wallet/Bestwert laufen synchron.
+- Hauptmenü, Gameplay, Pause, Game-Over mit Highscore, Einstellungen,
+  Shop, Garderobe und Erfolge sind vollständig portiert; Spielstand/
+  Wallet/Bestwert laufen synchron. Verbleibende Android-Details: die
+  Erfolgs-Vorschlags-Karte (externer Link), Icon-Racks statt Segment-
+  Leisten bei Vorräten, Bestätigungs-Sheet beim Void (E12-Abweichungen).
 - Achievements/Erfolgs-Metriken werden auf dem Desktop nicht mitgeschrieben
   (`DesktopSession` implementiert nur die sichtbare Spiellogik).
 - Unter KDE/KWin (Wayland, Server-Side-Decorations) läuft der Port stabil.
@@ -102,3 +105,175 @@ parallel und unverändert.
 
 - Optional später: Desktop-Menü (Beenden/Vollbild), Fenster-Icon, F11-Vollbild,
   Gamepad-Anbindung (der Android-Pfad über `PhysicalAction` liegt bereit).
+
+
+---
+
+# Vollversion — FERTIG (inkl. E6-Nachtrag: Shop, Garderobe, Erfolge)
+
+Ziel: Feature-Parität mit der Android-App im Rahmen der Ziel-Definition „fertig"
+(vollständiges Hauptmenü → Gameplay → zurück, Pause-Menü, Game-Over mit
+Score/Highscore, Einstellungen, Sound, komplett mit Tastatur + Maus).
+Basis: der Minimal-Port (siehe oben) im selben Repo, Branch `desktop-port` —
+Weiterarbeit im selben lokalen Repo (Entscheidung E1).
+
+## Features (alle abgearbeitet)
+
+| # | Feature | Stand | Abnahme / Evidenz |
+| --- | --- | --- | --- |
+| 1 | Analyse Android-UI + Design-Extrakt + Prioritäten | **fertig** | `docs/desktop-ui-port.md` (alle Screens, Theme-Tokens, Widget-Rezept, Audio-Audit „keine Assets", API-Audit), `ENTSCHEIDUNGEN.md` (E1–E10) |
+| 2 | Fredoka (freetype) + Theme + Candy-Widget-Framework | **fertig** | `desktop/…/ui/`: `DTheme` (Tokens 1:1), `DFonts` (Stage/Plain, Faux-Bold), `Draw` (roundRect, candySlab, Icons pause/back/gear/trophy/coin/bubble/box/star/speaker/multiSwipe/mouseDrag), `DUi` (Hits, Fokus-Navigation, button/chip/pill/toggle/steps, glyph/scaledText) — Commit `1db3fba` |
+| 3 | Hauptmenü im Original-Design | **fertig** | `MainMenuScreen.kt`: CUBE/RUN-Bühnentitel mit Per-Buchstaben-Ripple (bob 4 dp, tilt ±3,5°, −4° Grundneigung, 2,4 s), Coin-Bank-Pille, Bubbles-Pille, Trophäe+Best, atmendes TAP TO START, Settings-Chip, Klick/Enter startet — Commit `017981e` |
+| 4 | In-Run-HUD | **fertig** | `RunHud.kt`: Score 60 dp mit Puls bei Änderung (MULT-pink bei Boost), Pills (Coins/Boxen/Bubbles), Pause-Chip, BOOST-Knopf wenn Angebot — Commit `017981e` |
+| 5 | Pause-Menü | **fertig** | `PauseScreen.kt`: SCRIM + weiße Karte, Back-Chip, RESUME/RESTART/MENU, Sound-Toggle; `Stage.paused` friert die Simulation — Commit `017981e` |
+| 6 | Game-Over + Highscore | **fertig** | `GameOverScreen.kt`: `Stage.mode=RESULT` (3D-Sunburst+Würfel-Pose), NEW RECORD!, Score-Count-up (104 dp, 1,3 s, Tastatur/Maus = Skip), 5-Sterne-Rating (≥300/180/100/40, einzeln hereingeslammt mit Pop-Sounds), Glaskarte (+Coins/Boxen), PLAY AGAIN/MENU; Bestwert persistiert via `Scores` in `~/.config/cube-run/` — Commit `017981e` |
+| 7 | Einstellungen | **fertig** | `SettingsScreen.kt`: PAGE-Gradient, Karte mit SOUND (Toggle), VOLUME (10 Stufen), MULTI-SWIPE (Toggle), MOUSE DRAG (Desktop-Alternative, `DesktopSettings`, persistiert), Back-Chip; alles sofort persistiert — Commit `017981e` |
+| 8 | Sound/Musik | **fertig** | Original hat **keine Audio-Assets** — alle 24 Klänge werden prozedural synthetisiert (`SoundFx`) und über `DesktopSoundSink` (OpenAL, GL-Thread-gemarshallt) gespielt; Lautstärke/Sound-Regler wirken (Settings.persistenz ✔) |
+| 9 | Android-API-Audit | **fertig** | `docs/desktop-ui-port.md` → „Android-API-Audit": keine Ads/Play-Services im Original; Vibration läuft ohne Treiber, Headstart-Icons entfallen (E9), restliche APIs laufen über die `:core`-Abstraktionen |
+| 10 | Verifikation + dist-Jar | **fertig** | siehe unten |
+| 11 | Shop (E6-Nachtrag) | **fertig** | `ShopScreen.kt`: Showroom-Streifen (`Stage.SHOP`, Kauf-Demos auf dem Würfel, Mystery-Box-Drop + Beute-Pille, Void-Show mit Doppelklick-Bestätigung), Butter-Sheet mit scrollenden Karten (Mystery-Box, Bubbles/Second Winds, 4 Power-Up-Level, 5 Perks, Trophy-Room-Freischaltung, Void); breite Gold-Kaufleisten mit Level/Vorrat + Preis — Commit `9fa433a` |
+| 12 | Garderobe (E6-Nachtrag) | **fertig** | `WardrobeScreen.kt`: CUBE/BUBBLE/TRAIL-Tabs auf der dunklen Bühne (`Stage.SKINS` + Preview-Felder), Pfeile/Punkte/Mausrad, Fähigkeiten-Pills, Shard-Fortschritt + Shard-Unlocks, EQUIP/BUY mit Kauf-Feier (`previewBuys`) — Commit `9fa433a` |
+| 13 | Erfolge/Trophy Room (E6-Nachtrag) | **fertig** | `AchievementsScreen.kt`: Medaillen-Schrank (Bronze/Silber/Gold/Diamant, nur beanspruchte zählen), Sektionen REWARDS WAITING/MEDALS/CHALLENGES/SECRETS/DONE, Fortschrittsbalken, CLAIM zahlt Münzen in die Bank; Menü-Chip nur nach Freischaltung (wie Android) — Commit `9fa433a` |
+
+## Bugfix-Runde 1 (22.12., nach dem AppImage-Test)
+
+Vier gemeldete Probleme, alle lokal reproduziert (Live-Screenshots je Screen),
+gefixt und per Screenshots verifiziert:
+
+1. **Komische Ecken an Knöpfen** — `roundRectOutline` zeichnete `arc()` im
+   Filled-Modus als gefüllte Tortenstücke → weiße Keile an jeder Ecke.
+   Ecken jetzt als Sehnen-Segmente, Kanten als dünne `rectLine`s.
+2. **Nach dem Tod reagieren die Knöpfe nicht** — der Vollbild-Skip-Hit des
+   Results-Screens war als ERSTER registriert und verschluckte jeden Klick
+   auf PLAY AGAIN/MENU (first-match-wins). Jetzt zuletzt registriert.
+3. **Menü „verschoben"** — die Results-Spalte saß in der Würfel-Pose-Zone
+   (Core rahmt den Würfel bei fixen px, die Spalte skaliert in dp): Score
+   und NEW RECORD kollidierten mit dem Würfel. `Stage.focusFraction` setzt
+   die Pose-Zone jetzt passend zur dp-Skala, die Spalte beginnt darunter.
+4. **Schrift kaum lesbar** — das 450×800-Standardfenster ist auf großen
+   Displays winzig. Fenster füllt jetzt ~82 % der Bildschirmhöhe beim
+   450:800-Seitenverhältnis (UI + Text skalieren mit).
+
+Commits: `ec116d5` (lokal) / `dfdc7a5` (Fork). Neue AppImages gebaut und
+live getestet (Exit 0, keine Exceptions).
+
+## Bugfix-Runde 2 (22.12., Schriftgewicht + Icons)
+
+Zwei gemeldete Probleme, beide fixiert und per Live-Screenshots verifiziert:
+
+1. **Menüs kaum lesbar (Schrift zu dünn)** — Ursache: `fonts/Fredoka.ttf`
+   ist ein *variabler* Font mit `wght`-Achse, Default 300 (Light). gdx-freetype
+   rendert die Default-Instanz, die ganze UI lief also in Fredoka Light. Die
+   Android-App setzt per `FontVariationSettings` 600 (Body) / 700 (Stage).
+   Fix: `DFonts` patcht zur Laufzeit die fvar-Tabelle (Default-`wght` je
+   Generator auf 600/700), schreibt die gepatchte Datei temporär und cached
+   einen Generator pro Weight. `plain()` = 600, `stage()` = 700 — die Menüs
+   sind jetzt so kräftig wie auf Android.
+2. **Icons wirken billig/falsch** — die handgezeichneten Glyphen sind ersetzt:
+   - **Chrome-Icons** (Settings, Shop, Skins, Erfolge, Back, Chevrons, Pause,
+     Sound, Multiswipe): die Original-VectorDrawable-Pfade des Android-Repo
+     offline zu 128-px-PNGs gerastert, als Base64 eingebettet
+     (`VectorIconAssets.kt`), zur Laufzeit Decodierung + Tinting (`DIcons.kt`).
+   - **Shop-Kacheln**: die Candy-Bildsprache des Originals
+     (`CandyArt`/`ShopIcons`) auf den ShapeRenderer portiert (`DCandy.kt`),
+     mit exakten Android-Koordinaten auf dem 48er-Grid (y-geflipt), inkl.
+     Lip-/Gloss-Stilen — und den Original-Kachelfarben pro Item
+     (BUBBLES→GRAPE, REVIVES→PINK, BUBBLE_TIME→ORANGE, MAGNET_TIME→MINT,
+     MULT_TIME→PINK, JET_TIME→SKY, FAST_BUBBLES→GRAPE, COIN_VALUE→BERRY,
+     PORTALS→DEEP-Indigo, LUCKY→SKY, FASTER_START→ORANGE). Die 2×-Karte
+     zeichnet ihr fettes weißes „2" + gelbes „×" wie das Original.
+   - Bewusst vereinfacht (dokumentiert): Magnet/Rakete stehen aufrecht statt
+     der Android-Kippung (±28°/35°) — ShapeRenderer ohne Rotations-Clipping;
+     die Void-Karte behält ihr Sternfeld-Sigil-Approximierung.
+
+Verifikation: Build grün, devScript-Durchlauf ohne Exceptions, Live-Shots je
+Screen (Menü, Run-HUD, Pause, Game-Over, Shop, Garderobe, Erfolge) visuell
+geprüft — Schrift kräftig, Icons originalsgetreu.
+
+Commit `e010c41` (lokal) / `e695927` (Fork, Tree identisch). Beide
+AppImages (x86_64 + aarch64) mit dem neuen Build aktualisiert, x86_64
+live gestartet (läuft, keine Exceptions), nach
+`/home/marv/Downloads/cube run pc/` ausgeliefert (inkl. `.sha256`);
+RELEASE-NOTES.md um die Bugfix-Runden ergänzt. Nicht auf GitHub
+hochgeladen — wie besprochen bleiben die AppImages lokal.
+
+## Bugfix-Runde 3 (22.12., schwarze Icon-Quadrate)
+
+Der AppImage-Test zeigte viele Icons als **schwarze Quadrate**. Zwei
+übereinanderliegende Ursachen, beide gefunden und gefixt:
+
+1. **Falsche PNGs**: Der Offline-Rasterizer schrieb Graustufen-PNGs
+   (Glyph = Luminanz, KEIN Alpha) — die Icons lagen opak als weißer
+   Glyph auf schwarzem Grund an und wurden als schwarze Quadrate
+   gezeichnet. Regeneriert als echtes Weiß-auf-Transparenz (RGBA).
+2. **gdx2d-PNG-Pixmap vergiftet** (der eigentliche Knacknuss): Auch mit
+   korrekten RGBA-PNGs blieben die Quadrate schwarz. Isolationstest mit
+   einem programmatisch gefüllten roten Pixmap durch denselben Draw-Pfad
+   zeigte: Der Draw-Pfad ist sauber, das PNG-dekodierte Pixmap ist es
+   nicht — `getPixel()` liest korrekte Werte, aber `Texture(pixmap)` UND
+   `raw.drawPixmap(decoded)` sehen nur Nullen (nativ/GPU-Zugriff
+   defekt auf diesem Treiber-Stack). Fix: `DIcons` kopiert die Pixel
+   pixelweise über die JNI-Getter/-Setter (`getPixel`/`drawPixel`) in
+   ein frisches rohes RGBA8888-Pixmap — das lädt zuverlässig hoch.
+
+Wichtig für die Verifikation: Erste Screenshots auf Blickweite waren
+täuschend (die dunklen Quadrate sahen wie Icons aus) — diesmal jede
+Icon-Stelle **gezoomt** geprüft: Menü-Chips, Run-HUD-Pause,
+Pause (Zurück + Sound), Settings, Garderobe-Chevrons, Erfolge-Zurück,
+Shop. Alles korrekt, devScript-Durchlauf ohne Exceptions.
+
+Commit `b630cf9`.
+
+## Verifikation der Vollversion
+
+- `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`
+  (19,7 MB, Fat-Jar mit x86_64-+aarch64-Natives und Fredoka im Jar).
+- **Live-Smoke-Test** auf der echten Sitzung (KDE Wayland, AMD RX 6500 XT,
+  Hardware-GL): Fenster lief ~2 Minuten im Hauptmenü stabil (Titel-Ripple,
+  Pills, atmender Prompt, Settings-Chip), keine Exceptions; nur die bekannte
+  harmlose GLFW-Warnung „Wayland: platform does not support setting the
+  input focus".
+- **Skriptierter Voll-Durchlauf** (Dev-Hook, seit E6 mit einmaligen Schritten):
+  `java -DcubeRun.debug=true -DcubeRun.devScript=true -jar desktop.jar`
+  durchläuft ohne Eingabe Menü → Start → Run+HUD → Pause → Resume → Crash →
+  Game-Over (Count-up, Sterne, Buttons) → Menü → **Shop** (Showroom + Karten,
+  2 s) → **Garderobe** (Bühne + 1 Browse-Schritt) → **Erfolge** (Seite auch
+  im gesperrten Zustand gerendert — Debug-only) → Exit nach ~21 s mit
+  **Exit-Code 0** und leerem Fehlerlog. Der Hook ist debug-gated und in
+  normalen Builds inert. Gefixter Livelock: Pause/Resume toggleten
+  frame-weise, weil `when`-Zeitschwellen erneut feuern (E12).
+- Hinweis: Der Skript-Test schreibt einen Test-Bestwert/-Coins in den
+  lokalen Desktop-Spielstand (`~/.config/cube-run/`) — localhost-only.
+- Beim letzten `:app:assembleDebug` hat Gradles sdkmanager die
+  Build-Dependency „Android SDK Platform-Tools" erneut nach
+  `/usr/lib/android-sdk/platform-tools-2` installiert (Auto-Fix des SDK,
+  keine Konfigurationsänderung am System).
+
+## Start & Steuerung (Desktop)
+
+```bash
+./gradlew :desktop:dist
+java -jar desktop/build/libs/desktop.jar
+# Wayland nativ; falls ein Kompositor ohne libdecor zickt:
+env -u WAYLAND_DISPLAY java -jar desktop/build/libs/desktop.jar   # XWayland
+```
+
+- **Menü:** Klick/Enter/Space startet; Settings-Chip (Maus oder Pfeile+Enter).
+- **Run:** ←/A, →/D Spurwechsel · ↑/W Sprung · ↓/S Rutschen/Slam ·
+  Enter/Space Tap (Bubble) · B Boost · P/Esc Pause · R Neustart ·
+  Maus-Drag = Swipe (abschaltbar: Settings → MOUSE DRAG).
+- **Pause:** P/Esc oder Chip; Karte per Maus oder Tastatur (Pfeile+Enter).
+- **Game-Over:** beliebige Taste/Klick = Count-up überspringen; PLAY AGAIN/MENU.
+- **Einstellungen:** Esc = zurück; Toggles/Stufen per Maus oder Pfeile+Enter.
+- **Shop:** Mausrad/Pfeile/PgUp+PgDn = scrollen; Kauf per Maus oder Fokus+Enter;
+  Mystery-Box-Beute: Klick/Taste im Showroom = weiter; Void = 2× antippen (SURE?).
+- **Garderobe:** ←/→ oder Mausrad = Artikel blättern, ↑/↓/Tab = Kategorie,
+  Enter = EQUIP/BUY/UNLOCK, Esc = zurück.
+- **Erfolge:** wie Shop scrollen; CLAIM per Maus oder Fokus+Enter; Esc = zurück.
+
+## Offene Punkte (bewusst nicht portiert)
+
+- ~~Shop/Garderobe/Erfolge~~ — **nachgetragen (E6, E12)**, siehe Zeilen 11–13.
+- Erfolgs-Metriken laufen automatisch mit (Achievements werten `Progress`
+  aus, das der Desktop pflegt); die Android-spezifischen Toasts entfallen.
+- Headstart-Icon-Handling (E9), Gamepad (lag bereit, kein Bedarf gemeldet).

@@ -11,8 +11,8 @@ import java.io.File
 
 /**
  * Cube Run on the desktop: the platform-neutral `:core` game on the LWJGL3
- * backend, with keyboard + mouse steering and a minimal text overlay instead
- * of the Android view HUD (menus, shop and wardrobe stay Android-only).
+ * backend, with keyboard + mouse steering and the ported candy UI on
+ * top of the GL scene: home menu, run HUD, pause card, results, settings.
  *
  * Persistence lives in `~/.config/cube-run` (scores, wallet,
  * settings) so runs and the coin bank survive restarts.
@@ -23,11 +23,16 @@ fun main() {
     Scores.init(stores)
     Settings.init(stores)
     Progress.init(stores)
+    DesktopSettings.init(stores)
     LaunchTrace.mark("desktop start")
     val config = Lwjgl3ApplicationConfiguration().apply {
         setTitle("Cube Run")
-        // The run is portrait: a tall window by default, but free to resize.
-        setWindowedMode(450, 800)
+        // The run is portrait. The default window fills a good share of the
+        // screen at the game's 450:800 aspect, so the UI (which scales with
+        // the window) is readable on any display — 450×800 is the floor.
+        val screen = Lwjgl3ApplicationConfiguration.getDisplayMode()
+        val h = (screen.height * 0.82f).toInt().coerceAtLeast(800)
+        setWindowedMode((h * 450f / 800f).toInt().coerceAtLeast(450), h)
         setResizable(true)
         setWindowSizeLimits(320, 480, -1, -1)
         // The Android host uses GLES 3 (falling back to 2); match it with desktop GL 3.
