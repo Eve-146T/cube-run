@@ -26,9 +26,8 @@ class AchievementsScreen(
     private var entrance = 0f
     private var scroll = 0f
 
-    /** The flat candy grape of the trophy room. */
-    private val backdrop = DTheme.LAVENDER
-    private val lip = DTheme.darken(DTheme.mix(DTheme.WHITE, backdrop, 0.32f), 0.06f)
+    /** The card lip, the Android `cardDrawable`'s translucent ink. */
+    private val lip = DTheme.withAlpha(DTheme.INK, 26f / 255f)
 
     private val tierColors = arrayOf(
         DTheme.hsv(28f, 0.62f, 0.80f),   // bronze
@@ -92,11 +91,8 @@ class AchievementsScreen(
         val ox = DTheme.offsetX()
         ui.beginFrame()
 
-        // ---- the flat grape backdrop
-        ui.batchDraw { s ->
-            s.color = backdrop
-            s.rect(0f, 0f, w, h)
-        }
+        // ---- the pastel page: the Android bokeh backdrop (gradient + soft candy blobs)
+        ui.batchDraw { s -> Draw.pageBackdrop(s, w, h) }
 
         // ---- top row: back chip, title, coin bank
         val bs = DTheme.dp(44f)
@@ -116,10 +112,6 @@ class AchievementsScreen(
 
         // ---- the scrolled list, clipped below the header band
         val clipTop = h - DTheme.dp(76f)
-        ui.batchDraw { s ->
-            s.color = backdrop
-            s.rect(0f, 0f, w, clipTop + DTheme.dp(2f))
-        }
         val theRows = rows()
         val contentH = theRows.sumOf { it.h.toDouble() }.toFloat() * DTheme.scale + DTheme.dp(24f)
         scroll = scroll.coerceIn(0f, (contentH - clipTop).coerceAtLeast(0f))

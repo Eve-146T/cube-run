@@ -78,6 +78,11 @@ class DesktopGame : ApplicationListener {
         shop = ShopScreen(ui, ::leaveShop, ::openAchievements)
         wardrobe = WardrobeScreen(ui, ::leaveWardrobe)
         achievements = AchievementsScreen(ui, ::leaveAchievements)
+        // debug: jump straight to a screen (screenshot verification)
+        when (System.getProperty("cubeRun.testScreen")) {
+            "settings" -> state = GameState.SETTINGS
+            "achievements" -> state = GameState.ACHIEVEMENTS
+        }
         keys = DesktopKeys(this)
         resize(Gdx.graphics.width, Gdx.graphics.height)
         // Gdx3DGame installed its TouchInput (mouse included); the UI router

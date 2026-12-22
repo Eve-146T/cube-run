@@ -224,6 +224,28 @@ Shop. Alles korrekt, devScript-Durchlauf ohne Exceptions.
 
 Commit `b630cf9`.
 
+## Bugfix-Runde 4 (22.12., „übersättigte Menüs")
+
+Der Test-Eindruck „zu übersättigt / Kontrast zu krass" lag daran, dass
+zwei helle Android-Seiten im Port eigene, gesättigte Hintergründe
+bekommen hatten. Android zeichnet Settings und Erfolge auf dem
+**Bokeh-Hintergrund** (`BokehDrawable`): weicher Pastell-Verlauf
+(Cotton Candy → Babyblau) mit fünf großen, weichen Candy-Kreisen
+(Original-Koordinaten, Alpha 70/255). Der Port hat stattdessen:
+Settings einen nackten Verlauf ohne Bokeh, Erfolge sogar **flaches
+gesättigtes LAVENDER** — daher die Härte.
+
+Fix: `Draw.pageBackdrop` portiert das `BokehDrawable` 1:1 (64 Bänder
+glatt, Bokeh-Kreise als konzentrische Scheiben mit linearem
+Alpha-Falloff); Settings und Erfolge zeichnen es jetzt. Die Karten-Lips
+der Erfolge sind zusätzlich auf Androids Original umgestellt:
+halbtransparentes INK (10 %) statt saturierter LAVENDER-Ableitung.
+Shop (Butter-Sheet `#FFD98A`, dunkle Showroom-Bühne) und Garderobe
+(dunkle Bühne) entsprechen bereits dem Original — unverändert.
+
+Verifikation: Live-Screenshots beider Seiten (neuer
+`cubeRun.testScreen`-Debug-Hook), devScript-Durchlauf ohne Exceptions.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`

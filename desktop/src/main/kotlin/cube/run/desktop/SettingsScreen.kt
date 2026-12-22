@@ -30,16 +30,8 @@ class SettingsScreen(
         val oy = DTheme.offsetY()
         ui.beginFrame()
 
-        // ---- the pastel page (a smooth vertical gradient, banded)
-        val bands = 24
-        ui.batchDraw { s ->
-            for (i in 0 until bands) {
-                val f = i / (bands - 1).toFloat()
-                s.color = DTheme.mix(DTheme.PAGE_TOP, DTheme.PAGE_BOTTOM, f)
-                val y0 = h * i / bands
-                s.rect(0f, y0, w, h / bands + 1f)
-            }
-        }
+        // ---- the pastel page: the Android bokeh backdrop (gradient + soft candy blobs)
+        ui.batchDraw { s -> Draw.pageBackdrop(s, w, h) }
 
         // ---- back chip (top-left)
         val bs = DTheme.dp(46f)

@@ -288,4 +288,38 @@ object Draw {
         s.rect(cx - size * 0.03f, cy + size * 0.02f, size * 0.06f, size * 0.14f)
         s.rectLine(cx + size * 0.18f, cy + size * 0.02f, cx + size * 0.34f, cy - size * 0.14f, size * 0.05f)
     }
+
+    /**
+     * The light pages' backdrop, the Android `BokehDrawable` ported: a smooth
+     * pastel gradient (cotton candy down to baby blue) with the five big soft
+     * candy blobs at the original spot coordinates, each a radial fade at the
+     * original 70/255 alpha — concentric discs approximate the radial
+     * gradient (largest first, uniform 1/rings alpha each: the accumulated
+     * coverage falls off linearly toward the rim).
+     */
+    fun pageBackdrop(s: ShapeRenderer, w: Float, h: Float) {
+        val bands = 64
+        val bandH = h / bands
+        for (i in 0 until bands) {
+            val f = i / (bands - 1).toFloat()
+            s.color = DTheme.mix(DTheme.PAGE_TOP, DTheme.PAGE_BOTTOM, f)
+            s.rect(0f, h - (i + 1) * bandH, w, bandH + 1f)
+        }
+        val blobs = arrayOf(DTheme.PINK, DTheme.SKY, DTheme.MINT, DTheme.YELLOW, DTheme.GRAPE)
+        val spots = floatArrayOf(
+            0.10f, 0.12f, 0.24f, 0.92f, 0.32f, 0.20f, 0.18f, 0.70f, 0.22f,
+            0.86f, 0.55f, 0.26f, 0.50f, 0.98f, 0.28f,
+        )
+        val rings = 10
+        val a = 70f / 255f / rings
+        for (b in blobs.indices) {
+            val cx = w * spots[3 * b]
+            val cy = h - h * spots[3 * b + 1]
+            val r = w * spots[3 * b + 2]
+            for (k in rings downTo 1) {
+                s.color = DTheme.withAlpha(blobs[b], a)
+                s.circle(cx, cy, r * k / rings, 24)
+            }
+        }
+    }
 }
