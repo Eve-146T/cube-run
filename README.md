@@ -1,20 +1,29 @@
 <img align="left" width="80" height="80"
 src="fastlane/metadata/android/en-US/images/icon.png" alt="Cube Run">
 
-# Cube Run PC
+# Cube Run
 
-Endless runner but you are cube on PC!
+Endless runner but you are cube.
 
 > [!TIP]
 > Cube run is made using agentic engineering and vibe coded pull requests are welcome here! 
     
-Latest AppImage: [GitHub releases](https://github.com/marv-in1/cube-run-pc/releases).
+Latest APK: [GitHub releases](https://github.com/Eve-146T/cube-run/releases/latest).
 
 ## Screenshots
 
 <p align="center">
-  <img src="Bildschirmfoto_20261222_125822.png" width="50%" alt="Cube Run main menu">
-  
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="22%" alt="Cube Run main menu in Candy Fields">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="22%" alt="Lollipops and a giant donut line the road in Candy Fields">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="22%" alt="Grab coins under the Neon City skyline">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="22%" alt="A long road through the crystal fields of Lava Caves">
+</p>
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="22%" alt="A donut planet floats beside the glass road in Outer Space">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="22%" alt="Pick a bubble shield in the wardrobe">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="22%" alt="A bubble shield saves a run in Sunset Dunes">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="22%" alt="Roll past the ice castle in Frost Peaks">
 </p>
 
 ## Gameplay
@@ -24,37 +33,37 @@ Latest AppImage: [GitHub releases](https://github.com/marv-in1/cube-run-pc/relea
 - If you're a pro gamer you can press the headstart icon up to 5 times to start faster
 
 
-## Desktop-Version (Linux)
+## Desktop Version (Linux)
 
-Dieser Fork portiert Cube Run zusätzlich als Linux-Desktop-Version — das
-plattformneutrale Spiel liegt jetzt im eigenen Modul `:core`, der Desktop-Host
-(`:desktop`) läuft auf dem libGDX-LWJGL3-Backend mit Maus- und
-Tastatursteuerung. Die Android-Fassung bleibt unverändert und baut wie gehabt.
+This fork additionally ports Cube Run as a Linux desktop version — the
+platform-neutral game now lives in its own `:core` module, and the desktop
+host (`:desktop`) runs on the libGDX LWJGL3 backend with mouse and keyboard
+controls. The Android app remains unchanged and builds as before.
 
-**Bauen & Starten** (JDK 17+):
+**Build & Run** (JDK 17+):
 
 ```bash
-./gradlew desktop:run      # direkt aus dem Checkout spielen
-./gradlew desktop:dist     # oder als Jar: desktop/build/libs/desktop.jar
+./gradlew desktop:run      # play straight from the checkout
+./gradlew desktop:dist     # or as a jar: desktop/build/libs/desktop.jar
 java -jar desktop/build/libs/desktop.jar
-./gradlew :app:assembleDebug   # Android-APK (unverändert)
+./gradlew :app:assembleDebug   # Android APK (unchanged)
 ```
 
-**Steuerung** (Tastatur und Maus, parallel zur Touch-/Swipe-Steuerung):
+**Controls** (keyboard and mouse, alongside the touch/swipe controls):
 
-| Taste / Geste                              | Aktion                                  |
-| ------------------------------------------ | --------------------------------------- |
-| `WASD` oder Pfeiltasten links/rechts       | eine Spur wechseln                      |
-| `WASD` oder Pfeiltasten hoch               | springen                               |
-| `WASD` oder Pfeiltasten runter             | rutschen — in der Luft: Slam            |
-| `Enter` / `Leertaste` / Klick              | Run starten; Doppel-Tipp: Bubble-Schild  |
-| `P` oder `Esc`                             | Pause / Weiter                          |
-| `B`                                        | Boost                                    |
-| `R`                                        | Neustart                                |
-| Maus-Drag                                  | Swipe-Ersatz (wie Finger-Wischen)        |
+| Key / gesture                      | Action                                    |
+| ---------------------------------- | ----------------------------------------- |
+| `WASD` or arrow keys left/right    | switch one lane                           |
+| `WASD` or arrow key up             | jump                                      |
+| `WASD` or arrow key down           | slide — in mid-air: slam                  |
+| `Enter` / `Space` / click          | start the run; double-tap: bubble shield  |
+| `P` or `Esc`                       | pause / resume                            |
+| `B`                                | boost                                     |
+| `R`                                | restart                                   |
+| Mouse drag                         | swipe substitute (like a finger swipe)    |
 
-Bestwert, Coin-Wallet und Einstellungen liegen unter `~/.config/cube-run/`.
-Details: [`desktop/README.md`](desktop/README.md), Änderungsübersicht:
+Best score, coin wallet and settings live under `~/.config/cube-run/`.
+Details: [`desktop/README.md`](desktop/README.md); a change log overview:
 [`STATUS.md`](STATUS.md).
 
 ## License

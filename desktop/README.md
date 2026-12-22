@@ -1,70 +1,69 @@
 # Cube Run — Desktop (Linux)
 
-Der komplette 3D-Endless-Runner als Linux-Desktop-Version, gebaut auf dem
-plattformneutralen `:core`-Modul und libGDX' `lwjgl3`-Backend. Kein Android
-nötig — einfach starten und laufen.
+The full 3D endless runner as a Linux desktop version, built on the
+platform-neutral `:core` module and libGDX's `lwjgl3` backend. No Android
+needed — just launch and play.
 
-## Starten
+## Running
 
 ```bash
-./gradlew desktop:run          # direkt aus dem Checkout
-# oder als fertiges Jar:
+./gradlew desktop:run          # straight from the checkout
+# or as a finished jar:
 ./gradlew desktop:dist
 java -jar desktop/build/libs/desktop.jar
 ```
 
-Voraussetzungen: JDK 17+ und eine OpenGL-3.2-fähige Grafikumgebung
-(Hardware-Treiber oder Mesa). Sound läuft über OpenAL (`libopenal1`).
+Requirements: JDK 17+ and an OpenGL 3.2-capable graphics environment
+(hardware driver or Mesa). Sound runs through OpenAL (`libopenal1`).
 
-## Steuerung
+## Controls
 
-| Taste / Geste | Aktion (identisch zur Touch-/Swipe-Steuerung) |
+| Key / gesture | Action (identical to the touch/swipe controls) |
 |---|---|
-| ← / A | eine Spur nach links |
-| → / D | eine Spur nach rechts |
-| ↑ / W | springen |
-| ↓ / S | rutschen — in der Luft: Slam |
-| Enter / Leertaste | Tap: Run starten · Doppel-Tipp: Bubble-Schild aktivieren |
-| P oder Esc | Pause / Weiter |
-| B | Boost (im Boost-Fenster) |
-| R | Neustart (auch nach Game Over) |
-| Maus-Drag | Swipe-Ersatz (wie Finger-Wischen) |
-| Maus-Klick | Tap |
+| ← / A | one lane to the left |
+| → / D | one lane to the right |
+| ↑ / W | jump |
+| ↓ / S | slide — in mid-air: slam |
+| Enter / Space | tap: start the run · double-tap: activate the bubble shield |
+| P or Esc | pause / resume |
+| B | boost (inside the boost window) |
+| R | restart (also after game over) |
+| Mouse drag | swipe substitute (like a finger swipe) |
+| Mouse click | tap |
 
-Beim Game Over: `R` oder `Enter` startet den nächsten Run.
+On game over: `R` or `Enter` starts the next run.
 
-## Fenster & Spielstand
+## Window & save data
 
-- Standardfenster 450×800 (Hochformat, wie das Spiel vertikal läuft), frei
-  skalier- und maximierbar.
-- Bestwert, Coin-Wallet und Einstellungen liegen in `~/.config/cube-run/`
-  (`scores.properties`, `progress.properties`, `settings.properties`) und
-  überleben Neustarts.
-- Die Klangeffekte werden wie auf Android prozedural synthetisiert (WAV-Cache
-  unter `$TMPDIR/cube-run/sfx`) — das Spiel braucht keine Assets.
-- Einstellungen (`~/.config/cube-run/settings.properties`) lassen sich per
-  Hand editieren (z. B. `volume`, `multi_swipe`, `start_speed`).
+- The default window fills about 82% of the screen height at the game's
+  450:800 portrait aspect, freely resizable and maximizable.
+- Best score, coin wallet and settings live in `~/.config/cube-run/`
+  (`scores.properties`, `progress.properties`, `settings.properties`) and
+  survive restarts.
+- Sound effects are synthesized procedurally, like on Android (WAV cache
+  under `$TMPDIR/cube-run/sfx`) — the game needs no audio assets.
+- Settings (`~/.config/cube-run/settings.properties`) can be edited by
+  hand (e.g. `volume`, `multi_swipe`, `start_speed`).
 
-## Hinweise
+## Notes
 
-- **Umfang:** Der Desktop-Port ist bewusst minimal: das laufende Spiel mit
-  Score-Overlay, Pause, Boost, Boost-Startgeschwindigkeit aus den
-  Einstellungen und persistentem Wallet. Menü, Shop, Garderobe und Erfolge
-  sind Android-only (native Android-Views); der Desktop startet direkt ins
-  Spiel.
-- **Wayland:** Getestet und stabil unter KDE/KWin (Wayland, Hardware-GL).
-  Auf Kompositoren ohne Server-Side-Decorations nutzt GLFW libdecor; falls
-  das dort Probleme macht, starte unter XWayland:
+- **Scope:** The desktop port is feature-complete with UI parity to the
+  Android app: main menu, run, pause, game over with high scores and the
+  mystery-box gift flow, settings, shop, wardrobe, achievements and sound —
+  all playable with keyboard and mouse.
+- **Wayland:** Tested and stable under KDE/KWin (Wayland, hardware GL).
+  On compositors without server-side decorations GLFW uses libdecor; if
+  that causes trouble, launch under XWayland:
   `env -u WAYLAND_DISPLAY java -jar desktop/build/libs/desktop.jar`.
-- Verifiziert: KDE Wayland + AMD RX 6500 XT (Mesa 25.3, GL 4.6) — Start,
-  Tastatur, Maus, Sound und persistente Bestwerte/Wallet.
-- **Debug-Protokoll:** `-DcubeRun.debug=true` schaltet die
-  Startzeit-Protokollierung (`LaunchTrace`) zu.
+- Verified: KDE Wayland + AMD RX 6500 XT (Mesa 25.3, GL 4.6) — launch,
+  keyboard, mouse, sound and persistent best scores/wallet.
+- **Debug log:** `-DcubeRun.debug=true` enables the startup timing log
+  (`LaunchTrace`).
 
-## Bauen & Testen (Entwicklung)
+## Building & testing (development)
 
 ```bash
-./gradlew :desktop:dist     # Fat-Jar mit LWJGL-Natives
-./gradlew :core:test        # JVM-Unit-Tests des Spielkerns
-./gradlew :app:assembleDebug  # Android-Regression (baut die APK weiter)
+./gradlew :desktop:dist     # fat jar with the LWJGL natives
+./gradlew :core:test        # JVM unit tests of the game core
+./gradlew :app:assembleDebug  # Android regression (still builds the APK)
 ```
