@@ -349,6 +349,14 @@ Stummel-Zacken. Fix: Fächer vom ZENTRUM (dem Kernel des Sterns) —
 alle 10 Dreiecke liegen sauber im Polygon, die Sterne sind jetzt
 kräftige, klar gezackte Fünfzacke. Gezoomt vor/nachher verifiziert.
 
+## Bugfix: Sterne hingen kopfüber (22.12.)
+
+Der Stern-Fix der Runde davor machte die Verzerrung sichtbar — und
+dabei auch die Ausrichtung: Der erste Zacken lag bei −90°, der Stern
+stand **spitz nach unten** (vorher im blobbigen Shape nicht erkennbar).
+Winkel auf +90° gedreht: Ein Zacken zeigt jetzt senkrecht nach oben.
+Gezoomt verifiziert.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`

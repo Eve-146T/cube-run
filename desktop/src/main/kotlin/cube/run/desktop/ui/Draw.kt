@@ -162,7 +162,7 @@ object Draw {
         s.color = if (lit) c else DTheme.withAlpha(DTheme.WHITE, 0.16f)
         val pts = FloatArray(20)
         for (i in 0 until 10) {
-            val a = (PI * i / 5f - PI / 2f).toFloat()
+            val a = (PI * i / 5f + PI / 2f).toFloat() // a point straight up, not down
             val rad = if (i % 2 == 0) r else r * 0.44f
             pts[i * 2] = cx + cos(a) * rad
             pts[i * 2 + 1] = cy + sin(a) * rad
