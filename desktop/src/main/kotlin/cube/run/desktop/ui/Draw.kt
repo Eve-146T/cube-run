@@ -167,8 +167,11 @@ object Draw {
             pts[i * 2] = cx + cos(a) * rad
             pts[i * 2 + 1] = cy + sin(a) * rad
         }
-        for (i in 1 until 9) {
-            s.triangle(pts[0], pts[1], pts[i * 2], pts[i * 2 + 1], pts[i * 2 + 2], pts[i * 2 + 3])
+        // fan from the CENTRE — the star's kernel: fanning from a tip filled
+        // the concave notches and rendered blobby, warped stars
+        for (i in 0 until 10) {
+            val j = (i + 1) % 10
+            s.triangle(cx, cy, pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1])
         }
     }
 

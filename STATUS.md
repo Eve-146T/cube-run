@@ -338,6 +338,17 @@ Bokeh-Kreise lesen. Bewusste, dokumentierte Desktop-Abweichung vom
 Android-Wert (Bildschirmgröße); nur die zwei hellen Seiten nutzen
 diese Tokens. Bei Fensterhöhe 1148 (Nutzer-Monitor) verifiziert.
 
+## Bugfix: Verzerrte Sterne auf der Results-Karte (22.12.)
+
+Die fünf Rating-Sterne (und alle anderen `Draw.star`-Verwendungen)
+waren klebrig-verzerrt: Die Triangulation fächerte das konkave
+Stern-Polygon von einer SPITZE auf — Spitzen liegen außerhalb des
+Kerns (Kernel), also füllten die Fächer-Dreiecke die Rillen zwischen
+den Armen und der Stern erschien als blobbe Pentagon-Form mit
+Stummel-Zacken. Fix: Fächer vom ZENTRUM (dem Kernel des Sterns) —
+alle 10 Dreiecke liegen sauber im Polygon, die Sterne sind jetzt
+kräftige, klar gezackte Fünfzacke. Gezoomt vor/nachher verifiziert.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`
