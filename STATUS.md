@@ -262,9 +262,14 @@ Selbsttest: alle Einträge dekodieren zu gültigen Weiß-auf-Alpha-PNGs).
 Verifikation: Kontaktblatt + Live-Screenshots gezoomt (Garderobe-Chevrons,
 Zurück-Chips, Pause), devScript ohne Exceptions.
 
-Die gemeldete „verschobene Schrift" konnte in gezoomten Screenshots
-aller Menüs nicht eindeutig reproduziert werden — Rückfrage an den
-Nutzer gestellt, welche Menüs gemeint sind.
+Die gemeldete „verschobene Schrift" (Pause, Shop, untere Menüs,
+„passt nicht zum Element") war der **zentrierte Seitentitel**: Android
+left-align jeden Titel neben den Zurück-Button (topBar: 14dp-Rand +
+46dp-Back + 12dp-Margin, Gravity.START), der Port zentrierte ihn über
+die Fensterbreite — dadurch schwebte er losgelöst zwischen Back-Chip
+und Coin-Pill. Alle fünf Titel (PAUSED, SETTINGS, SHOP, WARDROBE,
+ACHIEVEMENTS) jetzt wie das Original links neben den Zurück-Button
+gesetzt, vertikal auf der Chip-Mitte. Live verifiziert je Screen.
 
 ## Verifikation der Vollversion
 

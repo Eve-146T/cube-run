@@ -41,7 +41,8 @@ class SettingsScreen(
 
         // ---- the title
         val titleFont = DFonts.plain(DTheme.dp(26f), DTheme.INK, bold = true)
-        ui.text(titleFont, "SETTINGS", w / 2f, h - DTheme.dp(40f))
+        val settingsW = DFonts.width(titleFont, "SETTINGS")
+        ui.text(titleFont, "SETTINGS", bx + bs + DTheme.dp(12f) + settingsW / 2f, by + bs / 2f)
 
         // ---- the card
         val cw = DTheme.dp(352f)

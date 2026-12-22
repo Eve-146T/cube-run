@@ -54,7 +54,8 @@ class PauseScreen(
         val by = cy + chh - bs - DTheme.dp(16f)
         ui.iconChip(DTheme.CARD_ALT, bx, by, bs, "ic_back", DTheme.INK) { onResume() }
         val titleFont = DFonts.plain(DTheme.dp(24f), DTheme.INK, bold = true)
-        ui.text(titleFont, "PAUSED", cx + cw / 2f, by + bs / 2f)
+        val pausedW = DFonts.width(titleFont, "PAUSED")
+        ui.text(titleFont, "PAUSED", bx + bs + DTheme.dp(12f) + pausedW / 2f, by + bs / 2f)
 
         // ---- the three big buttons
         val bw = cw - DTheme.dp(48f)

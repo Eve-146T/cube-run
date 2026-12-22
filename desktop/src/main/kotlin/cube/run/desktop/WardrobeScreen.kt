@@ -115,7 +115,8 @@ class WardrobeScreen(
         val by = h - bs - DTheme.dp(14f)
         ui.iconChip(DTheme.CARD, bx, by, bs, "ic_back", DTheme.INK) { onBack() }
         val titleFont = DFonts.stage(DTheme.dp(22f), DTheme.dp(3.5f))
-        ui.text(titleFont, "WARDROBE", w / 2f, by + bs / 2f)
+        val wardrobeTitleW = DFonts.width(titleFont, "WARDROBE")
+        ui.text(titleFont, "WARDROBE", bx + bs + DTheme.dp(12f) + wardrobeTitleW / 2f, by + bs / 2f)
         val bank = DUi.number(Progress.coins)
         val bankH = DTheme.dp(30f)
         val bankW = ui.pillWidth(bank, bankH, icon = true)

@@ -145,7 +145,8 @@ class ShopScreen(
         val by = h - bs - DTheme.dp(14f)
         ui.iconChip(DTheme.CARD, bx, by, bs, "ic_back", DTheme.INK) { onBack() }
         val titleFont = DFonts.stage(DTheme.dp(22f), DTheme.dp(3.5f))
-        ui.text(titleFont, "SHOP", w / 2f, by + bs / 2f)
+        val shopTitleW = DFonts.width(titleFont, "SHOP")
+        ui.text(titleFont, "SHOP", bx + bs + DTheme.dp(12f) + shopTitleW / 2f, by + bs / 2f)
         val bank = DUi.number(Progress.coins)
         val bankH = DTheme.dp(30f)
         val bankW = ui.pillWidth(bank, bankH, icon = true)

@@ -100,7 +100,8 @@ class AchievementsScreen(
         val by = h - bs - DTheme.dp(14f)
         ui.iconChip(DTheme.CARD, bx, by, bs, "ic_back", DTheme.INK) { onBack() }
         val titleFont = DFonts.plain(DTheme.dp(26f), DTheme.INK, bold = true)
-        ui.text(titleFont, "ACHIEVEMENTS", w / 2f, by + bs / 2f)
+        val achTitleW = DFonts.width(titleFont, "ACHIEVEMENTS")
+        ui.text(titleFont, "ACHIEVEMENTS", bx + bs + DTheme.dp(12f) + achTitleW / 2f, by + bs / 2f)
         val bank = DUi.number(Progress.coins)
         val bankH = DTheme.dp(30f)
         val bankW = ui.pillWidth(bank, bankH, icon = true)
