@@ -11,8 +11,8 @@ import java.io.File
 
 /**
  * Cube Run on the desktop: the platform-neutral `:core` game on the LWJGL3
- * backend, with keyboard + mouse steering and a minimal text overlay instead
- * of the Android view HUD (menus, shop and wardrobe stay Android-only).
+ * backend, with keyboard + mouse steering and the ported candy UI on
+ * top of the GL scene: home menu, run HUD, pause card, results, settings.
  *
  * Persistence lives in `~/.config/cube-run` (scores, wallet,
  * settings) so runs and the coin bank survive restarts.
@@ -23,6 +23,7 @@ fun main() {
     Scores.init(stores)
     Settings.init(stores)
     Progress.init(stores)
+    DesktopSettings.init(stores)
     LaunchTrace.mark("desktop start")
     val config = Lwjgl3ApplicationConfiguration().apply {
         setTitle("Cube Run")

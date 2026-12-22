@@ -24,6 +24,11 @@ class DesktopSession : GameSession {
 
     @Volatile var runStarted = false; private set
     @Volatile var scoreBoost = false; private set
+    /** The finished run's results, for the results screen. */
+    @Volatile var finalScore = 0; private set
+    @Volatile var prevBest = 0; private set
+    @Volatile var runCoins = 0; private set
+    @Volatile var runBoxes = 0; private set
     @Volatile var bubbles = 0; private set
     @Volatile var boostOpen = false; private set
     @Volatile var boostTaps = 0; private set
@@ -76,7 +81,10 @@ class DesktopSession : GameSession {
     override fun gameOver() {
         if (!over.compareAndSet(false, true)) return
         val zen = Progress.zenRun
-        val finalScore = if (zen) 0 else scoreV.get()
+        this.finalScore = if (zen) 0 else scoreV.get()
+        runCoins = coinsV.get()
+        runBoxes = boxesV.get()
+        prevBest = Scores.best(SCORE_ID)
         newBest = finalScore > 0 && Scores.submit(SCORE_ID, finalScore)
         if (newBest) SoundFx.play("success") else SoundFx.play("fail")
         if (!zen) Progress.countRun()
@@ -88,6 +96,7 @@ class DesktopSession : GameSession {
         over.set(false); scoreV.set(0); coinsV.set(0); boxesV.set(0)
         for (i in 0..2) shardsV.set(i, 0)
         runStarted = false; newBest = false; scoreBoost = false; boostOpen = false
+        finalScore = 0; prevBest = 0; runCoins = 0; runBoxes = 0
         Progress.clearRunCoins()
     }
 
