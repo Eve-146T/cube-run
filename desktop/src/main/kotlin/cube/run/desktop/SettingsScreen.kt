@@ -76,8 +76,8 @@ class SettingsScreen(
             val tile = DTheme.dp(46f)
             val ty = rowTop - rowH + DTheme.dp(20f)
             ui.iconChip(DTheme.SKY, rowX, ty, tile, if (Settings.soundEnabled) "ic_sound_on" else "ic_sound_off", DTheme.WHITE) { Settings.setSoundEnabled(!Settings.soundEnabled) }
-            ui.text(labelFont, "SOUND", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
-            ui.text(hintFont, if (Settings.soundEnabled) "ON" else "OFF", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
+            ui.textLeft(labelFont, "SOUND", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
+            ui.textLeft(hintFont, if (Settings.soundEnabled) "ON" else "OFF", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
             ui.toggle(
                 rowX + rowW - DTheme.dp(58f), ty + (tile - DTheme.dp(30f)) / 2f,
                 DTheme.dp(58f), DTheme.dp(30f), Settings.soundEnabled, DTheme.SKY,
@@ -89,8 +89,8 @@ class SettingsScreen(
         // ---- VOLUME
         run {
             val labelY = rowTop - DTheme.dp(30f)
-            ui.text(labelFont, "VOLUME", rowX + DTheme.dp(4f), labelY)
-            ui.text(hintFont, "${Settings.volume} / ${Settings.VOLUME_STEPS}", rowX + DTheme.dp(4f), labelY - DTheme.dp(22f))
+            ui.textLeft(labelFont, "VOLUME", rowX + DTheme.dp(4f), labelY)
+            ui.textLeft(hintFont, "${Settings.volume} / ${Settings.VOLUME_STEPS}", rowX + DTheme.dp(4f), labelY - DTheme.dp(22f))
             ui.steps(
                 rowX + DTheme.dp(4f), rowTop - rowH + DTheme.dp(26f),
                 rowW - DTheme.dp(8f), DTheme.dp(26f),
@@ -105,8 +105,8 @@ class SettingsScreen(
             val tile = DTheme.dp(46f)
             val ty = rowTop - rowH + DTheme.dp(20f)
             ui.iconChip(DTheme.CYAN, rowX, ty, tile, "ic_multiswipe", DTheme.WHITE) { Settings.setMultiSwipe(!Settings.multiSwipe) }
-            ui.text(labelFont, "MULTI-SWIPE", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
-            ui.text(hintFont, "TWO LANES PER SWIPE", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
+            ui.textLeft(labelFont, "MULTI-SWIPE", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
+            ui.textLeft(hintFont, "TWO LANES PER SWIPE", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
             ui.toggle(
                 rowX + rowW - DTheme.dp(58f), ty + (tile - DTheme.dp(30f)) / 2f,
                 DTheme.dp(58f), DTheme.dp(30f), Settings.multiSwipe, DTheme.CYAN,
@@ -122,8 +122,8 @@ class SettingsScreen(
             ui.chip(DTheme.GRAPE, rowX, ty, tile, { s ->
                 Draw.mouseDrag(s, rowX + tile / 2f, ty + tile / 2f, DTheme.dp(24f), DTheme.WHITE)
             }) { DesktopSettings.setMouseDrag(!DesktopSettings.mouseDrag) }
-            ui.text(labelFont, "MOUSE DRAG", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
-            ui.text(hintFont, "SWIPE WITH THE MOUSE", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
+            ui.textLeft(labelFont, "MOUSE DRAG", rowX + tile + DTheme.dp(16f), ty + tile / 2f)
+            ui.textLeft(hintFont, "SWIPE WITH THE MOUSE", rowX + tile + DTheme.dp(16f), ty - DTheme.dp(2f))
             ui.toggle(
                 rowX + rowW - DTheme.dp(58f), ty + (tile - DTheme.dp(30f)) / 2f,
                 DTheme.dp(58f), DTheme.dp(30f), DesktopSettings.mouseDrag, DTheme.GRAPE,

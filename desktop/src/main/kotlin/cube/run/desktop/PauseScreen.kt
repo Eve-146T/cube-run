@@ -74,7 +74,7 @@ class PauseScreen(
         val tx = bxx
         ui.iconChip(DTheme.SKY, tx, rowY, tile, if (Settings.soundEnabled) "ic_sound_on" else "ic_sound_off", DTheme.WHITE) { Settings.setSoundEnabled(!Settings.soundEnabled) }
         val labelFont = DFonts.plain(DTheme.dp(16f), DTheme.INK, bold = true)
-        ui.text(labelFont, "SOUND", tx + tile + DTheme.dp(14f), rowY + tile / 2f)
+        ui.textLeft(labelFont, "SOUND", tx + tile + DTheme.dp(14f), rowY + tile / 2f)
         ui.toggle(
             bxx + bw - DTheme.dp(56f), rowY + (tile - DTheme.dp(28f)) / 2f,
             DTheme.dp(56f), DTheme.dp(28f), Settings.soundEnabled, DTheme.SKY,

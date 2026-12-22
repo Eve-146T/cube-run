@@ -271,6 +271,20 @@ und Coin-Pill. Alle fünf Titel (PAUSED, SETTINGS, SHOP, WARDROBE,
 ACHIEVEMENTS) jetzt wie das Original links neben den Zurück-Button
 gesetzt, vertikal auf der Chip-Mitte. Live verifiziert je Screen.
 
+## Bugfix-Runde 6 (22.12., Settings-Schrift hängt in den Icons)
+
+Die Settings-Zeilen-Labels (SOUND, MULTI-SWIPE, MOUSE DRAG, VOLUME +
+Hinweise) und das SOUND-Label der Pause-Karte hingen teilweise in den
+Kachel-Icons. Ursache: `ui.text()` **zentriert** am angegebenen x —
+die Zeilen übergebenen aber die gewünschte **linke Kante** (rowX + tile
++ 16dp) als Mittelpunkt, wodurch breite Labels um die halbe
+Textbreite nach links in die Kachel rutschten. Fix: neuer
+`DUi.textLeft` (links verankert) — alle 9 betroffenen Draws umgestellt,
+übrige Screens nach demselben Muster gescannt (alle weiteren Aufrufe
+sollten zentriert sein und zentrieren). Live gezoomt verifiziert:
+Labels/Hinweise beginnen sauber neben den Kacheln, devScript ohne
+Exceptions.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`

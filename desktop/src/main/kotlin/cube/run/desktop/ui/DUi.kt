@@ -187,6 +187,13 @@ class DUi(private val batch: SpriteBatch, private val shapes: ShapeRenderer) {
 
     private fun pressOffset(press: Float) = -DTheme.dp(2f) * press
 
+    /** Left-anchored text: starts at [x], vertically centred on [cy]. */
+    fun textLeft(font: BitmapFont, str: String, x: Float, cy: Float) {
+        batch.begin()
+        font.draw(batch, str, x, cy + font.capHeight / 2f)
+        batch.end()
+    }
+
     /** Centred text (baseline math via cap height). */
     fun text(font: BitmapFont, str: String, cx: Float, cy: Float) {
         val w = DFonts.width(font, str)
