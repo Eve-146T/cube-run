@@ -1,9 +1,9 @@
 <img align="left" width="80" height="80"
 src="fastlane/metadata/android/en-US/images/icon.png" alt="Cube Run">
 
-# Cube Run
+# Cube Run PC
 
-Endless runner but you are cube.
+Endless runner but you are cube on PC!
 
 > [!TIP]
 > Cube run is made using agentic engineering and vibe coded pull requests are welcome here! 
