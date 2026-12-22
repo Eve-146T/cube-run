@@ -246,6 +246,26 @@ Shop (Butter-Sheet `#FFD98A`, dunkle Showroom-Bühne) und Garderobe
 Verifikation: Live-Screenshots beider Seiten (neuer
 `cubeRun.testScreen`-Debug-Hook), devScript-Durchlauf ohne Exceptions.
 
+## Bugfix-Runde 5 (22.12., Pfeil-Icons unkenntlich)
+
+Die Pfeilknöpfe (Garderobe-Chevrons, Zurück) waren kaum als Pfeile
+erkennbar. Ursache: ein Bug im SVG-Pfad-Parser des Offline-Rasterizers —
+Befehle mit impliziter Wiederholung (`l-6,6 6,6 …`) lasen nur das erste
+Koordinatenpaar, der Rest fiel weg; die Pfeile wurden dadurch zu dünnen
+Stummeln (ic_back: 456/16384 Glyph-Pixel). Parser korrekt
+neu geschrieben (jeder Befehl konsumiert seine Argumentgruppen
+wiederholt), alle 11 Icons neu gerastert — Chevrons jetzt fette,
+klare Pfeile (1852 px), Zurück wie das Material-Original. Generator
+bereinigt (Alpha-Konvertierung direkt integriert, kein `$`-Bug mehr,
+Selbsttest: alle Einträge dekodieren zu gültigen Weiß-auf-Alpha-PNGs).
+
+Verifikation: Kontaktblatt + Live-Screenshots gezoomt (Garderobe-Chevrons,
+Zurück-Chips, Pause), devScript ohne Exceptions.
+
+Die gemeldete „verschobene Schrift" konnte in gezoomten Screenshots
+aller Menüs nicht eindeutig reproduziert werden — Rückfrage an den
+Nutzer gestellt, welche Menüs gemeint sind.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`
