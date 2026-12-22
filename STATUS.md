@@ -357,6 +357,20 @@ stand **spitz nach unten** (vorher im blobbigen Shape nicht erkennbar).
 Winkel auf +90° gedreht: Ein Zacken zeigt jetzt senkrecht nach oben.
 Gezoomt verifiziert.
 
+## Release 0.2.0 (22.12.)
+
+Version 0.2.0 — kein Beta mehr. Beide AppImages als
+`cube-run-pc-0.2.0-{x86_64,aarch64}.AppImage` gebaut (x86_64 live
+getestet), in `Downloads/cube run pc/` ausgeliefern (inkl. `.sha256`).
+`CHANGELOG.md` (Englisch, im Repo) dokumentiert die Änderungen seit
+0.1.0-beta; der fertige Release-Text liegt als
+`Downloads/cube run pc/RELEASE-BODY-0.2.0.md` bereit zum Einfügen.
+GitHub-Release (Tag v0.2.0 + Asset-Upload) muss per Hand erstellt
+werden: Der GitHub-Connector kann Releases nur lesen, Asset-Uploads
+(sind Binärdaten) gar nicht, und auf dem System liegt kein gh/Token/SSH-
+Key. Schritte: Releases → Draft a release → Tag `v0.2.0` (main) →
+Text einfügen → beide AppImages + `.sha256` anhängen → Publish.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`
