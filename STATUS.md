@@ -312,6 +312,16 @@ ins Menü. Normales devScript ohne Boxen: unverändert grün (keine
 OPEN GIFTS-Button). Spielstand des Nutzers für den Test gesichert und
 zurückgespielt.
 
+## Bugfix: OPEN GIFTS hing in der Results-Karte (22.12.)
+
+Der OPEN GIFTS-Button war bei oy+212dp platziert und ragte mit seiner
+Höhe (52dp) 36dp **in die Glaskarte** hinein (Kartenunterkante oy+228dp)
+— er „hing auf einem Teil des Menüs". Fix: OPEN GIFTS steht jetzt
+vollständig unter der Karte (oy+164dp), PLAY AGAIN und MENU teilen sich
+die Zeile darunter (je halbe Breite); ohne Boxen bleibt das
+Original-Paar unverändert. Pixelmesse + Screenshot verifiziert, beide
+devScript-Varianten (mit/ohne Boxen) grün.
+
 ## Verifikation der Vollversion
 
 - `:desktop:compileKotlin` + `:desktop:dist` — grün; `desktop/build/libs/desktop.jar`

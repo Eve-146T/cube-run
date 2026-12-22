@@ -159,17 +159,20 @@ class GameOverScreen(
                 ui.text(coinFont, "×${session.runBoxes}", bxc, cardY + DTheme.dp(46f))
             }
 
-            // ---- the buttons (OPEN GIFTS first when the run collected boxes)
+            // ---- the buttons: with gifts, OPEN GIFTS sits under the card and
+            // the two others share a row below it; without gifts the original pair
             val bw = DTheme.dp(240f)
             val bh = DTheme.dp(52f)
             val bxx = ox + DTheme.dp(225f) - bw / 2f
             if (session.runBoxes > 0) {
-                ui.button("OPEN GIFTS", DTheme.GOLD, bxx, oy + DTheme.dp(212f), bw, bh) { enterBoxes() }
-                ui.button("PLAY AGAIN", DTheme.PLAY, bxx, oy + DTheme.dp(150f), bw, bh) { onPlayAgain() }
+                ui.button("OPEN GIFTS", DTheme.GOLD, bxx, oy + DTheme.dp(164f), bw, bh) { enterBoxes() }
+                val halfW = (bw - DTheme.dp(10f)) / 2f
+                ui.button("PLAY AGAIN", DTheme.PLAY, bxx, oy + DTheme.dp(102f), halfW, bh) { onPlayAgain() }
+                ui.button("MENU", DTheme.LAVENDER, bxx + halfW + DTheme.dp(10f), oy + DTheme.dp(102f), halfW, bh) { onMenu() }
             } else {
                 ui.button("PLAY AGAIN", DTheme.PLAY, bxx, oy + DTheme.dp(150f), bw, bh) { onPlayAgain() }
+                ui.button("MENU", DTheme.LAVENDER, bxx, oy + DTheme.dp(88f), bw, bh) { onMenu() }
             }
-            ui.button("MENU", DTheme.LAVENDER, bxx, oy + DTheme.dp(88f), bw, bh) { onMenu() }
         }
 
         }
