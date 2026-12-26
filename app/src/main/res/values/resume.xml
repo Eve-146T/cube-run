@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tap_to_continue">TAP TO CONTINUE</string>
+    <string name="text_resume_later">RESUME LATER</string>
+    <string name="cd_saved_run">Saved run: %1$d points</string>
+</resources>

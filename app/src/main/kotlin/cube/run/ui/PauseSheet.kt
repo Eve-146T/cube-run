@@ -12,8 +12,9 @@ import cube.run.data.Progress
 /**
  * The pause: a compact candy card over the frozen, dimmed run (the HUD
  * behind it still shows the score and the haul — nothing is repeated
- * here). One big RESUME, RESTART / MENU, and the sound and vibration
- * toggles. Only the resume button or back chip resumes.
+ * here). One big RESUME, RESUME LATER (keep the run and go to the menu),
+ * RESTART / MENU, and the sound and vibration toggles. Only the resume
+ * button or back chip resumes.
  */
 @SuppressLint("SetTextI18n", "ViewConstructor")
 class PauseSheet(
@@ -22,12 +23,14 @@ class PauseSheet(
     onResume: () -> Unit,
     onRestart: () -> Unit,
     onMenu: () -> Unit,
+    onResumeLater: (() -> Unit)? = null,
 ) : Sheet(activity, kit, onResume) {
 
     private lateinit var header: View
     private lateinit var resume: View
     private lateinit var restart: View
     private lateinit var menu: View
+    private var later: View? = null
     private lateinit var pair: LinearLayout
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -35,13 +38,16 @@ class PauseSheet(
         // push the essential resume/restart/menu controls below the divider.
         val height = MeasureSpec.getSize(heightMeasureSpec)
         val short = CompactLayout.uses(this, height)
-        for (i in 3..4) card.getChildAt(i).visibility = if (short) View.GONE else View.VISIBLE
+        val tail = card.childCount - 2 // the divider and the sound/vibration row
+        for (i in tail until card.childCount) card.getChildAt(i).visibility = if (short) View.GONE else View.VISIBLE
         // A third of a phone: RESUME alone does what the back chip does, and
         // RESTART / MENU share a row.
         val tiny = height < dp(320f)
         header.visibility = if (tiny) View.GONE else View.VISIBLE
         (resume.layoutParams as LinearLayout.LayoutParams).topMargin = if (tiny) 0 else dp(20f)
         pair.orientation = if (tiny) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        // A third of a phone keeps the essentials; leaving the app keeps the run anyway.
+        later?.visibility = if (tiny) View.GONE else View.VISIBLE
         for ((i, button) in listOf(restart, menu).withIndex()) (button.layoutParams as LinearLayout.LayoutParams).apply {
             width = if (tiny) 0 else LinearLayout.LayoutParams.MATCH_PARENT
             weight = if (tiny) 1f else 0f
@@ -65,6 +71,12 @@ class PauseSheet(
 
         resume = kit.button(kit.ctx.getString(R.string.text_resume), Theme.PLAY, UiKit.Size.BIG) { dismiss() }
         card.addView(resume, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20f) })
+        later = onResumeLater?.let { leave ->
+            kit.button(kit.ctx.getString(R.string.text_resume_later), Theme.CYAN, UiKit.Size.BIG) { leave() }.also {
+                it.tag = "pause_resume_later"
+                card.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+            }
+        }
         restart = kit.button(kit.ctx.getString(R.string.text_restart), Theme.SKY, UiKit.Size.BIG) { onRestart() }
         menu = kit.button(kit.ctx.getString(R.string.text_menu), Theme.LAVENDER, UiKit.Size.BIG) { onMenu() }
         pair = LinearLayout(activity).apply {

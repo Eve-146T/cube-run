@@ -24,6 +24,9 @@ class Difficulty {
 
     fun reset() { diff = min(startDiff, ceiling) }
 
+    /** A resumed run picks up exactly where it was. */
+    fun resumeAt(d: Float) { diff = d.coerceIn(0f, 1f) }
+
     /** Auto-climb toward the ceiling. */
     fun ramp(dt: Float) { if (diff < ceiling) diff = min(ceiling, diff + dt / rampSeconds) }
 

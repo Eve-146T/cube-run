@@ -74,6 +74,9 @@ object Progress {
 
     @Volatile var coins: Int = 0
         private set
+    /** Mystery boxes collected on the road and not opened yet: kept from the moment they are picked up. */
+    @Volatile var unopenedBoxes: Int = 0
+        private set
     @Volatile var bubbles: Int = 0
         private set
     @Volatile var bubbleLevel: Int = 0
@@ -349,6 +352,7 @@ object Progress {
         coins = prefs.getInt("coins", 0)
         if (prefs.contains(DEV_BANK)) leaveDev() // dev mode never survives a launch; neither does its bank
         bubbles = prefs.getInt("bubbles", 0)
+        unopenedBoxes = prefs.getInt("unopened_boxes", 0).coerceAtLeast(0)
         bubbleLevel = prefs.getInt(BUBBLE.key, 0)
         magnetLevel = prefs.getInt(MAGNET.key, 0)
         multLevel = prefs.getInt(MULT.key, 0)
@@ -394,6 +398,8 @@ object Progress {
     /** Explicit developer reset: clear every saved game value while preserving app options. */
     @Synchronized fun resetForDeveloper(): Boolean {
         if (!Settings.devMode || !::prefs.isInitialized) return false
+        RunVault.forget()
+        Stats.reset()
         val progressSaved = prefs.edit().clear().commit()
         val scoresSaved = appContext.getSharedPreferences("scores", Context.MODE_PRIVATE)
             .edit().clear().commit()
@@ -520,6 +526,7 @@ object Progress {
     private fun spend(n: Int): Boolean {
         if (n < 0 || n > coins) return false
         coins -= n
+        Stats.add(Stats.COINS_SPENT, n.toLong())
         prefs.edit().putInt("coins", coins).apply()
         if (n > 0) {
             shopSpendSerial++
@@ -658,6 +665,23 @@ object Progress {
     @Synchronized fun flush(): Boolean = prefs.edit().commit()
 
     // ------------------------------------------------------------- boxes
+
+    /** Boxes picked up on the road wait here until a results page opens them. Test runs keep nothing. */
+    @Synchronized fun keepBoxes(n: Int) {
+        if (n <= 0 || zenRun || RunVault.testRun) return
+        unopenedBoxes = saturatedAdd(unopenedBoxes, n)
+        prefs.edit().putInt("unopened_boxes", unopenedBoxes).apply()
+    }
+
+    /** The results page opens one of the kept boxes: the prize is banked in the same breath as the box goes. */
+    @Synchronized fun openKeptBox(random: Random = Random.Default): BoxReward {
+        val reward = openBox(random)
+        if (unopenedBoxes > 0 && !RunVault.testRun) {
+            unopenedBoxes--
+            prefs.edit().putInt("unopened_boxes", unopenedBoxes).apply()
+        }
+        return reward
+    }
 
     val mysteryBoxPrice: Int get() = BoxLoot.purchasePrice()
     @Synchronized fun buyMysteryBox(random: Random = Random.Default): BoxReward? {

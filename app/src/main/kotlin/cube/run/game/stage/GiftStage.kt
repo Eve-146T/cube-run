@@ -138,7 +138,7 @@ class GiftStage(private val game: Gdx3DGame) {
     private fun burst() {
         phase = OPENED; t = 0f
         glow = 1f
-        val r = Progress.openBox()
+        val r = Progress.openKeptBox()
         reward = r
         game.session.boxOpened(r.kind, r.amount, r.cat, r.id)
         val bubble = r.kind == Progress.BoxReward.BUBBLE

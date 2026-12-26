@@ -76,6 +76,7 @@ open class GameActivity : AndroidApplication() {
         pauseAfterReset = false
         hud.beginPauseRestart()
         com.badlogic.gdx.Gdx.app.postRunnable {
+            game.abandonRun()
             hostSession.resetToMenu()
             game.restartRun()
             game.afterNextSceneFrame {
@@ -90,11 +91,15 @@ open class GameActivity : AndroidApplication() {
         }
     }
 
-    /** Results and pause return to the live menu instead of rebuilding Android and GL. */
-    fun returnToMenu() {
+    /**
+     * Results and pause return to the live menu instead of rebuilding Android and GL.
+     * From the pause card this quits the run; [keepRun] (RESUME LATER) keeps it to continue.
+     */
+    fun returnToMenu(keepRun: Boolean = false) {
         if (returningToMenu || isFinishing || isDestroyed) return
         returningToMenu = true
         com.badlogic.gdx.Gdx.app.postRunnable {
+            if (!keepRun || !game.suspendRun()) game.abandonRun()
             hostSession.resetToMenu()
             game.resetToMenu()
             runOnUiThread {
@@ -161,7 +166,7 @@ open class GameActivity : AndroidApplication() {
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld
-            else -> cube.run.data.Worlds.all.random().id
+            else -> cube.run.data.RunVault.pending?.world ?: cube.run.data.Worlds.all.random().id
         }
         cube.run.intro.LaunchAppearance.remember(this, firstWorld)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
@@ -375,6 +380,7 @@ open class GameActivity : AndroidApplication() {
             return
         }
         openingSplash?.dispose()
+        if (isFinishing && cube.run.data.RunVault.instrumented && ::game.isInitialized) game.dropLiveRun()
         if (android.os.Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
         // libGDX only releases its static per-app shader/mesh/texture lists when the activity is
         // already finishing at onPause. One paused first and destroyed later (backgrounded, then
@@ -433,8 +439,11 @@ open class GameActivity : AndroidApplication() {
         Stage.userInteraction()
         openingClock?.pause()
         if (::hud.isInitialized) hud.autoPause()
-        super.onPause()
+        if (::game.isInitialized) game.closing = isFinishing
+        super.onPause() // the GL thread has checkpointed a live run by now (CubeRun.pause)
         Progress.flush()
+        cube.run.data.Stats.flush()
+        cube.run.data.RunVault.flush()
     }
 
     override fun onResume() {

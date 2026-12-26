@@ -16,8 +16,10 @@ import com.badlogic.gdx.math.Vector3
 import cube.run.data.Bonus
 import cube.run.data.BubbleSkins
 import cube.run.data.Progress
+import cube.run.data.RunVault
 import cube.run.data.Scores
 import cube.run.data.Settings
+import cube.run.data.Stats
 import cube.run.game.stage.GiftStage
 import cube.run.game.stage.Showcase
 import cube.run.game.space.SpaceWorld
@@ -114,14 +116,20 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     // ---- run state ----
     private val idlePilot = IdlePilot()
     private var initialInteraction = 0
-    private var started = false
+    @Volatile private var started = false
     private var dead = false
     private var spd = 4.5f
     private var launchSpeed = 4.5f
     private var dist = 0f
     private var rowsPassed = 0
     private var curTier = 0          // last tier reached (a chime marks each unlock)
-    private var runT = 0f            // seconds since the run began (the start ease)
+    private var runT = 0f            // seconds alive this run (a resumed run carries its time on)
+    private var rampFrom = 0f        // runT when the start ease began: the launch, or the resume
+    private var lastCheckpointT = 0f // runT of the last checkpoint (see checkpoint)
+    private var resumes = 0          // how many times this run has been continued
+    private var statsFlushT = 0f     // runT of the last lifetime-stats write
+    private var countedTakeOffs = 0  // the player's take-offs / rolls already in Stats
+    private var countedRolls = 0
     private var startGateRunT = -1f  // Stage Fright starts when the gate actually passes the cube
     private var introT = 0f          // seconds since launch (the menu shot's swoop in)
     private var introAtStart = 0f    // where the swoop was when the run began (the start eases on from there)
@@ -234,6 +242,9 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     /** GL-thread navigation: reset the run, retaining renderer allocations and the live surface. */
     fun resetToMenu() {
+        // Leaving a run behind quits it, unless it was just kept to continue (suspendRun).
+        if (started && !suspended) RunVault.clear()
+        suspended = false
         lastCollectedBox = null
         finishRendererStartup()
         idlePilot.stop()
@@ -257,7 +268,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         track.rows.clear(); debris.clear(); zenDissolve.clear()
         space.reset(); worlds.hold = false
         rnd.reset()
-        worlds.reset()
+        worlds.reset(RunVault.pending?.world) // a run waiting to be continued: the menu already stands in its biome
         scenery.init(worlds.world)
         scenery.spawnStartGate(hsvInto(tmpCol, worldHue() + 180f, 0.7f, 1f))
         bgTop.set(worlds.skyTop); bgBottom.set(worlds.skyBottom)
@@ -277,6 +288,50 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         start()
     }
 
+    /**
+     * GL thread, from the pause card: keep this run to continue later. False when
+     * there is nothing live to keep. Its score is recorded now, in case it is never continued.
+     */
+    fun suspendRun(): Boolean {
+        val state = checkpoint() ?: return false
+        recordScore()
+        RunVault.save(state)
+        suspended = true
+        return true
+    }
+    @Volatile private var suspended = false
+
+    /** A suspended run's score is a real score, even if the run is never continued. */
+    private fun recordScore() { if (!RunVault.testRun && !zen) Scores.submit("cuberun", session.score) }
+
+    /** GL thread: MENU / RESTART quit this run. Its rewards are banked; nothing is left to continue. */
+    fun abandonRun() { if (started) session.abandonRun() }
+
+    /**
+     * Everything a resumed run needs to carry on as it was, or null when no live run
+     * is worth keeping. The road is not in it: a resumed run gets a fresh, safe start
+     * of road in the same world. Called on the GL thread between slices, so the run
+     * is never half-updated.
+     */
+    fun checkpoint(): org.json.JSONObject? {
+        if (!live() || track.isPillTest) return null
+        val sessionState = session.checkpoint() ?: return null
+        fun timer(t: PowerUps.Timer) = org.json.JSONObject().put("left", t.left).put("duration", t.duration)
+        lastCheckpointT = runT
+        return sessionState
+            .put("skin", runSkin.id).put("bubbleSkin", runBubble.id).put("trail", Progress.trail)
+            .put("coinsF", coinsRunF).put("runBoxes", boxesRun).put("dist", dist).put("rowsPassed", rowsPassed)
+            .put("runT", runT).put("tier", curTier).put("diff", difficulty.diff)
+            .put("world", worlds.world.id).put("worldsVisited", worlds.visited).put("sinceGate", worlds.rowsSinceGate(rowsPassed))
+            .put("bonus", bonus).put("spaceSeed", space.trip?.seed ?: 0)
+            .put("bubble", timer(bubble.timer)).put("bubbleCooldown", bubble.cooldownLeft)
+            .put("magnet", timer(powerUps.magnet)).put("mult", timer(powerUps.mult)).put("jet", timer(powerUps.jet))
+            .put("pill", timer(redPill.timer))
+            .put("phaseUsed", phaseUsed).put("zenStreak", zenStreak).put("sideBounces", sideBounces).put("coinStreak", coinStreak)
+            .put("boostPresses", fire.presses).put("boostTime", fire.windowTime)
+            .put("lottery", lottery.save()).put("track", track.checkpoint()).put("resumes", resumes).put("zen", zen)
+    }
+
     private fun live() = started && !dead && !session.isOver
 
     override fun paused(): Boolean {
@@ -284,8 +339,30 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         return Stage.paused
     }
 
-    private fun start() {
+    /** A new run (RESTART, the dev attract run, instrumentation). */
+    private fun start() = begin(null)
+
+    /** The stage was tapped: continue the run waiting in [RunVault], or begin a new one. */
+    private fun startOrResume() = begin(RunVault.pending)
+
+    /** Begin a run, or continue [saved]. */
+    private fun begin(saved: RunVault.Snapshot?) {
         if (started || session.isOver) return
+        if (saved == null) RunVault.clear()
+        // Continuing in the cube, bubble and trail the run was locked to (if they are still owned).
+        if (saved != null) {
+            for ((cat, key) in listOf(cube.run.data.Wardrobe.CUBE to "skin", cube.run.data.Wardrobe.BUBBLE to "bubbleSkin",
+                    cube.run.data.Wardrobe.TRAIL to "trail")) {
+                val id = saved.int(key, -1, -1)
+                if (id in 0 until cube.run.data.Wardrobe.count(cat)) Progress.equip(cat, id)
+            }
+            if (worlds.world.id != saved.world) {
+                worlds.reset(saved.world)
+                scenery.init(worlds.world)
+                scenery.spawnStartGate(hsvInto(tmpCol, worldHue() + 180f, 0.7f, 1f))
+                bgTop.set(worlds.skyTop); bgBottom.set(worlds.skyBottom)
+            }
+        }
         lastCollectedBox = null
         finishRendererStartup()
         opening.finish()
@@ -305,7 +382,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         trackArt.coalCoins = Skins.Ability.COAL in runSkin.abilities
         lottery = Lottery(rnd, if (Settings.devMode) Lottery.DEV_COIN_CHANCE else Lottery.COIN_CHANCE)
         phaseUsed = false; player.phaseSpent = false; phasedObstacle = null; lastTapT = -9f
-        runT = 0f
+        runT = 0f; rampFrom = 0f; lastCheckpointT = 0f; statsFlushT = 0f; resumes = 0
         startGateRunT = -1f
         sideBounces = 0; smoothWall = 0
         introAtStart = rig.intro
@@ -314,7 +391,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         player.squashForLaunch()
         styleCombo = 0
         coinsRun = 0; coinsRunF = 0.0; boxesRun = 0; coinStreak = 0
-        if (Settings.devMode && Settings.testBoxes > 0) { boxesRun = Settings.testBoxes; session.setBoxes(boxesRun) } // dev: boxes to open
+        if (saved == null && Settings.devMode && Settings.testBoxes > 0) { boxesRun = Settings.testBoxes; session.setBoxes(boxesRun) } // dev: boxes to open
         track.portalPool = when {
             Settings.performanceCourse -> emptyList()
             Settings.testSpaceWorld -> listOf(Bonus.SPACE)
@@ -342,6 +419,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         track.tier = curTier
         val oldCount = Lanes.count
         val startBonus = when {
+            saved != null -> saved.int("bonus", Bonus.NONE, Bonus.NONE, Bonus.all.size - 1)
             Settings.testSpaceWorld -> Bonus.SPACE // section explorer: Outer Space from the first row
             Settings.devMode -> Settings.testBonusNow
             else -> Bonus.NONE
@@ -354,15 +432,68 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             bonus = startBonus
             player.remapLane(oldCount, Lanes.count)
             Terrain.set(bonus == Bonus.HILLS)
-            if (bonus == Bonus.SPACE) space.enter(Random.nextInt(), instant = true)
-            session.setBonus(bonus)
+            if (bonus == Bonus.SPACE) space.enter(saved?.int("spaceSeed", 0, Int.MIN_VALUE) ?: Random.nextInt(), instant = true)
+            if (saved == null) session.setBonus(bonus)
         }
+        countedTakeOffs = player.takeOffs; countedRolls = player.rolls
+        if (saved != null) { resume(saved); return }
         session.runStarted()
         if (bonus >= 0) session.setBonus(bonus)
         session.laneChanged(player.lane, Lanes.count)
         refreshJumpAbility()
         fx.runStart(worldHue())
         rig.punch(0.8f)
+    }
+
+    /**
+     * The rest of [start] for a suspended run: its score, haul, timers, cube and
+     * world carry on; the road ahead is new and opens with its usual safe intro.
+     * The launch ease winds the speed back up from a roll. Nothing is paid again:
+     * the session picks up at the banked total.
+     */
+    private fun resume(saved: RunVault.Snapshot) {
+        val maxSeconds = 24f * 3600f
+        session.resumeRun(saved)
+        coinsRunF = saved.double("coinsF", saved.coins.toDouble(), 0.0, Int.MAX_VALUE.toDouble())
+        coinsRun = (coinsRunF + .0000001).toInt()
+        boxesRun = saved.int("runBoxes")
+        dist = saved.float("dist", 0f, 0f, 1e9f); rowsPassed = saved.int("rowsPassed")
+        runT = saved.float("runT", 0f, 0f, maxSeconds); rampFrom = runT; lastCheckpointT = runT; statsFlushT = runT
+        resumes = saved.int("resumes") + 1
+        difficulty.resumeAt(saved.float("diff", difficulty.diff, 0f, if (zen) zenCeiling else 1f))
+        curTier = difficulty.tier(); track.tier = curTier
+        track.speed = difficulty.speed() * runSkin.speedMultiplier
+        fire.resume(saved.int("boostPresses"), saved.float("boostTime", 99f, 0f, maxSeconds))
+        worlds.resume(saved.world, saved.int("worldsVisited", 1, 1), saved.int("sinceGate"), rowsPassed)
+        session.setWorld(worlds.world.name)
+        track.resume(saved.part("track"))
+        lottery.restore(saved.part("lottery"))
+        phaseUsed = saved.bool("phaseUsed") && Skins.Ability.PHASE in runSkin.abilities; player.phaseSpent = phaseUsed
+        zenStreak = if (zen) saved.int("zenStreak", 0, 0, 100) else 0
+        sideBounces = saved.int("sideBounces"); coinStreak = saved.int("coinStreak")
+        fun RunVault.Snapshot.left(key: String) = part(key).float("left", 0f, 0f, 3600f)
+        fun RunVault.Snapshot.duration(key: String) = part(key).float("duration", 1f, .1f, 3600f).coerceAtLeast(left(key))
+        fun PowerUps.Timer.carryOn(key: String) { if (saved.left(key) > 0f) { start(saved.duration(key)); hold(saved.left(key)) } }
+        powerUps.magnet.carryOn("magnet"); powerUps.mult.carryOn("mult")
+        if (saved.left("pill") > 0f) { redPill.collect(saved.duration("pill")); redPill.timer.hold(saved.left("pill")) }
+        if (saved.left("jet") > 0f) { // a fresh landing strip, as if the jetpack had just been picked up with this much left
+            val left = saved.left("jet")
+            powerUps.jet.start(saved.duration("jet")); powerUps.jet.hold(left)
+            player.setFlying(true)
+            jetFlight.begin(left, difficulty.speed() * runSkin.speedMultiplier, jetBoost)
+        }
+        if (saved.left("bubble") > 0f) {
+            bubble.duration = saved.duration("bubble")
+            bubble.activate(player.px, player.py, quiet = true)
+            bubble.timer.hold(saved.left("bubble"))
+            bubble.duration = bubbleDuration()
+        } else bubble.resumeCooldown(saved.float("bubbleCooldown"))
+        session.setBubbles(Progress.bubbles)
+        session.laneChanged(player.lane, Lanes.count)
+        refreshJumpAbility()
+        fx.runStart(worldHue())
+        rig.punch(0.8f)
+        RunVault.save(checkpoint() ?: return) // the resumed run is the checkpoint now: the snapshot is spent
     }
 
     // Instrumentation installs this for protected performance runs. Ordinary release
@@ -384,6 +515,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     /** Poison bypasses bubble saves, phase and revives; ordinary obstacles use crash(). */
     private fun die() {
         if (dead) return
+        lost()
         if (startGateRunT >= 0f) session.runCrashed(runT - startGateRunT)
         if (player.flying) session.diedFlying()
         dead = true
@@ -410,6 +542,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      */
     private fun loseRoad(kind: VoidFall.Kind, row: Row?) {
         if (dead) return
+        lost()
         if (startGateRunT >= 0f) session.runCrashed(runT - startGateRunT)
         dead = true
         player.setFlying(false)
@@ -420,6 +553,13 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         slowMo(0.4f, 0.3f) // the moment it goes over hangs a beat, then the drop runs at full speed
         player.fall(spd, player.lateralVelocity, gravity, drag = if (player.lowGravity) SPACE_FALL_DRAG else 0f)
         fx.loseRoad()
+    }
+
+    /** The run is over the moment it is lost: nothing is left to continue, even if the app dies during the fall. */
+    private fun lost() {
+        Stats.add(Stats.CRASHES)
+        RunVault.clear()
+        session.runLost()
     }
 
     private fun reachingForBox(): Boolean {
@@ -436,6 +576,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     /** A second wind: the crash becomes a smash — the row shatters, a bubble goes up, the run goes on. */
     private fun secondWind() {
+        Stats.add(Stats.SECOND_WINDS)
         val zone = -(spd * 2.5f) - 4f
         var smashed = 0
         for (r in track.rows) {
@@ -543,6 +684,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             crash(); return
         }
         player.forceGround(groundH)
+        Stats.add(Stats.BUBBLE_SAVES)
         bubble.pop(player.px, player.py)
         rig.punch(0.5f)
         fx.hoist()
@@ -559,6 +701,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             if (r !== row && r.z > zone && r.z < 0f && r.obs.isNotEmpty()) smashed += shatter(r, impact = false)
         }
         session.obstaclesSmashed(smashed)
+        Stats.add(Stats.BUBBLE_SAVES)
         fx.smashFeedback()
         bubble.pop(player.px, player.py)
         rig.punch(0.6f)
@@ -831,7 +974,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     override fun onTap(x: Float, y: Float) {
         if (jackpot.active || Stage.paused || Stage.mode != Stage.NONE || gift.active || showcase.active) return
-        if (!started) { start(); return }
+        if (!started) { startOrResume(); return }
         if (!live()) return
         if (time - lastTapT < 0.38f) { // a quick double tap pops a bubble shield (anywhere, any time)
             lastTapT = -9f
@@ -957,7 +1100,12 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             bubbleSlow += ((if (slowing) 1f else 0f) - bubbleSlow) * min(1f, dt * 3f)
             runT += dt
             session.runSeconds(runT.toInt())
-            val ease = min(1f, runT / 1.5f).let { it * it * it * (it * (it * 6f - 15f) + 10f) } // the start: the road winds up, the camera drops in
+            // A killed app (force stop, a crash, the phone restarting) loses at most these seconds of the run.
+            if (runT - lastCheckpointT >= CHECKPOINT_SECONDS && live()) {
+                checkpoint()?.let { RunVault.save(it) }
+                if (runT - statsFlushT >= STATS_SECONDS) { statsFlushT = runT; Stats.flush() }
+            }
+            val ease = min(1f, (runT - rampFrom) / 1.5f).let { it * it * it * (it * (it * 6f - 15f) + 10f) } // the start: the road winds up, the camera drops in
             rig.intro = introAtStart + (1f - introAtStart) * ease
             spd = launchSpeed + (difficulty.speed() * runSkin.speedMultiplier * (1f + JetFlight.SPEED_UP * jetBoost) - launchSpeed) * ease
             spd *= 1f - (1f - bubbleSlowSpeed) * bubbleSlow
@@ -1060,12 +1208,14 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
                 Player.EV_LANDED, Player.EV_GROUND_POUND -> {
                     if (event == Player.EV_GROUND_POUND && live()) {
                         session.groundPounded()
+                        Stats.add(Stats.SLAMS)
                         if (bubble.active && Skins.Ability.POUND_MAGNET in runBubble.abilities) poundMagnet()
                     }
                     if (styleCombo > 0) { fx.styleLand(styleCombo, player.px, player.py); styleCombo = 0 }
                 }
                 Player.EV_SIDE_HIT -> if (started) sideHit(gh)
             }
+            if (live()) countMoves()
             // Off the edge in space: once its centre is past the kerb, nothing holds it up.
             if (live() && player.steppedOff && abs(player.px) > Lanes.halfRoad) fallIntoSpace(VoidFall.Kind.EDGE)
             riftRules()
@@ -1195,12 +1345,19 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         sweepFlight = 0
     }
 
+    /** Jumps and rolls since the last frame go into the lifetime stats (two int compares a frame). */
+    private fun countMoves() {
+        if (player.takeOffs != countedTakeOffs) { Stats.add(Stats.JUMPS, (player.takeOffs - countedTakeOffs).toLong()); countedTakeOffs = player.takeOffs }
+        if (player.rolls != countedRolls) { Stats.add(Stats.ROLLS, (player.rolls - countedRolls).toLong()); countedRolls = player.rolls }
+    }
+
     /** Through a portal: the world changes shape (or back). */
     private fun crossPortal(row: Row) {
         val oldCount = Lanes.count
         val wasSpace = bonus == Bonus.SPACE
         val id = track.crossPortal(row)
         bonus = id
+        if (id != Bonus.NONE) Stats.add(Stats.PORTALS)
         player.remapLane(oldCount, Lanes.count)
         if (id == Bonus.NONE) player.hover = false
         Terrain.set(id == Bonus.HILLS)
@@ -1322,10 +1479,29 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             bubbles.draw(cam, r.pickupX, 0.95f + 0.12f * sin(time * 3f + r.visualPhase), cz, s, s, s, time * 50f, time, 170f, 270f, 0.6f, 2.4f, 0.12f, 1f - Fog.at(cz), BubbleSkins.IRIS)
         }
     }
-    override fun pause() { idlePilot.stop(); space.pauseAudio(); super.pause() }
+    /**
+     * The app is leaving the foreground (home, a call, the task swiped away): keep the run
+     * first. Only a host that is closing on purpose ([closing]) leaves nothing behind.
+     */
+    override fun pause() {
+        idlePilot.stop(); space.pauseAudio()
+        if (closing) { if (live()) RunVault.clear() }
+        else checkpoint()?.let { recordScore(); RunVault.save(it) }
+        super.pause()
+    }
+
+    /** Set by the activity when it is finishing rather than going to the background. */
+    @Volatile var closing = false
+
+    /** Tests only (see [RunVault.instrumented]): a test closing its host drops the run it left live. */
+    fun dropLiveRun() { if (started && !suspended) RunVault.clear() }
     override fun dispose() { Progress.zenRun = false; idlePilot.close(); scenery.biome.sky.dispose(); space.deco.dispose(); showcase.dispose(); super.dispose() }
 
     private companion object {
+        /** Seconds of run between automatic checkpoints. */
+        const val CHECKPOINT_SECONDS = 3f
+        /** Seconds of run between lifetime-stats writes (run ends and pauses write too). */
+        const val STATS_SECONDS = 30f
         /** [groundAt] over a void: far below anything the cube could land on. */
         const val NO_FLOOR = -100f
         /** Gravity's share once a cube has fallen off the road in space (it is [Player.LOW_G] on it). */

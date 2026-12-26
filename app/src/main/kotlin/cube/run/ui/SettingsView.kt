@@ -36,6 +36,7 @@ class SettingsView(
     private val openSections: () -> Unit,
     private val openUpdateNotes: () -> Unit,
     private val devChanged: () -> Unit,
+    private val openStats: () -> Unit = {},
     /** Dev mode and the section explorer: debug builds only. */
     devTools: Boolean = BuildConfig.DEBUG,
     onClosed: () -> Unit,
@@ -144,6 +145,11 @@ class SettingsView(
             }).apply {
                 contentDescription = activity.getString(R.string.cd_languages)
                 link { openLanguages() }
+            },
+            row(tile(StatsTile(), Theme.ORANGE), activity.getString(R.string.stats_title), chevron(), dp(22f), dp(22f)).apply {
+                tag = "settings_stats"
+                contentDescription = activity.getString(R.string.stats_title)
+                link { openStats() }
             },
             row(tile(UpdateTile(), Theme.PINK), activity.getString(R.string.update_notes_title), chevron(), dp(22f), dp(22f)).apply {
                 tag = "settings_update_notes"

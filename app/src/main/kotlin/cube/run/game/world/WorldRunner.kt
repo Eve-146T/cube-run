@@ -65,6 +65,20 @@ class WorldRunner(private val game: Gdx3DGame, private val scenery: Scenery, pri
         fromFog = fogMix; toFog = fogMix
     }
 
+    /**
+     * A resumed run stands in [worldId] again, having seen [visited] worlds, with
+     * [sinceGate] rows of this one behind it. A gate that was on its way is dropped
+     * again shortly instead.
+     */
+    fun resume(worldId: Int, visited: Int, sinceGate: Int, rowsPassed: Int) {
+        reset(worldId)
+        this.visited = visited.coerceAtLeast(1)
+        lastSwitchRow = rowsPassed - sinceGate.coerceIn(0, rowsPerWorld - 20)
+    }
+
+    /** Rows since the last gate, for a checkpoint. */
+    fun rowsSinceGate(rowsPassed: Int) = rowsPassed - lastSwitchRow
+
     private fun paint(w: Worlds.World, top: Color, bot: Color) {
         hsvInto(top, w.skyTopH, w.skyTopS, w.skyTopV)
         hsvInto(bot, w.skyBotH, w.skyBotS, w.skyBotV)

@@ -336,3 +336,33 @@ class StarIcon(private val color: Int = Theme.YELLOW, private val lit: Boolean =
         paint.pathEffect = null
     }
 }
+
+/** A chunky play triangle with rounded corners and its lip: a run waiting to go on. */
+class PlayIcon(private val color: Int = Theme.PLAY) : Icon() {
+    private val path = Path()
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val s = min(b.width(), b.height()) / 48f
+        val x = b.exactCenterX() - 24f * s; val y = b.exactCenterY() - 24f * s
+        fun triangle(dy: Float) {
+            path.reset()
+            path.moveTo(x + 12f * s, y + (8f + dy) * s)
+            path.lineTo(x + 40f * s, y + (23f + dy) * s)
+            path.lineTo(x + 12f * s, y + (38f + dy) * s)
+            path.close()
+        }
+        paint.style = Paint.Style.FILL_AND_STROKE
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeWidth = 8f * s
+        paint.color = Theme.darken(color, 0.3f)
+        triangle(2.5f); canvas.drawPath(path, paint)
+        paint.color = color
+        triangle(0f); canvas.drawPath(path, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeWidth = 3f * s
+        paint.color = Theme.alpha(Theme.WHITE, 190)
+        canvas.drawLine(x + 14f * s, y + 14f * s, x + 14f * s, y + 22f * s, paint)
+        paint.style = Paint.Style.FILL
+    }
+}

@@ -339,7 +339,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             canPrepareOffscreen = { !runStarted && runOver == null && updateNotes == null && languageSheet == null }) { closed() }
         "wardrobe" -> WardrobeView(activity, kit) { closed() }
         "settings" -> SettingsView(activity, kit, openLanguages = { openLanguages() }, openSections = { openSectionsFromSettings() },
-            openUpdateNotes = { openUpdateNotes() }, devChanged = { menu.pulseBank() }) { closed() }
+            openUpdateNotes = { openUpdateNotes() }, devChanged = { menu.pulseBank() }, openStats = { openStats() }) { closed() }
         else -> SectionsView(activity, kit, reloadMenu = { relaunch(autoStart = false) }) { closed() }
     }
 
@@ -368,6 +368,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         if (restartBlocker != null) return
         updateNotes?.let { it.dismiss(); return }
         languageSheet?.let { it.dismiss(); return }
+        statsPage?.let { it.navigateBack(); return }
         if (runStarted || pauseSheet != null || runOver != null) return
         if (voidPurchase != null) return // keep a purchased presentation intact
         val current = page
@@ -388,6 +389,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                 pauseSheet != null -> pauseSheet?.dismiss()
                 updateNotes != null -> updateNotes?.dismiss()
                 languageSheet != null -> languageSheet?.dismiss()
+                statsPage != null -> statsPage?.navigateBack()
                 page != null -> page?.navigateBack()
                 runOver == null -> pause()
             }
@@ -397,7 +399,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (action == PhysicalAction.CONFIRM) it.confirm()
             return true
         }
-        val scope = pauseSheet ?: updateNotes ?: languageSheet ?: page ?: if (!runStarted) menu else null
+        val scope = pauseSheet ?: updateNotes ?: languageSheet ?: statsPage ?: page ?: if (!runStarted) menu else null
         if (scope != null) {
             if (action.swipe != null) hardwareNavigation.move(scope, action, if (scope === menu) menu.startControl else null)
             if (action == PhysicalAction.CONFIRM) {
@@ -496,6 +498,18 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     })
 
     /** "In this update" over the menu (after an update) or over the settings page. */
+    /** Lifetime stats, over Settings; Back returns to it. */
+    private var statsPage: StatsView? = null
+    private fun openStats() {
+        if (statsPage != null || runStarted) return
+        clearHardwareFocus()
+        cube.run.data.Stats.flush()
+        statsPage = StatsView(activity, kit) {
+            statsPage = null
+            clearHardwareFocus()
+        }.also { addView(it, LayoutParams(-1, -1)); rootWindowInsets?.let { insets -> it.dispatchApplyWindowInsets(insets) } }
+    }
+
     private fun openUpdateNotes() {
         if (updateNotes != null || runStarted || languageSheet != null) return
         clearHardwareFocus()
@@ -752,6 +766,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             },
             onRestart = { (activity as GameActivity).restartFromPause() },
             onMenu = { relaunch(autoStart = false) },
+            onResumeLater = { (activity as GameActivity).returnToMenu(keepRun = true) },
         )
         pauseSheet = sheet
         addView(sheet, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))

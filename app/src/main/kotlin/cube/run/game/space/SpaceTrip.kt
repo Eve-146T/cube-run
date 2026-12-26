@@ -14,7 +14,7 @@ import kotlin.random.Random
  * weather come and go (an asteroid belt, a meteor shower, comets, nebula
  * clouds). Every visit is its own route; a visit shows a lot of space.
  */
-class SpaceTrip(seed: Int) {
+class SpaceTrip(val seed: Int) {
     private val rnd = Random(seed)
 
     /** A trip's colours: the dark sky, the road and its accents. */

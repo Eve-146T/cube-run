@@ -21,6 +21,23 @@ private const val SLOT = 0xFFE4F0FA.toInt()
 private const val SLOT_LIP = 0xFFBFD8EB.toInt()
 
 /** "In this update": a plain white rounded star, like every other settings glyph. */
+/** Three rising rounded bars: the Stats row. */
+class StatsTile : Icon() {
+    private val bar = android.graphics.RectF()
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val s = min(b.width(), b.height()).toFloat()
+        val left = b.exactCenterX() - s * .42f; val bottom = b.exactCenterY() + s * .4f
+        val w = s * .24f; val gap = s * .06f
+        paint.style = android.graphics.Paint.Style.FILL; paint.color = Theme.WHITE
+        for ((i, h) in floatArrayOf(.42f, .64f, .8f).withIndex()) {
+            val x = left + i * (w + gap)
+            bar.set(x, bottom - s * h, x + w, bottom)
+            canvas.drawRoundRect(bar, w * .32f, w * .32f, paint)
+        }
+    }
+}
+
 class UpdateTile : Icon() {
     private val star = android.graphics.Path()
     override fun draw(canvas: Canvas) {

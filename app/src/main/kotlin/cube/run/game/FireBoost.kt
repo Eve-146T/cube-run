@@ -40,6 +40,17 @@ class FireBoost(private val game: Gdx3DGame, private val difficulty: Difficulty)
         game.session.setBoost(available(), taps, maxTaps)
     }
 
+    /** A resumed run keeps the presses it made and the part of the window it has used. */
+    fun resume(presses: Int, seconds: Float) {
+        runTime = seconds
+        taps = presses.coerceIn(0, maxTaps)
+        shown = available()
+        game.session.setBoost(shown, taps, maxTaps)
+    }
+
+    val presses: Int get() = taps
+    val windowTime: Float get() = runTime
+
     /** Advance the window; apply any taps the HUD queued. Returns how many taps counted this frame. */
     fun tick(dt: Float, px: Float, py: Float): Int {
         runTime += dt
