@@ -217,21 +217,25 @@ class GiftBoxUiTest {
         }
     }
 
-    @Test fun openingShowsSkipHintAndReservedFooterNeverJumpsBetweenActions() = withGift { scenario, flow, kit ->
+    @Test fun hintsWaitForAnIdleScreenAndReservedFooterNeverJumpsBetweenActions() = withGift { scenario, flow, kit ->
         scenario.onActivity {
             measure(flow, kit)
             val hint = text(flow, "gift_footer_hint")
+            val reveal = field(flow, "revealHints").get(flow) as Runnable
+            assertEquals("No hint before the screen sits idle", View.INVISIBLE, hint.visibility)
             val initial = Rect(0, 0, hint.width, hint.height)
             flow.offsetDescendantRectToMyCoords(hint, initial)
             call(flow, "tapBox")
-            assertEquals("Opening offers skip", View.VISIBLE, hint.visibility)
-            assertEquals(kit.ctx.getString(cube.run.R.string.text_tap_to_skip), hint.text.toString())
+            reveal.run()
+            assertEquals("Opening never offers a skip", View.INVISIBLE, hint.visibility)
             assertEquals(1, Stage.openRequests.get())
             // A second tap may finish the spectacle, but cannot spend or request another box.
             call(flow, "tapBox")
             assertEquals(1, Stage.openRequests.get())
             flow.onBoxOpened(Progress.BoxReward.COINS, 500, 0, 0)
             measure(flow, kit)
+            assertEquals("The next action waits for an idle screen", View.INVISIBLE, hint.visibility)
+            reveal.run()
             assertEquals(View.VISIBLE, hint.visibility)
             assertEquals("TAP FOR THE NEXT BOX", hint.text.toString())
             assertFits(hint)

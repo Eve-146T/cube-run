@@ -174,15 +174,15 @@ class EquippedAbilitiesTest {
     @Test fun plasmaExtendsTrackPowerupsAndStacksWithPlasmaBubble() = fixture(5, bubbleSkin = 4) { game ->
         val powerups = read<PowerUps>(game, "powerUps")
         pickup(game, Pickup.MAGNET)
-        assertEquals(Progress.MAGNET.duration(Progress.magnetLevel) * 1.25f, powerups.magnet.duration, .001f)
+        assertEquals(Progress.MAGNET.duration(Progress.magnetLevel) * 2f, powerups.magnet.duration, .001f)
         pickup(game, Pickup.MULT)
-        assertEquals(Progress.MULT.duration(Progress.multLevel) * 1.25f, powerups.mult.duration, .001f)
+        assertEquals(Progress.MULT.duration(Progress.multLevel) * 2f, powerups.mult.duration, .001f)
         pickup(game, Pickup.JET)
-        assertEquals(Progress.JET.duration(Progress.jetLevel) * 1.25f, powerups.jet.duration, .001f)
+        assertEquals(Progress.JET.duration(Progress.jetLevel) * 2f, powerups.jet.duration, .001f)
         pickup(game, Pickup.RED_PILL)
-        assertEquals(RedPill.DURATION * 1.25f, read<RedPill>(game, "redPill").timer.duration, .001f)
+        assertEquals(RedPill.DURATION * 2f, read<RedPill>(game, "redPill").timer.duration, .001f)
         val bubble = read<Bubble>(game, "bubble")
-        assertEquals("Both equipped duration abilities multiply", Progress.BUBBLE.duration(Progress.bubbleLevel) * 1.25f * 1.3f, bubble.duration, .001f)
+        assertEquals("Both equipped duration abilities multiply", Progress.BUBBLE.duration(Progress.bubbleLevel) * 2f * 1.3f, bubble.duration, .001f)
     }
 
     @Test fun bubblegumShortensBothCrashAndNaturalExpiryCooldowns() = fixture(16) { game ->

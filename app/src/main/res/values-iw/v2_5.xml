@@ -16,9 +16,9 @@
     <string name="ability_mind_synergy">יכולת סודית: סינרגיית מחשבה</string>
     <string name="ability_mind_synergy_detail">הבועה שלך מחזיקה 30% יותר זמן ואפשר לבצע קפיצה משולשת כשהיא פעילה!!!</string>
     <string name="ability_bubble_haul">שלל בועות</string>
-    <string name="ability_bubble_haul_detail">איסוף בועה מעניק לך 2 בועות!</string>
+    <string name="ability_bubble_haul_detail">איסוף בועה מעניק לך 4 בועות!</string>
     <string name="ability_bubble_dividend">דיבידנד בועות</string>
-    <string name="ability_bubble_dividend_detail">קבלו בועה אחת בחינם על כל 200 מטבעות שנאספו בריצה!</string>
+    <string name="ability_bubble_dividend_detail">קבלו בועה אחת בחינם על כל 60 מטבעות שנאספו בריצה!</string>
     <string name="ability_coal_alchemy">יכולת סודית: תחת לחץ</string>
     <string name="ability_coal_alchemy_detail">אחרי 1000 נקודות, פחם מתחיל להפוך לאבני חן ששוות 3 מטבעות כל אחת. ב־3000 נקודות כל הפחם הופך לאבני חן!</string>
 </resources>

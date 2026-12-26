@@ -589,7 +589,6 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         val factor = (if (powerUps.mult.active) 2 else 1) *
             (if (bubble.active && Skins.Ability.BUBBLE_SCORE in runBubble.abilities) 2 else 1)
         session.addScore(factor)
-        fx.rowPassed()
         if (row.minClear < 0.34f) { // shaved it — reward a close dodge with an air-rush
             session.nearMiss()
             val bonus = nearMissBonus * (if (Skins.Ability.CLOSE_SHAVE in runSkin.abilities) 3 else 1)
@@ -658,7 +657,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         coinsRunF = (coinsRunF + preciseValue).coerceAtMost(Int.MAX_VALUE.toDouble())
         coinsRun = (coinsRunF + .0000001).toInt()
         if (Skins.Ability.BUBBLE_DIVIDEND in runSkin.abilities) {
-            val earned = coinsRun / 200 - before / 200
+            val earned = coinsRun / 60 - before / 60
             if (earned > 0) {
                 Progress.addBubble(earned)
                 session.setBubbles(Progress.bubbles)
@@ -686,8 +685,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
                 session.addShard(Pickup.shardType(kind))
                 fx.coin(row.pickupX, .85f, cz, 1, trackArt.colorOf(kind))
             }
-            Pickup.BUBBLE -> { // Ocean doubles the pickup; its coin milestone reward is separate. Zen stocks nothing.
-                if (!zen) Progress.addBubble(if (Skins.Ability.BUBBLE_HAUL in runSkin.abilities) 2 else 1)
+            Pickup.BUBBLE -> { // Ocean quadruples the pickup; its coin milestone reward is separate. Zen stocks nothing.
+                if (!zen) Progress.addBubble(if (Skins.Ability.BUBBLE_HAUL in runSkin.abilities) 4 else 1)
                 session.setBubbles(Progress.bubbles)
                 fx.pickup(hsvInto(tmpCol, 190f, 0.5f, 1f), row.pickupX, cz)
             }

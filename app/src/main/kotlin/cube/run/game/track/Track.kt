@@ -75,6 +75,10 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private val pickupBag = ArrayDeque<Int>() // every kind appears before the bag repeats
     private var runScore = 0
     private var shardOffers = 0
+    /** A red pill came up where it could not play out (a bonus world, a portal queued): it waits for the next good slot. */
+    private var pillOwed = false
+    /** Rows left in which no portal may open, so a red pill on the road always runs its course in the default world. */
+    private var pillHoldRows = 0
     private var jetOffers = 0
     private var boxOffers = 0
     private var bonusBoxProgress = 0
@@ -122,6 +126,8 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         private val COMET_WEAVE = intArrayOf(1, 1, 2, 2, 1, 1, 0, 0)
         /** Coins this close to a pickup along the road are left out (lines are laid 1.5–1.7 apart). */
         const val PICKUP_AIR = 1.8f
+        /** Covers a Power-stretched red pill (24 s) at full speed, plus the rows already out in the haze. */
+        const val PILL_HOLD_ROWS = 100
         /** A coin's reach for obstacle clearance (its face is a little larger; edges may touch). */
         const val COIN_R = 0.3f
         /** How high a piston pumps and a stomper's block reaches over its cycle (see [scroll]). */
@@ -137,7 +143,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         curSafe = 1; prevKind = -1; rowsSpawned = 0
         coinRowsLeft = 0; prevPlatLane = -1
         rowsSincePickup = 0; pickupSpacing = 12; pickupBag.clear(); airCoins = false; landing = null
-        runScore = 0; jetOffers = 0; boxOffers = 0; bonusBoxProgress = 0; shardOffers = 0
+        runScore = 0; jetOffers = 0; boxOffers = 0; bonusBoxProgress = 0; shardOffers = 0; pillOwed = false; pillHoldRows = 0
         bonus = Bonus.NONE; bonusRowsLeft = 0; rowsSincePortal = 0; portalPending = Bonus.NONE
         spaceIntro = false; cometStep = 0
         this.coinTrailChance = coinTrailChance
@@ -320,7 +326,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private fun loadNextSection() {
         // a portal is due: one row of it, then the world changes for the rows behind it
         if (bonus == Bonus.NONE && portalPending == Bonus.NONE && portalPool.isNotEmpty() && !noPickups() &&
-            rowsSpawned > 40 && rowsSincePortal >= portalEvery) {
+            rowsSpawned > 40 && rowsSincePortal >= portalEvery && pillHoldRows <= 0) {
             portalPending = portalPool[rnd.nextInt(portalPool.size)]
             pendingSteps.add(Step.PORTAL)
             return
@@ -487,6 +493,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         rowsSpawned++
         rowsSincePickup++
         rowsSincePortal++
+        if (pillHoldRows > 0) pillHoldRows--
         if (bonus != Bonus.NONE && !continued) bonusRowsLeft--
         prevKind = code
     }
@@ -725,7 +732,9 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      * Regular pickups on the walk lane. A shuffled bag prevents any one kind
      * from disappearing for a whole run; Lucky boxes fills normally skipped box slots.
      * Red Pill slots only materialize from a score of 600, then 1 in 30 times, in every ordinary run
-     * including developer mode.
+     * including developer mode. A pill only lands in the default world with no portal queued (one
+     * that comes up elsewhere waits for the next such slot, so the rate stays the same), and then
+     * holds portals back until its effect is over.
      */
     private fun layPickup(row: Row, code: Int) {
         if (cube.run.BuildConfig.DEBUG && cube.run.BuildConfig.JACKPOT_TEST_WORLD) return
@@ -737,12 +746,15 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             val kinds = arrayListOf(Pickup.MAGNET, Pickup.MULT, Pickup.JET, Pickup.BUBBLE, Pickup.BOX, Pickup.RED_PILL, Pickup.SHARD_EMBER)
             pickupBag.addAll(kinds.shuffled(rnd))
         }
+        if (pillOwed && pillFits()) { layPill(row); return }
         val kind = pickupBag.removeFirst()
         // Empty slots still consume the normal spacing: neither gated nor
         // skipped rare pickups turn into extra magnets, multipliers or bubbles.
         val zen = Progress.zenRun || Progress.skin == Skins.ZEN_ID
         row.pickup = if (zen && (kind == Pickup.BOX || Pickup.shardType(kind) >= 0)) Pickup.NONE else when (kind) {
-            Pickup.RED_PILL -> if (runScore >= 600 && rnd.nextInt(30) == 0) kind else Pickup.NONE
+            Pickup.RED_PILL -> if (runScore >= 600 && rnd.nextInt(30) == 0) {
+                if (pillFits()) { layPill(row); return } else { pillOwed = true; Pickup.NONE }
+            } else Pickup.NONE
             Pickup.SHARD_EMBER -> if ((galore || runScore >= 100) && ++shardOffers % 2 == 0) Pickup.SHARD_EMBER + rnd.nextInt(3) else Pickup.NONE
             Pickup.JET -> if ((galore || runScore >= 100) && ++jetOffers % 2 == 0) kind else Pickup.NONE
             Pickup.BOX -> {
@@ -760,6 +772,17 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             }
             else -> kind
         }
+        rowsSincePickup = 0
+        pickupSpacing = rnd.nextInt(10, 19)
+        row.pickupX = row.safeX()
+    }
+
+    private fun pillFits() = bonus == Bonus.NONE && portalPending == Bonus.NONE
+
+    private fun layPill(row: Row) {
+        row.pickup = Pickup.RED_PILL
+        pillOwed = false
+        pillHoldRows = PILL_HOLD_ROWS
         rowsSincePickup = 0
         pickupSpacing = rnd.nextInt(10, 19)
         row.pickupX = row.safeX()

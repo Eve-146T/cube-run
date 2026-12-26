@@ -130,10 +130,10 @@ internal class AchievementCards(
     }
 
     /**
-     * A secret not found yet: a locked tile, "Secret achievement", a hint to keep playing and an
-     * empty badge slot. Nothing about what it asks.
+     * A secret not found yet: a locked tile, its name, a hint to keep playing and an
+     * empty badge slot. Nothing about what it asks, and its own picture only once it is earned.
      */
-    fun secretCard(): View = LinearLayout(activity).apply {
+    fun secretCard(definition: Achievements.Definition): View = LinearLayout(activity).apply {
         tag = "achievement_secret"
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -146,7 +146,7 @@ internal class AchievementCards(
         }, LinearLayout.LayoutParams(dp(TILE), dp(TILE)))
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(kit.text(activity.getString(R.string.achievement_secret_title), 20f, Theme.INK, 700, Gravity.START).apply {
+            addView(kit.text(activity.achievementTitle(definition.id), 20f, Theme.INK, 700, Gravity.START).apply {
                 maxLines = 2; setAutoSizeTextTypeUniformWithConfiguration(16, 20, 1, TypedValue.COMPLEX_UNIT_SP)
             }, LinearLayout.LayoutParams(-1, -2))
             addView(kit.text(activity.getString(R.string.achievement_secret_hint), 15f, Theme.INK_SOFT, 500, Gravity.START),

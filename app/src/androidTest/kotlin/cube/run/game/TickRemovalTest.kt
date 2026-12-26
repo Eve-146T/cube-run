@@ -28,7 +28,7 @@ class TickRemovalTest {
                         Settings.setDevMode(enabled); events.clear()
                         val played = java.util.concurrent.CountDownLatch(4)
                         SoundFx.testObserver = { name, _, _, stream -> events.add(name to stream); played.countDown() }
-                        fx.rowPassed(); SoundFx.play("tick")
+                        SoundFx.play("tick")
                         assertTrue(events.isEmpty())
                         for (name in listOf("whoosh", "coin", "pop", "slide")) SoundFx.play(name)
                         assertTrue("Queued effects did not play", played.await(5, java.util.concurrent.TimeUnit.SECONDS))

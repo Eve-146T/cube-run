@@ -42,6 +42,8 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
             override fun onViewDetachedFromWindow(v: View) {
                 revision++; changing = false
                 Anim.cancelTree(floating)
+                // Leaving the wardrobe closes an opened explanation: coming back shows the icons only.
+                if (selected >= 0) { selected = -1; render() }
             }
         })
     }
@@ -155,7 +157,7 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
                 val parts = activity.getString(R.string.lottery_explanation, marker).split(marker, limit = 2)
                 val label = android.text.SpannableStringBuilder(parts[0]).append(kit.coins("", 14f)).append(parts.getOrElse(1) { "" })
                 section.addView(kit.text("", 14f, Theme.INK, 500, Gravity.START).apply { text = label },
-                    LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
+                    LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) })
                 fun odds(drawable: Drawable, chance: String, basis: String) {
                     section.addView(row().apply {
                         gravity = Gravity.TOP
@@ -169,7 +171,7 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
                 }
                 odds(CoinIcon(), if (cube.run.data.Settings.devMode) "2%" else activity.getString(R.string.lottery_one_in), activity.getString(R.string.lottery_per_coin))
                 odds(BoxIcon(), "1.3%", activity.getString(R.string.lottery_per_box))
-            } else section.addView(description(ability), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f) })
+            } else section.addView(description(ability), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) }) // the subtitle sits right under its name
             addView(section, LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(14f) })
         }
     }

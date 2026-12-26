@@ -9,6 +9,6 @@
 -->
 <resources>
     <!-- Notes written for another version are stale: they never pop up. -->
-    <string name="update_notes_for" translatable="false">2.8</string>
+    <string name="update_notes_for" translatable="false">2.9-beta1</string>
     <string-array name="update_notes" />
 </resources>

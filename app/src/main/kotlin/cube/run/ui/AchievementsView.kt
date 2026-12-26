@@ -194,8 +194,11 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         }
         if (hidden.isNotEmpty()) {
             later += { rows.addView(section(activity.getString(R.string.achievement_section_secrets), "${secrets.size - hidden.size} / ${secrets.size}"), sectionParams()) }
-            for ((index, _) in hidden.withIndex()) later += {
-                rows.addView(cards.secretCard(), LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(12f) })
+            for ((index, secret) in hidden.withIndex()) later += {
+                // Dev mode shows what each secret is and asks; players only get its name.
+                val card = if (cube.run.data.Settings.devMode) cards.card(secret, ready.size + medals.size + challenges.size + index, animateFill = !preparing)
+                    else cards.secretCard(secret.definition)
+                rows.addView(card, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(12f) })
             }
         }
         if (done.isNotEmpty()) {
