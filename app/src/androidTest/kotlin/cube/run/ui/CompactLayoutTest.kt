@@ -62,7 +62,9 @@ class CompactLayoutTest {
                                 assertEquals("Switch is centred in its row", row.height / 2f, control.top + control.height / 2f, kit.dp(1f).toFloat())
                             }
                         }
-                        for (label in all(page).filterIsInstance<TextView>().filter { it.visibility == View.VISIBLE }) {
+                        // Only labels that would show: a hidden card (the dev-mode crash test) hides its rows too.
+                        fun shows(v: View): Boolean = v.visibility == View.VISIBLE && (v === page || (v.parent as? View)?.let(::shows) ?: true)
+                        for (label in all(page).filterIsInstance<TextView>().filter(::shows)) {
                             assertTrue("Label has width at $w x $h / $scale: ${label.text}", label.width > 0)
                         }
                     }

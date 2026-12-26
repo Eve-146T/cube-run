@@ -128,10 +128,6 @@ class RunFx(private val game: Gdx3DGame, private val rnd: Random) {
         game.flash(Color.WHITE, 0.2f)
     }
 
-    fun rowPassed() {
-        Haptics.tick()
-    }
-
     /** Shaved an obstacle: an air-rush. */
     fun nearMiss(px: Float, py: Float) {
         SoundFx.play("whoosh", rate = 1.55f + rnd.nextFloat() * 0.2f, vol = 0.7f)

@@ -66,6 +66,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private var bubbleMix = 0f     // eased 0..1: the wardrobe bubble is inflated
     private var kickV = 0f         // spin-flip velocity on an item switch (deg/s)
     private var kickA = 0f         // accumulated extra yaw
+    private var turn = 0f          // the wardrobe's slow turn, integrated so easing its speed never whips it round
     private var pop = 0f           // 1 → 0: the switch pop (scale + a burst of rays)
     private var wide = 0f          // eased camera pull-back for the loop
 
@@ -86,7 +87,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         shopSpin = 0f
         rayAngle = game.time * 14f
         playYaw = 0f; playVelocity = 0f; playLift = 0f; playLiftVelocity = 0f
-        trailMix = 0f; bubbleMix = 0f; kickV = 0f; kickA = 0f; pop = 0f; wide = 0f
+        trailMix = 0f; bubbleMix = 0f; kickV = 0f; kickA = 0f; turn = 0f; pop = 0f; wide = 0f
         demos.reset()
         gift.reset()
         skyTopSave.set(bgTop); skyBottomSave.set(bgBottom)
@@ -188,8 +189,10 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         val x = lx * trailMix + (if (shop) gift.cubeShift else 0f)
         val y = 1.0f + (ly - 1.0f) * trailMix + demos.lift + playLift
         val spin = 45f + 115f * trailMix
+        turn = (turn + spin * dt) % 360f
+        kickA %= 360f
         val scale = 1f + 0.22f * sin(min(1f, pop) * 3.14159f)
-        player.showcase(time, baseHue, x, y, if (shop) 0f else spin, extraYaw = if (shop) 0f else kickA, scale = scale)
+        player.showcase(time, baseHue, x, y, if (shop) 0f else turn, extraYaw = if (shop) 0f else kickA, scale = scale)
         if (shop) player.blendFromMenu(shopMix, shopSpin + kickA + playYaw, time)
         if (trailMix > 0.08f) player.emitTrail(dt, time, x - 0.3f * cos(time * 1.4f), y, 0.3f, boost = 1.6f * trailMix, scale = 2.4f)
         demos.update(dt, time, player.px, player.py)

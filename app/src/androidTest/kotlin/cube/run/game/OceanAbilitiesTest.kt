@@ -46,15 +46,15 @@ class OceanAbilitiesTest {
                     val stock = Progress.bubbles; val bank = Progress.coins
                     val row = Row(-3f, arrayListOf()).apply { this.pickup = Pickup.BUBBLE }
                     pickup.invoke(game, row, -3f)
-                    assertEquals(stock + 2, Progress.bubbles)
+                    assertEquals(stock + 4, Progress.bubbles)
                     pickup.invoke(game, row, -3f)
-                    assertEquals("The same pickup cannot pay twice", stock + 2, Progress.bubbles)
+                    assertEquals("The same pickup cannot pay twice", stock + 4, Progress.bubbles)
                     var lastCoin = Coin(0f, .8f, 0f)
                     repeat(kotlin.math.ceil(450.0 / Progress.coinValue).toInt()) {
                         lastCoin = Coin(0f, .8f, 0f)
                         collect.invoke(game, lastCoin, -3f)
-                        val earned = field(game, "coinsRun").getInt(game) / 200
-                        assertEquals("Reward only completed 200-coin milestones", stock + 2 + earned, Progress.bubbles)
+                        val earned = field(game, "coinsRun").getInt(game) / 60
+                        assertEquals("Reward only completed 60-coin milestones", stock + 4 + earned, Progress.bubbles)
                     }
                     val saved = Progress.bubbles
                     collect.invoke(game, lastCoin, -3f)
@@ -63,7 +63,7 @@ class OceanAbilitiesTest {
                     (game.session as GameHostSession).resetToMenu(); game.resetToMenu()
                     game.onTap(.5f, .5f); field(game, "runSkin").set(game, ocean)
                     collect.invoke(game, Coin(0f, .8f, 0f), -3f)
-                    assertEquals("A new run starts a new 200-coin count", saved, Progress.bubbles)
+                    assertEquals("A new run starts a new 60-coin count", saved, Progress.bubbles)
                     field(game, "runSkin").set(game, Skins.get(0))
                     repeat(kotlin.math.ceil(450.0 / Progress.coinValue).toInt()) {
                         collect.invoke(game, Coin(0f, .8f, 0f), -3f)

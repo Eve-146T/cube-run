@@ -26,7 +26,7 @@
     <string name="achievement_long_con">Langer Atem</string>
     <string name="achievement_insomniac">Schlaflos</string>
     <string name="achievement_bankrupt">Pleite</string>
-    <string name="achievement_exactly_67">Genau Siebenundsechzig</string>
+    <string name="achievement_exactly_67">Genau Sechs Sieben</string>
     <string name="achievement_just_browsing">Nur mal schauen</string>
     <string name="achievement_two_ez">2EZ</string>
     <string name="achievement_nervous_tic">Nervöser Tick</string>
@@ -62,7 +62,6 @@
     <string name="achievement_goal_neo">\???</string>
     <string name="achievement_earned_description">%1$d von %2$d Erfolgen erreicht</string>
     <string name="achievement_section_secrets">GEHEIM</string>
-    <string name="achievement_secret_title">Geheimer Erfolg</string>
     <string name="achievement_secret_hint">Spiel weiter, um ihn zu finden.</string>
     <string name="achievement_trailblazer">Bahnbrecher</string>
     <string name="achievement_bubble_bath">Schaumbad</string>

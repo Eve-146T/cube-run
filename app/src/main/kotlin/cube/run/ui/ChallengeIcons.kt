@@ -272,9 +272,11 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = 5f; paint.strokeCap = Paint.Cap.BUTT
                 for (pass in 0..1) {
                     paint.color = if (pass == 0) Theme.darken(Theme.GOLD, .35f) else Theme.lighten(Theme.GOLD, .1f)
-                    rect.set(15f, 5f + (if (pass == 0) 2f else 0f), 33f, 29f + (if (pass == 0) 2f else 0f))
-                    lastCanvas!!.drawArc(rect, 180f, 180f, false, paint)
-                    lastCanvas!!.drawLine(15f, 17f + (if (pass == 0) 2f else 0f), 15f, 22f, paint); lastCanvas!!.drawLine(33f, 17f + (if (pass == 0) 2f else 0f), 33f, 22f, paint)
+                    val dy = if (pass == 0) 2f else 0f
+                    // One stroke for the whole shackle: an arc and separate legs leave a hairline seam where they meet.
+                    rect.set(15f, 5f + dy, 33f, 29f + dy)
+                    val shackle = android.graphics.Path().apply { moveTo(15f, 22f); lineTo(15f, 17f + dy); arcTo(rect, 180f, 180f, false); lineTo(33f, 22f) }
+                    lastCanvas!!.drawPath(shackle, paint)
                 }
                 lipped(Theme.GOLD) { round(9f, 21f, 39f, 44f, 5f) }
                 fill(Theme.alpha(Theme.WHITE, 150)); round(13f, 24f, 28f, 26.5f, 1.2f)

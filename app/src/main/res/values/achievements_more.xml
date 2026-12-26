@@ -26,7 +26,7 @@
     <string name="achievement_long_con">Long Con</string>
     <string name="achievement_insomniac">Insomniac</string>
     <string name="achievement_bankrupt">Bankrupt</string>
-    <string name="achievement_exactly_67">Exactly Sixty-Seven</string>
+    <string name="achievement_exactly_67">Exactly Six Seven</string>
     <string name="achievement_just_browsing">Just Browsing</string>
     <string name="achievement_two_ez">2EZ</string>
     <string name="achievement_nervous_tic">Nervous Tic</string>
@@ -62,7 +62,6 @@
     <string name="achievement_goal_neo">\???</string>
     <string name="achievement_earned_description">%1$d of %2$d achievements earned</string>
     <string name="achievement_section_secrets">SECRETS</string>
-    <string name="achievement_secret_title">Secret achievement</string>
     <string name="achievement_secret_hint">Keep playing to find it.</string>
     <string name="achievement_trailblazer">Trailblazer</string>
     <string name="achievement_bubble_bath">Bubble Bath</string>

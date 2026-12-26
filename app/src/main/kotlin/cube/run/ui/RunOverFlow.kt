@@ -70,7 +70,28 @@ class RunOverFlow(
     private val windowPosition = IntArray(2)
 
 
-    fun confirm() { if (!leaving) page?.performClick() }
+    fun confirm() { if (!leaving) { quietHints(); page?.performClick() } }
+
+    // Tap hints wait until the screen has been left alone for a while, so an impatient tap never meets one.
+    private val idleHints = ArrayList<TextView>()
+    private var lastTouch = android.os.SystemClock.uptimeMillis()
+    private val revealHints = Runnable { if (!leaving && !boxBusy) idleHints.forEach { it.visibility = VISIBLE } }
+
+    private fun quietHints() {
+        lastTouch = android.os.SystemClock.uptimeMillis()
+        idleHints.forEach { it.visibility = INVISIBLE }
+        scheduleHints()
+    }
+
+    private fun scheduleHints() {
+        removeCallbacks(revealHints)
+        postDelayed(revealHints, (lastTouch + HINT_IDLE_MS - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) quietHints()
+        return super.dispatchTouchEvent(ev)
+    }
 
     private fun later(ms: Long, action: () -> Unit) {
         val task = object : Runnable {
@@ -81,6 +102,7 @@ class RunOverFlow(
     }
 
     private fun stopEffects() {
+        removeCallbacks(revealHints)
         boxReadyTask?.let { removeCallbacks(it) }; boxReadyTask = null
         pending.forEach { removeCallbacks(it) }
         pending.clear()
@@ -113,10 +135,13 @@ class RunOverFlow(
         action()
     }
 
-    /** A soft hint that breathes at the bottom of a page (hide it with visibility, not alpha). */
+    /** A soft hint that breathes at the bottom of a page once the screen sits idle (hide it with visibility, not alpha). */
     private fun tapHint(text: String): TextView = kit.stageText(text, 14f, Theme.alpha(Theme.WHITE, 220), weight = 600, stroke = 2f).apply {
         letterSpacing = kit.tracking(0.14f)
         hintPulse = Anim.breathe(this, 0.5f, 1f, 700).also { anims.add(it) }
+        visibility = INVISIBLE
+        idleHints.add(this)
+        scheduleHints()
     }
 
     /** One stat cell inside the results card: icon (optional), value, label. */
@@ -548,8 +573,7 @@ class RunOverFlow(
         boxRewardReady = false; skipBoxAnimation = false
         rewardBeat?.cancel(); rewardBeat = null
         boxesLeft--
-        boxHint?.text = kit.ctx.getString(R.string.text_tap_to_skip)
-        boxHint?.visibility = VISIBLE
+        boxHint?.visibility = INVISIBLE // never offer a skip: impatient fingers tap anyway
         rewardCard?.move()?.alpha(0f)?.scaleX(0.7f)?.scaleY(0.7f)?.setDuration(150)?.start()
         Stage.openRequests.incrementAndGet() // the game owns reward delivery in both layouts
         if (compactLayout) rewardCard?.visibility = GONE // it sits over the box on short panes; back when the box opens
@@ -622,7 +646,7 @@ class RunOverFlow(
         boxBusy = false
         boxHint?.text = if (boxesLeft > 0) kit.ctx.getString(R.string.text_tap_for_the_next_box)
         else kit.ctx.getString(R.string.text_tap_for_the_menu)
-        boxHint?.visibility = VISIBLE
+        scheduleHints()
     }
 
     // Start only after all animation handles and result/box state are initialized.
@@ -658,3 +682,6 @@ class RunOverFlow(
         super.onDetachedFromWindow()
     }
 }
+
+/** How long the screen sits untouched before a tap hint shows. */
+private const val HINT_IDLE_MS = 5_000L
