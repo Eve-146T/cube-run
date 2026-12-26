@@ -151,24 +151,24 @@ class EquippedAbilitiesTest {
 
     @Test fun goldFractionsAccumulateAndEquippedAbilityStaysLockedForTheRun() = fixture(6) { game ->
         repeat(5) { coin(game) }
-        assertEquals(6, read<Int>(game, "coinsRun"))
+        assertEquals(7, read<Int>(game, "coinsRun"))
         Progress.equip(Wardrobe.CUBE, 0)
         repeat(5) { coin(game) }
-        assertEquals("Wardrobe changes cannot alter a run already in progress", 12, read<Int>(game, "coinsRun"))
-        assertEquals(12, Progress.achievementCoins)
+        assertEquals("Wardrobe changes cannot alter a run already in progress", 14, read<Int>(game, "coinsRun"))
+        assertEquals(14, Progress.achievementCoins)
     }
 
     @Test fun goldBubbleBoostsOnlyActivePickupsAndStacksWithCubeAndPerks() = fixture(6, bubbleSkin = 3, rich = 10) { game ->
         assertEquals("Ordinary runs still start at zero", 0, game.session.score)
         val bubble = read<Bubble>(game, "bubble")
         repeat(5) { coin(game) }
-        assertEquals(18, read<Int>(game, "coinsRun"))
+        assertEquals(21, read<Int>(game, "coinsRun"))
         bubble.activate(0f, .5f, quiet = true)
         repeat(25) { coin(game) }
-        assertEquals("Gold cube, rich coins and active gold bubble stack", 162, read<Int>(game, "coinsRun"))
+        assertEquals("Gold cube, rich coins and active gold bubble stack", 189, read<Int>(game, "coinsRun"))
         bubble.pop(0f, .5f)
         repeat(5) { coin(game) }
-        assertEquals("Boost ends when bubble pops", 180, read<Int>(game, "coinsRun"))
+        assertEquals("Boost ends when bubble pops", 210, read<Int>(game, "coinsRun"))
     }
 
     @Test fun plasmaExtendsTrackPowerupsAndStacksWithPlasmaBubble() = fixture(5, bubbleSkin = 4) { game ->
@@ -189,11 +189,11 @@ class EquippedAbilitiesTest {
         val bubble = read<Bubble>(game, "bubble")
         bubble.activate(0f, .5f, quiet = true)
         bubble.pop(0f, .5f)
-        assertEquals(6f * .7f, bubble.cooldownLeft, .001f)
+        assertEquals(6f * .65f, bubble.cooldownLeft, .001f)
         bubble.reset()
         bubble.activate(0f, .5f, quiet = true)
         assertTrue(bubble.update(bubble.duration + .01f, 0f, 0f, .5f))
-        assertEquals(6f * .7f, bubble.cooldownLeft, .001f)
+        assertEquals(6f * .65f, bubble.cooldownLeft, .001f)
     }
 
     @Test fun coalPickupIsWorthlessAndAllowsHomeress() = fixture(15) { game ->

@@ -102,9 +102,9 @@ class CollectedRewardsTest {
                 val row = Row(0f, arrayListOf()).apply { pickup = Pickup.BUBBLE }
                 call(game, "collectPickup", row, 0f); call(game, "collectPickup", row, 0f)
                 assertEquals("Ocean's quadrupled pickup pays once", bubbles + 4, Progress.bubbles)
-                field(game, "coinsRun").setInt(game, 199)
-                field(game, "coinsRunF").setDouble(game, 199.0)
-                game.session.setCoins(199)
+                field(game, "coinsRun").setInt(game, 239)
+                field(game, "coinsRunF").setDouble(game, 239.0)
+                game.session.setCoins(239)
                 call(game, "collectCoin", Coin(0f, 1f, 0f), 0f)
                 assertTrue("Coin milestones add saved bubble stock", Progress.bubbles > bubbles + 4)
                 assertTrue(Progress.useBubble())

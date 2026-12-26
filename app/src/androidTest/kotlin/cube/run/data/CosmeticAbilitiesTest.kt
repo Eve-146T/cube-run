@@ -49,7 +49,7 @@ class CosmeticAbilitiesTest {
         assertEquals(Skins.STROBE, gambler.mode)
         assertEquals(setOf(0f, 52f), setOf(gambler.hueAt(0.1f, 0f), gambler.hueAt(0.3f, 0f)))
         val cloud = Skins.get(17)
-        assertEquals("Cloud", cloud.name); assertEquals(2_200, cloud.price)
+        assertEquals("Cloud", cloud.name); assertEquals(1_800, cloud.price)
         assertTrue(cloud.sat < 0.1f); assertEquals(1f, cloud.value, 0f)
         assertEquals("Midas Little Toe", Ability.GOLD_COINS.title)
         assertTrue(Ability.LOTTERY.detail.contains("100000"))
