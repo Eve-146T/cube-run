@@ -327,7 +327,6 @@ class GameHostSession(
             Stats.add(Stats.SCORE, score.toLong())
         }
         Stats.flush()
-        Progress.flush()
     }
 
     /** The run's own counters, for a checkpoint (see [resumeRun]). */

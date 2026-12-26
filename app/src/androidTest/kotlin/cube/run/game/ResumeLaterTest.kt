@@ -49,6 +49,7 @@ class ResumeLaterTest {
     }
 
     @After fun cleanup() {
+        if (InstrumentationRegistry.getArguments().getString("drill") != null) return // the drill leaves its run for adb to inspect
         Settings.setDevMode(false); Progress.zenRun = false; Stage.paused = false
         RunVault.clear(); RunVault.flush()
         // Records and banks made here must not unlock portals or pay for other tests.
@@ -79,7 +80,14 @@ class ResumeLaterTest {
     /** Waits for the auto-started run and makes it unbreakable, so it is still live when checked. */
     private fun liveRun() {
         waitFor("the run") { started() }
-        gl { game -> field(game, "testCrashObserver").set(game, {}); Stage.paused = true }
+        gl { game ->
+            field(game, "testCrashObserver").set(game, {})
+            if (field(game, "dead").getBoolean(game)) { // crashed before it was made unbreakable: start again
+                (game.session as GameHostSession).resetToMenu(); call(game, "resetToMenu")
+                Stage.paused = false; Stage.mode = Stage.NONE; game.onTap(.5f, .5f)
+            }
+            Stage.paused = true
+        }
     }
 
     /** Clock-driven session fields the paused frames in between still advance. */
@@ -306,7 +314,8 @@ class ResumeLaterTest {
     /**
      * Not a test: the device drill for docs/resume.md. `-e drill <seconds>` starts an
      * unbreakable run with a magnet and leaves it playing, so it can be backgrounded,
-     * killed, crashed or rebooted from adb while it is live.
+     * killed or rebooted from adb while it is live; `-e crash java|gl|native` crashes it
+     * at the end instead.
      */
     @Test fun drill() {
         val seconds = InstrumentationRegistry.getArguments().getString("drill")?.toLongOrNull()
@@ -318,6 +327,12 @@ class ResumeLaterTest {
                 value<PowerUps>(game, "powerUps").magnet.start(3600f)
             }
             SystemClock.sleep(seconds!! * 1000)
+            // `-e crash java|gl|native`: then crash the app as CrashDrill does, mid-run.
+            when (InstrumentationRegistry.getArguments().getString("crash")) {
+                "java" -> { android.os.Handler(android.os.Looper.getMainLooper()).post { throw IllegalStateException("Drill: main thread crash") }; SystemClock.sleep(5000) }
+                "gl" -> { com.badlogic.gdx.Gdx.app.postRunnable { throw IllegalStateException("Drill: GL thread crash") }; SystemClock.sleep(5000) }
+                "native" -> android.os.Process.sendSignal(android.os.Process.myPid(), 11)
+            }
         }
     }
 }

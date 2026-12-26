@@ -77,5 +77,6 @@ newer files, absurd values, menu/restart settlement, kept boxes and test runs.
 
 `ResumeLaterTest#drill` is not a test. Run with `-e drill <seconds>`, it starts
 an unbreakable run with a magnet and leaves it playing. While it plays you can
-kill the process, crash it (`--es crash java|gl|native`), trim memory or reboot
-the device, then check `run-as cube.run cat files/suspended-run.json`.
+kill the process, trim memory or reboot
+the device, then check `run-as cube.run cat files/suspended-run.json`. Add
+`-e crash java|gl|native` to crash the app mid-run when the time is up.
