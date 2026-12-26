@@ -25,10 +25,13 @@ class RunCamera(private val cam: PerspectiveCamera) {
     /** A jetpack descent: the flight camera holds its height and watches the cube drop away below. */
     var holdHigh = false
 
+    /** Extra field of view (degrees) from the start's warp ([StartWarp.fov]). */
+    var warp = 0f
+
     /** A field-of-view punch (bubble, fire taps, level up, bounces). Bigger wins. */
     fun punch(amount: Float) { kick = max(kick, amount) }
 
-    fun reset() { flyCam = 0f; kick = 0f; dolly = 0f; intro = -2.2f }
+    fun reset() { flyCam = 0f; kick = 0f; dolly = 0f; intro = -2.2f; warp = 0f }
 
     /**
      * One frame of the chase. [lift] is the player's height above its ground,
@@ -46,7 +49,7 @@ class RunCamera(private val cam: PerspectiveCamera) {
         val rr = Math.toRadians(roll.toDouble())
         cam.up.set(kotlin.math.sin(rr).toFloat(), kotlin.math.cos(rr).toFloat(), 0f)
         kick = max(0f, kick - dt * 2.2f)
-        cam.fieldOfView = 60f + max(0f, spd - 10f) * 0.42f + kick * kick * 9f
+        cam.fieldOfView = 60f + max(0f, spd - 10f) * 0.42f + kick * kick * 9f + warp
     }
 
     /** The wardrobe: the cube at [fraction] of the screen (centred by default), a little above eye level. [wide] pulls back for the trail demo. */

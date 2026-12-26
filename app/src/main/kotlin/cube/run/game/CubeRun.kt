@@ -98,6 +98,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val redPill = RedPill()
     private val difficulty = Difficulty()
     private val fire = FireBoost(this, difficulty)
+    private val startWarp = StartWarp()
     private val scenery = Scenery(this, rnd)
     private val worlds = WorldRunner(this, scenery, rnd)
     private val space = SpaceWorld(this)
@@ -149,6 +150,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private var zenStreak = 0
     private val zenCeiling = 0.4f     // the auto-climb rests at an unhurried pace
     private var phaseUsed = false
+    /** The Toxic cube's Antidote is still unused this run: the next green coin is harmless. */
+    private var antidoteLeft = false
     private var phasedObstacle: Ob? = null
     private var groundObstacle: Ob? = null
     private var lastTapT = -9f       // for double-tap detection (bubble activation)
@@ -305,6 +308,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         trackArt.coalCoins = Skins.Ability.COAL in runSkin.abilities
         lottery = Lottery(rnd, if (Settings.devMode) Lottery.DEV_COIN_CHANCE else Lottery.COIN_CHANCE)
         phaseUsed = false; player.phaseSpent = false; phasedObstacle = null; lastTapT = -9f
+        antidoteLeft = cube.run.data.CubeUpgrades.has(runSkin.id, Skins.Ability.ANTIDOTE)
         runT = 0f
         startGateRunT = -1f
         sideBounces = 0; smoothWall = 0
@@ -335,6 +339,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         difficulty.reset()
         // Reset first: resetting after the preset erased its boost before the first frame.
         fire.reset()
+        startWarp.reset()
+        if (fire.presses > 0) startWarp.boost(fire.presses, fire.mostPresses, launch = true) // pre-pressed: launch straight into the warp
         launchSpeed = if (Settings.effectiveStartSpeed > 0) difficulty.speed() * runSkin.speedMultiplier else 4.5f
         spd = launchSpeed
         track.speed = difficulty.speed() * runSkin.speedMultiplier
@@ -635,6 +641,11 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (coin.flight != 0 && coin.flight == sweepFlight && !coin.toxic) sweepTaken++
         if (Skins.Ability.COAL !in runSkin.abilities || coin.gem) session.coinPickedUp()
         if (coin.toxic && Skins.Ability.TOXIC_FORTUNE in runSkin.abilities) {
+            if (antidoteLeft) { // the Antidote: this one fizzles, worth nothing
+                antidoteLeft = false
+                fx.antidote(coin.x, coin.y, cz)
+                return
+            }
             die()
             return
         }
@@ -948,6 +959,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (jackpot.active) { tickJackpot(dt); if (jackpot.active) return }
         if (Stage.endRun) { Stage.endRun = false; if (live()) crash() } // dev tool: END RUN from the pause card
 
+        startWarp.update(dt)
+        rig.warp = startWarp.fov
         // the Calm filter settles in with the run and lifts again for the menus
         val calmTarget = if (started && !dead && Skins.Ability.CALM in runSkin.abilities) 1f else 0f
         calmWash += (calmTarget - calmWash) * min(1f, dt * 0.8f)
@@ -961,7 +974,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             rig.intro = introAtStart + (1f - introAtStart) * ease
             spd = launchSpeed + (difficulty.speed() * runSkin.speedMultiplier * (1f + JetFlight.SPEED_UP * jetBoost) - launchSpeed) * ease
             spd *= 1f - (1f - bubbleSlowSpeed) * bubbleSlow
-            if (fire.tick(dt, player.px, player.py) > 0) rig.punch(0.45f)
+            if (fire.tick(dt, player.px, player.py) > 0) { rig.punch(0.45f); startWarp.boost(fire.presses, fire.mostPresses) }
             difficulty.ramp(dt)
         } else if (!started) {
             spd = 0f // nothing moves before the run: the cube waits at the line
@@ -1222,6 +1235,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     override fun renderHud(shapes: ShapeRenderer, w: Float, h: Float) {
         if (gift.active || showcase.active || dead || Stage.paused || jackpot.active) return
+        startWarp.render(shapes, cam, w, h)
         powerUps.drawBars(shapes, w, h, time, if (bubble.active) bubble.timer else null, redPill.timer)
     }
 

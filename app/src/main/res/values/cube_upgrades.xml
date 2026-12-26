@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cube upgrades: levelled abilities, with the current value -->
+    <string name="ability_toxic_fortune_level">Coins are worth %1$d%% more, but 1%% are green and kill you instantly!</string>
+    <string name="ability_midas_level">Coins you collect are worth %1$d%% more!</string>
+    <string name="ability_power_stretch_level">Your power-ups last %1$d%% longer!</string>
+    <string name="ability_bubble_saver_level">%1$d%% chance to keep your bubble when you use it!</string>
+    <string name="ability_antidote">Antidote</string>
+    <string name="ability_antidote_detail">The first green coin of every run is harmless!</string>
+    <plurals name="ability_extra_after">
+        <item quantity="one">After %1$d upgrade of %2$s</item>
+        <item quantity="other">After %1$d upgrades of %2$s</item>
+    </plurals>
+    <string name="cd_upgrade_ability">Upgrade %1$s for %2$s coins</string>
+    <string name="cd_unlock_ability">Unlock %1$s for %2$s coins</string>
+    <string name="text_ability_level">Level %1$d of %2$d</string>
+    <!-- Purchase requirements on wardrobe items -->
+    <string name="requirement_score">Score %1$s in one run first!</string>
+    <string name="requirement_achievement">Earn %1$s first!</string>
+    <!-- The shop cube easter egg -->
+    <string name="achievement_what_goes_up">What Goes Up</string>
+    <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
+</resources>

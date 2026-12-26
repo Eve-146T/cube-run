@@ -42,6 +42,12 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private var playVelocity = 0f
     private var playLift = 0f
     private var playLiftVelocity = 0f
+    /** Tapped clean off the top of the screen: when it comes back down, it lands with a boom. */
+    private var launched = false
+    private var whistled = false
+    /** 1 → 0 after the slam: the field of view punches out and settles. */
+    private var slam = 0f
+    private val slamCol = Color()
     private val menuCameraPosition = Vector3()
     private val menuCameraDirection = Vector3()
     private val menuCameraUp = Vector3()
@@ -87,6 +93,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         shopSpin = 0f
         rayAngle = game.time * 14f
         playYaw = 0f; playVelocity = 0f; playLift = 0f; playLiftVelocity = 0f
+        launched = false; whistled = false; slam = 0f
         trailMix = 0f; bubbleMix = 0f; kickV = 0f; kickA = 0f; turn = 0f; pop = 0f; wide = 0f
         demos.reset()
         gift.reset()
@@ -137,7 +144,9 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
                     Stage.SHOP_LEFT -> playVelocity = -1000f
                     Stage.SHOP_RIGHT -> playVelocity = 1000f
                     else -> {
-                        playLiftVelocity = when (gesture) { Stage.SHOP_UP -> 3.8f; Stage.SHOP_DOWN -> 1.8f; else -> 2.8f }
+                        val kick = when (gesture) { Stage.SHOP_UP -> 3.8f; Stage.SHOP_DOWN -> 1.8f; else -> 2.8f }
+                        // In the air, taps stack: keep at it and the cube climbs out of the showroom.
+                        playLiftVelocity = if (playLift > 0.02f) min(MAX_LIFT_SPEED, max(0f, playLiftVelocity) + kick * 1.25f) else kick
                         playVelocity = 240f
                     }
                 }
@@ -149,9 +158,17 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             val keep = kotlin.math.exp(-drag * dt)
             playYaw += playVelocity * (1f - keep) / drag
             playVelocity *= keep
+            val wasUp = playLift > 0f
             playLift = max(0f, playLift + playLiftVelocity * dt - 7f * dt * dt)
             playLiftVelocity = if (playLift > 0f) playLiftVelocity - 14f * dt else 0f
+            if (!launched && playLift > 1.5f && offScreen()) launched = true
+            if (launched && !whistled && playLiftVelocity < 0f) { whistled = true; SoundFx.play("fall", rate = 1.7f, vol = 0.8f) } // here it comes
+            if (wasUp && playLift == 0f && launched) {
+                launched = false; whistled = false
+                if (shopMix == 1f) slamDown()
+            }
         }
+        slam = max(0f, slam - dt * 2.2f)
         val c = cat()
         trailMix += ((if (c == Wardrobe.TRAIL) 1f else 0f) - trailMix) * min(1f, dt * 3.2f)
         bubbleMix += ((if (c == Wardrobe.BUBBLE) 1f else 0f) - bubbleMix) * min(1f, dt * 4.5f)
@@ -210,6 +227,37 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         if (void.active) void.posePlayer(time, baseHue)
     }
 
+    /** Whether the cube is above the top edge of the screen (last frame's camera). */
+    private fun offScreen(): Boolean {
+        game.cam.project(tmp.set(player.px, player.py - 0.6f, 0f))
+        return tmp.y > game.sh
+    }
+
+    /**
+     * What goes up: the cube comes back from above the screen and slams into the showroom.
+     * A boom, a flash, its colour and gold blown out in chunks, a field-of-view punch and a
+     * moment of slow motion, then it bounces up dazed, spinning, and carries on.
+     */
+    private fun slamDown() {
+        SoundFx.play("boom", rate = 0.75f, vol = 1f); SoundFx.play("boom", rate = 1.3f, vol = 0.7f)
+        SoundFx.play("pop", rate = 0.5f, vol = 0.8f)
+        Haptics.heavy()
+        game.flash(hsvInto(slamCol, 36f, 0.55f, 1f), 0.55f)
+        game.slowMo(0.35f, 0.22f)
+        tmp.set(player.px, player.py - 0.3f, 0f)
+        game.burst3d(tmp, player.trailCol(), n = 36, speed = 11f, size = 0.22f, life = 1.2f)
+        game.burst3d(tmp, gold, n = 26, speed = 9f, size = 0.14f, life = 1f)
+        game.burst3d(tmp, hsvInto(slamCol, 18f, 0.9f, 1f), n = 20, speed = 7f, size = 0.17f, life = 0.8f)
+        game.burst3d(tmp, Color.WHITE, n = 18, speed = 14f, size = 0.09f, life = 0.5f)
+        for (i in 0 until 10) { // a ring of dust rolling out along the floor
+            val a = i * 0.628f
+            game.burst3d(tmp.set(player.px + 0.7f * cos(a), player.py - 0.5f, 0.7f * sin(a)), spark, n = 3, speed = 5f, size = 0.12f, life = 0.6f, gravity = 2f)
+        }
+        slam = 1f; pop = 1.6f
+        playLiftVelocity = 4.2f; playVelocity = 1500f // up it bounces, spinning, dazed
+        cube.run.data.Progress.bestMetric("what_goes_up", 1)
+    }
+
     fun dispose() = void.dispose()
 
     fun aim(rig: RunCamera) {
@@ -232,6 +280,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             game.cam.direction.lerp(menuCameraDirection, 1f - shopMix).nor()
             game.cam.up.lerp(menuCameraUp, 1f - shopMix).nor()
             game.cam.fieldOfView += (menuFov - game.cam.fieldOfView) * (1f - shopMix)
+            game.cam.fieldOfView += slam * slam * 9f // the slam punches the shot wide
             void.aimCamera(game.cam)
         }
     }
@@ -286,5 +335,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private companion object {
         /** The shop showroom's grape. */
         const val SHOP_HUE = 262f
+        /** Stacked taps never fling the cube faster than this (units/s): it still comes back. */
+        const val MAX_LIFT_SPEED = 16f
     }
 }

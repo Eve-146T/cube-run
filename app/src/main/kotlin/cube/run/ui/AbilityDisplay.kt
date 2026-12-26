@@ -13,6 +13,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import cube.run.ui.Anim.move
 import cube.run.R
+import cube.run.core.Haptics
+import cube.run.core.SoundFx
+import cube.run.data.CubeUpgrades
+import cube.run.data.Progress
 import cube.run.data.Skins.Ability
 
 /** Native wardrobe alternatives for review. The default is the expandable corner icon. */
@@ -33,6 +37,10 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
     private val cornerChips = ArrayList<CandyChip>()
     private var cornerCard: View? = null
     private var mysteryDisplay: MysteryAbilityDisplay? = null
+    /** The cube on show (-1 for bubbles and trails): its levelled abilities carry their level and an upgrade button. */
+    private var cube = -1
+    /** Pays for an upgrade: the wardrobe flies coins from its bank into [button] if [buy] succeeds, then calls [refresh]. */
+    var onBuy: ((button: View, buy: () -> Boolean) -> Unit)? = null
 
     init {
         floating.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -57,9 +65,9 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
         clipChildren = false; clipToPadding = false
     }
 
-    fun bind(values: List<Ability>, itemKey: String) {
+    fun bind(values: List<Ability>, itemKey: String, cube: Int = -1) {
         if (abilities == values && item == itemKey) return
-        abilities = values; item = itemKey; selected = -1
+        abilities = values; item = itemKey; selected = -1; this.cube = cube
         val token = ++revision
         if (style != 0 || !floating.isAttachedToWindow) {
             changing = false
@@ -88,6 +96,20 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
         }
         selected = if (selected == index) -1 else index
         if (style == 0) revealCorner() else render()
+    }
+
+    /** An upgrade was bought: redraw the icons (an extra loses its lock) and the open card, in place. */
+    fun refresh() {
+        if (style != 0) { render(); return }
+        cornerChips.forEachIndexed { i, chip -> if (i < abilities.size) chip.setImageDrawable(icon(abilities[i])) }
+        val slot = cornerHost?.getChildAt(1) as? FrameLayout ?: return
+        if (selected !in abilities.indices) return
+        val panel = card(listOf(abilities[selected]))
+        for (i in 0 until slot.childCount) slot.getChildAt(i).animate().cancel()
+        slot.removeAllViews()
+        slot.addView(panel, FrameLayout.LayoutParams(-1, -2))
+        cornerCard = panel
+        Anim.pulse(panel, 1.04f)
     }
 
     /** Keep the pressed icon alive so its shared 220 ms release can finish. */
@@ -124,7 +146,13 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
             .setDuration(260).setInterpolator(Anim.springSoft).start()
     }
 
-    private fun icon(ability: Ability): Drawable = when {
+    /** An extra ability of the cube on show that is not bought yet. */
+    private fun locked(ability: Ability): Boolean =
+        cube >= 0 && CubeUpgrades.extra(cube, ability)?.let { !Progress.ownsExtra(it) } == true
+
+    private fun icon(ability: Ability): Drawable = if (locked(ability)) LockedIcon(plainIcon(ability)) else plainIcon(ability)
+
+    private fun plainIcon(ability: Ability): Drawable = when {
         ability == Ability.BUBBLE_SAVER -> BubbleIcon(Theme.INK)
         ability in ExtraAbilityIcon.handled -> ExtraAbilityIcon(ability)
         else -> AbilityIcon(ability)
@@ -137,9 +165,85 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
         setOnClickListener { toggle(index) }
     }
 
+    /** The ability's text; a levelled one says what it is worth at the cube's current level. */
+    private fun detail(ability: Ability): String {
+        val ladder = (if (cube >= 0) CubeUpgrades.ladder(cube, ability) else null) ?: return kit.ctx.gameText(ability.detail)
+        val text = when (ability) {
+            Ability.TOXIC_FORTUNE -> R.string.ability_toxic_fortune_level
+            Ability.GOLD_COINS -> R.string.ability_midas_level
+            Ability.POWER_STRETCH -> R.string.ability_power_stretch_level
+            else -> R.string.ability_bubble_saver_level
+        }
+        return kit.ctx.getString(text, ladder.percent(Progress.abilityLevel(ladder)))
+    }
+
     private fun description(ability: Ability, dark: Boolean = false) =
-        if (dark) kit.stageText(kit.ctx.gameText(ability.detail), 15f, stroke = 1.8f, weight = 500, gravity = Gravity.CENTER)
-        else kit.text(kit.ctx.gameText(ability.detail), 15f, Theme.INK, 500, Gravity.START)
+        if (dark) kit.stageText(detail(ability), 15f, stroke = 1.8f, weight = 500, gravity = Gravity.CENTER)
+        else kit.text(detail(ability), 15f, Theme.INK, 500, Gravity.START)
+
+    /**
+     * Under a levelled ability: its level bar on a gold candy button with the next level's price
+     * (the shop's buy button), or lying flat on the card when maxed or the cube is not yours.
+     * Under an extra not bought yet: what unlocks it, or its own buy button.
+     */
+    private fun upgradeRow(ability: Ability): View? {
+        if (cube < 0) return null
+        CubeUpgrades.ladder(cube, ability)?.let { return ladderRow(it) }
+        CubeUpgrades.extra(cube, ability)?.takeIf { !Progress.ownsExtra(it) }?.let { return extraRow(it) }
+        return null
+    }
+
+    private fun ladderRow(l: CubeUpgrades.Ladder): View {
+        val level = Progress.abilityLevel(l)
+        val bar = kit.segments(l.max).apply { this.level = level }
+        val title = kit.ctx.gameText(l.ability.title)
+        val price = Progress.nextAbilityPrice(l)
+        if (price == null) return row().apply {
+            minimumHeight = dp(34f)
+            contentDescription = kit.ctx.getString(R.string.text_ability_level, level, l.max)
+            bar.color = Theme.LAVENDER; bar.offColor = TROUGH
+            addView(bar, LinearLayout.LayoutParams(0, dp(10f), 1f))
+            if (level >= l.max) addView(ImageView(activity).apply { setImageDrawable(rewardArt(false, 0, true)) },
+                LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginStart = dp(10f) })
+        }
+        return buyRow(bar, price, kit.ctx.getString(R.string.cd_upgrade_ability, title, number(price))) { Progress.buyAbilityLevel(l) }
+    }
+
+    private fun extraRow(e: CubeUpgrades.Extra): View {
+        if (Progress.extraAvailable(e)) {
+            val unlock = kit.text(kit.ctx.getString(R.string.text_unlock), 15f, Theme.INK, 700, Gravity.START).apply { setSingleLine() }
+            return buyRow(unlock, e.price, kit.ctx.getString(R.string.cd_unlock_ability, kit.ctx.gameText(e.ability.title), number(e.price))) { Progress.buyExtra(e) }
+        }
+        // Not yet: the ladder's icon, how far along it is, and the lock.
+        val done = Progress.abilityLevel(e.ladder).coerceAtMost(e.after)
+        val needs = kit.ctx.resources.getQuantityString(R.plurals.ability_extra_after, e.after, e.after, kit.ctx.gameText(e.ladder.ability.title))
+        return column().apply {
+            addView(kit.text(needs, 13f, Theme.INK_SOFT, 600, Gravity.START))
+            addView(row().apply {
+                contentDescription = needs
+                addView(ImageView(activity).apply { setImageDrawable(plainIcon(e.ladder.ability)) }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
+                addView(kit.segments(e.after).apply { level = done; color = Theme.LIME; offColor = TROUGH },
+                    LinearLayout.LayoutParams(0, dp(10f), 1f).apply { marginStart = dp(8f); marginEnd = dp(8f) })
+                addView(ImageView(activity).apply { setImageDrawable(ChallengeIcon("secret")) }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4f) })
+        }
+    }
+
+    /** The gold candy buy button: [main] on its face, the price at its end; pale while you cannot afford it. */
+    private fun buyRow(main: View, price: Int, description: String, buy: () -> Boolean): View {
+        val can = price <= Progress.coins
+        (main as? SegmentBar)?.apply { color = if (can) Theme.WHITE else Theme.GOLD; offColor = if (can) Theme.darken(Theme.GOLD, .14f) else TROUGH }
+        val words = if (can) Theme.INK else Theme.alpha(Theme.INK, 150)
+        val label = kit.text(kit.coins(number(price), 16f), 16f, words, 700).apply { setSingleLine() }
+        return CandyRow(activity, if (can) Theme.GOLD else PALE_GOLD, kit.dpf(4f), kit.dpf(14f)).apply {
+            setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+            minimumHeight = dp(42f)
+            contentDescription = description
+            addView(main, LinearLayout.LayoutParams(0, if (main is SegmentBar) dp(10f) else -2, 1f))
+            addView(label, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10f) })
+            setOnClickListener { SoundFx.play("tap"); Haptics.click(); onBuy?.invoke(this, buy) }
+        }
+    }
 
     private fun card(values: List<Ability>, color: Int = Theme.WHITE, icons: Boolean = false): LinearLayout = column().apply {
         background = kit.cardDrawable(color, null, 20f)
@@ -172,6 +276,7 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
                 odds(CoinIcon(), if (cube.run.data.Settings.devMode) "2%" else activity.getString(R.string.lottery_one_in), activity.getString(R.string.lottery_per_coin))
                 odds(BoxIcon(), "1.3%", activity.getString(R.string.lottery_per_box))
             } else section.addView(description(ability), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) }) // the subtitle sits right under its name
+            upgradeRow(ability)?.let { section.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) }) }
             addView(section, LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(14f) })
         }
     }
@@ -274,6 +379,25 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
     }
 }
 
+private val TROUGH = Theme.alpha(Theme.INK, 22)
+private val PALE_GOLD = Theme.lerp(Theme.WHITE, Theme.GOLD, .45f)
+
+/** An ability not bought yet: its own picture, faded, with the padlock in the corner. */
+private class LockedIcon(private val art: Drawable) : Icon() {
+    private val lock = ChallengeIcon("secret")
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        art.bounds = b
+        // The pictures set their own paint colours, so fade them as one layer.
+        val faded = canvas.saveLayerAlpha(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), 105)
+        art.draw(canvas)
+        canvas.restoreToCount(faded)
+        val s = b.width() * .58f
+        lock.setBounds((b.right - s * .8f).toInt(), (b.bottom - s * .85f).toInt(), (b.right + s * .2f).toInt(), (b.bottom + s * .15f).toInt())
+        lock.draw(canvas)
+    }
+}
+
 private class SpeechTail(context: android.content.Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Theme.LAVENDER }
     private val path = Path()
@@ -326,6 +450,17 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             canvas.drawCircle(24f, 24f, 17f, paint); canvas.drawCircle(24f, 24f, 11f, paint)
             canvas.drawLine(17f, 17f, 31f, 31f, paint)
             canvas.drawLine(31f, 17f, 17f, 31f, paint)
+        } else if (ability == Ability.ANTIDOTE) {
+            // A capsule, half toxic green, half white: the cure, with a twinkle.
+            canvas.save(); canvas.rotate(-40f, 24f, 24f)
+            rect.set(5f, 15f, 43f, 33f)
+            paint.style = Paint.Style.FILL; paint.color = Theme.WHITE; canvas.drawRoundRect(rect, 9f, 9f, paint)
+            canvas.save(); canvas.clipRect(0f, 0f, 24f, 48f); paint.color = Theme.LIME; canvas.drawRoundRect(rect, 9f, 9f, paint); canvas.restore()
+            paint.style = Paint.Style.STROKE; paint.color = Theme.INK
+            canvas.drawRoundRect(rect, 9f, 9f, paint); canvas.drawLine(24f, 15f, 24f, 33f, paint)
+            paint.strokeCap = Paint.Cap.ROUND; paint.color = Theme.alpha(Theme.WHITE, 220); canvas.drawLine(10f, 20f, 18f, 20f, paint)
+            canvas.restore()
+            twinkle(canvas, 39f, 37f, 6f)
         } else if (ability == Ability.CLOSE_SHAVE) {
             // Three sparks: near misses, three times over.
             twinkle(canvas, 19f, 27f, 15f); twinkle(canvas, 37f, 12f, 8f); twinkle(canvas, 38f, 37f, 6f)

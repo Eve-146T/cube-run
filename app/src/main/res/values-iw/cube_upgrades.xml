@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ability_toxic_fortune_level">מטבעות שווים %1$d%% יותר, אבל 1%% מהם ירוקים והורגים אותך מיד!</string>
+    <string name="ability_midas_level">ערך המטבעות שנאספו גבוה ב־%1$d%%!</string>
+    <string name="ability_power_stretch_level">השדרוגים פעילים %1$d%% יותר זמן!</string>
+    <string name="ability_bubble_saver_level">סיכוי של %1$d%% לשמור את הבועה בזמן השימוש!</string>
+    <string name="ability_antidote">נוגדן</string>
+    <string name="ability_antidote_detail">המטבע הירוק הראשון בכל ריצה לא מזיק!</string>
+    <plurals name="ability_extra_after">
+        <item quantity="one">אחרי שדרוג %1$d של %2$s</item>
+        <item quantity="two">אחרי %1$d שדרוגים של %2$s</item>
+        <item quantity="many">אחרי %1$d שדרוגים של %2$s</item>
+        <item quantity="other">אחרי %1$d שדרוגים של %2$s</item>
+    </plurals>
+    <string name="cd_upgrade_ability">שדרוג %1$s תמורת %2$s מטבעות</string>
+    <string name="cd_unlock_ability">פתיחת %1$s תמורת %2$s מטבעות</string>
+    <string name="text_ability_level">שלב %1$d מתוך %2$d</string>
+    <string name="requirement_score">קודם צריך להשיג %1$s נקודות בריצה אחת!</string>
+    <string name="requirement_achievement">קודם צריך להשיג את %1$s!</string>
+    <string name="achievement_what_goes_up">מה שעולה</string>
+    <string name="achievement_goal_what_goes_up">להקיש על הקובייה בחנות עד שהיא עפה מחוץ למסך.</string>
+</resources>

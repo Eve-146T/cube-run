@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ability_toxic_fortune_level">Münzen sind %1$d %% mehr wert, aber 1 %% sind grün und töten dich sofort!</string>
+    <string name="ability_midas_level">Gesammelte Münzen sind %1$d %% mehr wert!</string>
+    <string name="ability_power_stretch_level">Deine Power-ups halten %1$d %% länger!</string>
+    <string name="ability_bubble_saver_level">Mit %1$d %% Chance bleibt deine Blase beim Einsatz erhalten!</string>
+    <string name="ability_antidote">Gegengift</string>
+    <string name="ability_antidote_detail">Die erste grüne Münze jedes Laufs ist harmlos!</string>
+    <plurals name="ability_extra_after">
+        <item quantity="one">Nach %1$d Verbesserung von %2$s</item>
+        <item quantity="other">Nach %1$d Verbesserungen von %2$s</item>
+    </plurals>
+    <string name="cd_upgrade_ability">%1$s für %2$s Münzen verbessern</string>
+    <string name="cd_unlock_ability">%1$s für %2$s Münzen freischalten</string>
+    <string name="text_ability_level">Stufe %1$d von %2$d</string>
+    <string name="requirement_score">Erreiche zuerst %1$s Punkte in einem Lauf!</string>
+    <string name="requirement_achievement">Hol dir zuerst %1$s!</string>
+    <string name="achievement_what_goes_up">Was hochgeht …</string>
+    <string name="achievement_goal_what_goes_up">Tippe den Würfel im Shop an, bis er aus dem Bild fliegt.</string>
+</resources>

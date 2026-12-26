@@ -19,6 +19,8 @@ import cube.run.core.Haptics
 import cube.run.core.SoundFx
 import cube.run.core.Stage
 import cube.run.data.Progress
+import cube.run.data.Requirement
+import cube.run.data.Requirements
 import cube.run.data.Shards
 import cube.run.data.Skins
 import cube.run.data.Wardrobe
@@ -170,7 +172,27 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
                 abilityDisplay.floating.layoutParams = params
             }
         }
+        abilityDisplay.onBuy = ::payForUpgrade
         render()
+    }
+
+    /** An upgrade on the ability card: coins fly from the bank into its button, then the card shows the new level. */
+    private fun payForUpgrade(button: View, buy: () -> Boolean) {
+        if (paying) return
+        val before = Progress.coins
+        if (!buy()) { SoundFx.play("tap", rate = 0.6f); Haptics.tick(); Anim.shake(balance, dpf(8f)); return }
+        paying = true
+        Haptics.click()
+        val ms = PayFx.fly(this, kit, balance, button, n = 5, onDone = {
+            paying = false
+            if (!closing) {
+                SoundFx.play("buy")
+                Stage.previewKicks.incrementAndGet() // the cube flips for its new power
+                abilityDisplay.refresh()
+                kit.labelOf(balance).text = number(Progress.coins)
+            }
+        })
+        Anim.countTo(kit.labelOf(balance), before, Progress.coins, ms, ::number)
     }
 
     override fun animateEntrance() {
@@ -261,6 +283,8 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
         action.contentDescription = null
         action.setProgress()
         val canUnlock = shardSkin != null && Progress.shards(shardSkin.shardType) >= shardSkin.shardsNeeded
+        val gate = Requirements.blocking(cat, index)
+        actionLabel.requirement(gate)
         actionLabel.bind(when {
             equipped -> kit.ctx.getString(R.string.text_equipped)
             owned -> kit.ctx.getString(R.string.text_equip)
@@ -271,6 +295,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
             equipped -> Theme.alpha(Theme.WHITE, 200)
             owned -> Theme.PLAY
             shardSkin != null -> if (canUnlock) Theme.hsv(Shards.get(shardSkin.shardType).hue, 0.7f, 1f) else Theme.alpha(Theme.MUTED, 200)
+            gate != null -> Theme.alpha(Theme.MUTED, 200)
             price <= Progress.coins -> Theme.GOLD
             else -> Theme.alpha(Theme.MUTED, 200)
         }
@@ -288,7 +313,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
         // Every void discovery keeps its question button, without revealing gameplay details.
         val displayedAbilities = if (Wardrobe.isSecret(cat, index)) listOf(Skins.Ability.SECRET)
             else Wardrobe.abilities(cat, index)
-        abilityDisplay.bind(displayedAbilities, "$cat:$index")
+        abilityDisplay.bind(displayedAbilities, "$cat:$index", if (cat == Wardrobe.CUBE) index else -1)
         dots.removeAllViews()
         for (i in visibleItems()) {
             dots.addView(View(activity).apply {
@@ -319,8 +344,14 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
         val before = Progress.coins
         val id = index; val c = cat
         val shardSkin = if (cat == Wardrobe.CUBE) Skins.get(index).takeIf { it.shardOnly } else null
+        val gate = Requirements.blocking(cat, index)
         when {
             Progress.equipped(cat) == index -> {}
+            gate != null && !Progress.owns(cat, index) -> { // not yet: say what it asks for, right above the button
+                SoundFx.play("tap", rate = 0.6f); Haptics.tick()
+                Anim.shake(action, dpf(6f))
+                actionLabel.hint(gate)
+            }
             Progress.owns(cat, index) -> { equip(cat, index); SoundFx.play("tap"); Haptics.tick(); Anim.pulse(name, 1.15f); Stage.previewKicks.incrementAndGet(); render() }
             shardSkin != null -> { // shards, not coins
                 if (Progress.unlockWithShards(index)) {
@@ -354,6 +385,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
     }
 
     override fun onBack() {
+        actionLabel.requirement(null)
         Stage.clearPreview()
         Stage.focusFraction = Float.NaN; Stage.focusSpan = 0f
         Stage.mode = Stage.NONE
@@ -372,17 +404,88 @@ private class WardrobeActionLabel(
     private var amount = ""
     private var labelChanged = true
     private var fittedPx = Float.NaN
+    /** The lock chip pinned to the button's top corner while a requirement stands. */
+    private var chip: View? = null
+    private var chipFor: Requirement? = null
+    private var hintView: View? = null
 
     init {
         clipChildren = false; clipToPadding = false
         addView(button, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
+    /** Pin the lock chip for [gate] to the button's top corner, or take it away. */
+    fun requirement(gate: Requirement?) {
+        if (gate === chipFor && (gate == null) == (chip == null)) return
+        chipFor = gate
+        chip?.let { removeView(it) }; chip = null
+        hintView?.let { removeView(it) }; hintView = null
+        if (gate == null) return
+        val ctx = context
+        val view = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(kit.dp(7f), kit.dp(4f), kit.dp(10f), kit.dp(4f) + kit.CARD_LIP)
+            background = kit.cardDrawable(Theme.WHITE, null, 14f)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            fun picture(d: android.graphics.drawable.Drawable, size: Float) =
+                addView(android.widget.ImageView(ctx).apply { setImageDrawable(d) }, LinearLayout.LayoutParams(kit.dp(size), kit.dp(size)).apply { marginStart = kit.dp(2f) })
+            picture(ChallengeIcon("secret"), 20f)
+            when (gate) {
+                is Requirement.BestScore -> {
+                    picture(ChallengeIcon("runner"), 20f)
+                    addView(kit.text(number(gate.score), 14f, Theme.INK, 700), LinearLayout.LayoutParams(-2, -2).apply { marginStart = kit.dp(3f) })
+                }
+                is Requirement.Earned -> picture(AchievementTile(gate.id, AchievementCards.accent(gate.id)), 24f)
+            }
+        }
+        chip = view
+        addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP or Gravity.END })
+        view.translationY = -kit.dpf(16f)
+        view.translationX = kit.dpf(if (layoutDirection == View.LAYOUT_DIRECTION_RTL) -10f else 10f)
+        button.contentDescription = hintText(gate)
+    }
+
+    private fun hintText(gate: Requirement): String = when (gate) {
+        is Requirement.BestScore -> context.getString(R.string.requirement_score, number(gate.score))
+        is Requirement.Earned -> context.getString(R.string.requirement_achievement, context.achievementTitle(gate.id))
+    }
+
+    /** A short word on what the locked item asks for, floating above the button for a moment. */
+    fun hint(gate: Requirement) {
+        hintView?.let { Anim.cancelTree(it); removeView(it) }
+        val ctx = context
+        val bubble = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(kit.dp(14f), kit.dp(8f), kit.dp(14f), kit.dp(9f) + kit.CARD_LIP)
+            background = kit.cardDrawable(Theme.WHITE, null, 16f)
+            addView(kit.text(hintText(gate), 15f, Theme.INK, 700))
+            if (gate is Requirement.Earned) addView(kit.text(ctx.achievementGoal(gate.id), 13f, Theme.INK_SOFT, 500))
+        }
+        hintView = bubble
+        addView(bubble, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP })
+        bubble.visibility = View.INVISIBLE
+        bubble.post {
+            if (hintView !== bubble) return@post
+            bubble.translationY = -bubble.height - kit.dpf(14f)
+            bubble.pivotY = bubble.height.toFloat()
+            bubble.visibility = View.VISIBLE
+            bubble.alpha = 0f; bubble.scaleX = .8f; bubble.scaleY = .8f
+            bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(Anim.spring).start()
+            bubble.postDelayed({
+                if (hintView === bubble) bubble.animate().alpha(0f).setDuration(220).withEndAction {
+                    if (hintView === bubble) { removeView(bubble); hintView = null }
+                }.start()
+            }, 2600)
+        }
+    }
+
     fun bind(status: String?, price: Int) {
         this.status = status
         amount = number(price)
         labelChanged = true
-        button.contentDescription = status ?: button.context.getString(R.string.cd_buy_coins, amount)
+        button.contentDescription = status ?: chipFor?.let(::hintText) ?: button.context.getString(R.string.cd_buy_coins, amount)
         requestLayout()
     }
 
