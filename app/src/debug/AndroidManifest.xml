@@ -6,5 +6,9 @@
             tools:ignore="LockedOrientationActivity,DiscouragedApi" android:screenOrientation="portrait" android:theme="@style/GameTheme"/>
         <activity android:name=".IntroProbeActivity" android:exported="true"
             tools:ignore="LockedOrientationActivity,DiscouragedApi" android:screenOrientation="portrait" android:theme="@style/GameTheme"/>
+        <activity android:name="cube.run.ui.IconGalleryActivity" android:exported="true"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi" android:screenOrientation="portrait"/>
+        <provider android:name="cube.run.ui.IconVariantsInstaller" android:exported="false"
+            android:authorities="${applicationId}.iconvariants"/>
     </application>
 </manifest>

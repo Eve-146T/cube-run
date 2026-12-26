@@ -22,11 +22,18 @@ internal class ShopIcon(private val id: String) : CandyArt("shop_$id") {
                 sparkle(8f, 9f, 4.5f)
             }
             REVIVES -> {
-                // A second wind: a heart that flies back in, white wings raised.
-                for (side in listOf(-1f, 1f)) wing(24f + side * 8f, 21f, side)
-                lipped(Theme.WHITE) { heart(24f, 28f, 15f) }
-                fill(Theme.PINK); heart(24f, 28f, 10f)
-                shine(24f, 28f, 10f, Theme.alpha(Theme.WHITE, 220))
+                // A second wind: back again, a heart inside a round arrow.
+                val c = lastCanvas!!
+                paint.strokeWidth = 5.5f
+                for (pass in 0..1) {
+                    val dy = if (pass == 0) 2.5f else 0f
+                    val color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
+                    paint.style = Paint.Style.STROKE; paint.color = color
+                    rect.set(6f, 7f + dy, 42f, 43f + dy); c.drawArc(rect, 210f, 285f, false, paint)
+                    fill(color); shape(4.2f, 30.5f + dy, 16.5f, 31.5f + dy, 7.5f, 41f + dy)
+                }
+                lipped(Theme.WHITE) { heart(24f, 26f, 10.5f) }
+                shine(24f, 26f, 10.5f, Theme.alpha(Theme.PINK, 120))
             }
             MYSTERY -> {
                 mystery(24f, 44f, 50f, Theme.YELLOW, 1.2f)
@@ -196,21 +203,6 @@ internal class ShopIcon(private val id: String) : CandyArt("shop_$id") {
         val cx = x - q / 2f; val cy = y + .914f * r - 1.5f * q; val rr = side / 2f * .62f
         paint.style = Paint.Style.STROKE; paint.strokeWidth = maxOf(2.6f, r * .16f); paint.color = color
         rect.set(cx - rr, cy - rr, cx + rr, cy + rr); lastCanvas!!.drawArc(rect, 190f, 75f, false, paint)
-    }
-
-    /** A raised white wing, one smooth silhouette (a rounded root and three feathers fused), lipped, on the [side] (-1 left, 1 right) of ([x], [y]). */
-    private fun wing(x: Float, y: Float, side: Float) {
-        val c = lastCanvas!!
-        val shape = Path().apply { addOval(android.graphics.RectF(x + (if (side < 0) -12f else 0f), y - 6f, x + (if (side < 0) 0f else 12f), y + 5f), Path.Direction.CW) }
-        val m = android.graphics.Matrix()
-        for ((k, len) in listOf(19f, 16f, 12f).withIndex()) {
-            val h = 4.2f
-            val f = Path().apply { addRoundRect(android.graphics.RectF(if (side < 0) x - len else x, y - h, if (side < 0) x else x + len, y + h), h, h, Path.Direction.CW) }
-            m.setRotate(side * (-62f + k * 24f), x, y); f.transform(m)
-            shape.op(f, Path.Op.UNION)
-        }
-        fill(Theme.darken(Theme.WHITE, .3f)); c.save(); c.translate(0f, 2.5f); c.drawPath(shape, paint); c.restore()
-        fill(Theme.WHITE); c.drawPath(shape, paint)
     }
 
     /** Bold rounded text as a lipped candy shape, grown by [weight] for fatter figures. */

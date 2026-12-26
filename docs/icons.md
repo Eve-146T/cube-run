@@ -28,6 +28,10 @@ How to draw the small pictures: achievement tiles, the "In this update" rows, sh
 - Text in an icon, unless it is the whole point (67), and then in a bold rounded font.
 - Gradients, drop shadows and photoreal shading.
 
+## Icon variants gallery
+
+Debug builds have Settings → Icon variants (`app/src/debug`, `ui.IconLab` and `ui.IconGalleryActivity`): every icon under review beside its candidates, on its real tile at its real size. Tapping a candidate makes that debug build draw it everywhere (through `ui.IconVariants`, kept across launches); "Shipped" is what release draws. To review a new icon, add its candidates to `IconLab`; once one wins, port it into the shipped icon and drop the losers.
+
 ## Reviewing a new icon
 
 Render it on its real tile, beside its neighbours, at the size it ships, before showing it. The art-sheet renderer (`AchievementArtSheetTest`) is a scratch tool: copy it in to render, and never commit it. Try two or three ideas side by side and show the best, with a line on why the others lost.

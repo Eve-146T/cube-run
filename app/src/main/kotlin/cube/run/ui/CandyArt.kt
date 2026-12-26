@@ -18,6 +18,7 @@ internal abstract class CandyArt(private val key: String) : Icon() {
     protected abstract fun picture(canvas: Canvas)
 
     override fun draw(canvas: Canvas) {
+        if (IconVariants.drawSwap(key, canvas, bounds)) return
         val save = canvas.save()
         val scale = minOf(bounds.width(), bounds.height()) / 48f
         canvas.translate(bounds.exactCenterX() - 24f * scale, bounds.exactCenterY() - 24f * scale)

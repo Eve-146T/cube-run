@@ -286,7 +286,18 @@ private class SpeechTail(context: android.content.Context) : View(context) {
 /** Two overlapping cubes for phase, a lightning bolt for speed. */
 class AbilityIcon(private val ability: Ability) : Icon() {
     private val path = Path()
+    private val path2 = Path()
+
+    private fun twinkle(canvas: Canvas, x: Float, y: Float, r: Float) = ExtraAbilityIcon.inkTwinkle(canvas, paint, path, x, y, r, Theme.YELLOW)
+
+    private companion object {
+        /** The Eclipse cube's violet. */
+        val ECLIPSE = Theme.hsv(300f, .55f, 1f)
+        /** Midas' toes, biggest first: x, y, radius. */
+        val TOES = floatArrayOf(14.5f, 12f, 4.6f, 22.5f, 9f, 3.9f, 29.5f, 10.5f, 3.4f, 35f, 14.5f, 3f, 38.5f, 20f, 2.7f)
+    }
     override fun draw(canvas: Canvas) {
+        if (IconVariants.drawSwap(ability.name, canvas, bounds)) return
         val s = minOf(bounds.width(), bounds.height()) / 48f
         canvas.save(); canvas.translate(bounds.exactCenterX() - 24f * s, bounds.exactCenterY() - 24f * s); canvas.scale(s, s)
         paint.strokeWidth = 3f; paint.strokeJoin = Paint.Join.ROUND
@@ -319,13 +330,8 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             canvas.drawLine(17f, 17f, 31f, 31f, paint)
             canvas.drawLine(31f, 17f, 17f, 31f, paint)
         } else if (ability == Ability.CLOSE_SHAVE) {
-            paint.style = Paint.Style.STROKE; paint.color = Theme.INK
-            canvas.drawLine(5f, 7f, 5f, 41f, paint)
-            canvas.drawLine(43f, 7f, 43f, 41f, paint)
-            paint.style = Paint.Style.FILL; paint.textAlign = Paint.Align.CENTER
-            paint.isFakeBoldText = true; paint.textSize = 23f
-            canvas.drawText("×3", 24f, 32f, paint)
-            paint.isFakeBoldText = false
+            // Three sparks: near misses, three times over.
+            twinkle(canvas, 19f, 27f, 15f); twinkle(canvas, 37f, 12f, 8f); twinkle(canvas, 38f, 37f, 6f)
         } else if (ability == Ability.SECRET) {
             path.reset(); path.moveTo(14f, 15f)
             path.cubicTo(14f, 5f, 34f, 5f, 34f, 16f)
@@ -349,12 +355,17 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK
             canvas.drawRoundRect(7f, 17f, 30f, 40f, 5f, 5f, paint)
         } else if (ability == Ability.GOLD_COINS) {
-            paint.style = Paint.Style.FILL; paint.color = Theme.GOLD
-            canvas.drawCircle(21f, 27f, 15f, paint)
-            paint.style = Paint.Style.STROKE; paint.color = Theme.INK
-            canvas.drawCircle(21f, 27f, 15f, paint); canvas.drawCircle(21f, 27f, 9f, paint)
-            canvas.drawLine(21f, 22f, 21f, 32f, paint)
-            canvas.drawLine(36f, 5f, 36f, 17f, paint); canvas.drawLine(30f, 11f, 42f, 11f, paint)
+            // Midas' little foot, all gold, its littlest toe glinting.
+            path.reset(); path.addOval(11f, 19f, 33f, 38f, Path.Direction.CW)
+            path2.reset(); path2.addOval(14f, 30f, 30f, 45f, Path.Direction.CW); path.op(path2, Path.Op.UNION)
+            paint.style = Paint.Style.FILL; paint.color = Theme.GOLD; canvas.drawPath(path, paint)
+            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
+            for (i in TOES.indices step 3) {
+                paint.style = Paint.Style.FILL; paint.color = Theme.GOLD; canvas.drawCircle(TOES[i], TOES[i + 1], TOES[i + 2], paint)
+                paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeWidth = 2.6f; canvas.drawCircle(TOES[i], TOES[i + 1], TOES[i + 2], paint)
+            }
+            paint.strokeWidth = 3f
+            ExtraAbilityIcon.inkTwinkle(canvas, paint, path, 43f, 27f, 5f, Theme.WHITE)
         } else if (ability == Ability.LOTTERY) {
             canvas.save(); canvas.rotate(-12f, 24f, 24f)
             // A notched raffle ticket: bold silhouette and one clear prize star.
@@ -387,12 +398,14 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             paint.style = Paint.Style.STROKE; paint.color = Theme.LAVENDER; paint.strokeWidth = 2f
             canvas.drawLine(15f, 18f, 25f, 13f, paint); canvas.drawLine(25f, 13f, 32f, 20f, paint)
         } else if (ability == Ability.ZEN) {
-            // An ensō: one ink brush circle, left open where the stroke lifts.
-            paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
-            paint.color = Theme.INK; paint.strokeWidth = 7f
-            canvas.drawArc(8f, 8f, 40f, 40f, 300f, 300f, false, paint)
-            paint.strokeWidth = 3f
-            canvas.drawArc(8f, 8f, 40f, 40f, 240f, 40f, false, paint)
+            // Yin and yang, like the Zen cube's own body.
+            paint.style = Paint.Style.FILL; paint.color = Theme.WHITE; canvas.drawCircle(24f, 24f, 18f, paint)
+            path.reset(); path.addArc(6f, 6f, 42f, 42f, -90f, 180f); path.close()
+            path2.reset(); path2.addCircle(24f, 33f, 9f, Path.Direction.CW); path.op(path2, Path.Op.UNION)
+            path2.reset(); path2.addCircle(24f, 15f, 9f, Path.Direction.CW); path.op(path2, Path.Op.DIFFERENCE)
+            paint.color = Theme.INK; canvas.drawPath(path, paint); canvas.drawCircle(24f, 15f, 3.2f, paint)
+            paint.color = Theme.WHITE; canvas.drawCircle(24f, 33f, 3.2f, paint)
+            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawCircle(24f, 24f, 18f, paint)
         } else if (ability == Ability.CALM) {
             // Three still lines of haze, softening as they rise.
             paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 4f
@@ -402,13 +415,15 @@ class AbilityIcon(private val ability: Ability) : Icon() {
                 canvas.drawPath(path, paint)
             }
         } else if (ability == Ability.FLOATY) {
-            path.reset(); path.moveTo(13f, 34f)
-            path.cubicTo(0f, 34f, 3f, 17f, 15f, 19f)
-            path.cubicTo(13f, 4f, 35f, 4f, 35f, 20f)
-            path.cubicTo(48f, 18f, 47f, 35f, 35f, 35f); path.close()
-            paint.style = Paint.Style.FILL; paint.color = Theme.LAVENDER; canvas.drawPath(path, paint)
+            // A puffy cloud, white with a hint of sky underneath, and nothing below it.
+            path.reset()
+            path.addCircle(13.6f, 22.6f, 8.4f, Path.Direction.CW)
+            path.addCircle(24.1f, 17.4f, 11f, Path.Direction.CW)
+            path.addCircle(35.6f, 22.6f, 8.9f, Path.Direction.CW)
+            path2.reset(); path2.addRoundRect(5.2f, 20.5f, 44f, 31f, 6.3f, 6.3f, Path.Direction.CW); path.op(path2, Path.Op.UNION)
+            paint.style = Paint.Style.FILL; paint.color = Theme.WHITE; canvas.drawPath(path, paint)
+            canvas.save(); canvas.clipPath(path); paint.color = Theme.lighten(Theme.SKY, .6f); canvas.drawRect(0f, 25.8f, 48f, 34f, paint); canvas.restore()
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
-            canvas.drawLine(16f, 41f, 30f, 41f, paint)
         } else if (ability == Ability.GIGAJUMP) {
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK
             paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 4f
@@ -424,12 +439,12 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             }
             paint.color = Theme.MINT; canvas.drawLine(15f, 43f, 33f, 43f, paint)
         } else if (ability == Ability.ZAPPY) {
-            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeCap = Paint.Cap.ROUND
-            canvas.drawLine(7f, 7f, 7f, 41f, paint); canvas.drawLine(41f, 7f, 41f, 41f, paint)
-            path.reset(); path.moveTo(19f, 8f); path.lineTo(31f, 8f); path.lineTo(22f, 23f)
-            path.lineTo(33f, 23f); path.lineTo(17f, 42f); path.lineTo(23f, 28f); path.lineTo(14f, 28f); path.close()
-            paint.style = Paint.Style.FILL; paint.color = Theme.LAVENDER; canvas.drawPath(path, paint)
+            // One fat bolt in the Eclipse cube's violet, crackling.
+            path.reset(); path.moveTo(27f, 3f); path.lineTo(10f, 27f); path.lineTo(22f, 27f)
+            path.lineTo(18f, 45f); path.lineTo(38f, 19f); path.lineTo(26f, 19f); path.lineTo(31f, 3f); path.close()
+            paint.style = Paint.Style.FILL; paint.color = ECLIPSE; canvas.drawPath(path, paint)
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
+            twinkle(canvas, 40f, 33f, 5.5f); twinkle(canvas, 9f, 11f, 4.5f)
         } else if (ability == Ability.POWER_STRETCH || ability == Ability.QUICK_BUBBLE || ability == Ability.LONG_BUBBLE) {
             paint.style = Paint.Style.FILL; paint.color = if (ability == Ability.POWER_STRETCH) Theme.LAVENDER else Theme.CYAN
             canvas.drawCircle(22f, 25f, 15f, paint)

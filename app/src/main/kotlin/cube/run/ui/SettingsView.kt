@@ -24,7 +24,7 @@ import cube.run.data.Settings
  * a small candy tile, a name and its control. Sound (tap the tile to mute,
  * drag the steps for volume) and vibration; the start speed (boost presses
  * made before the run), quiet coins and multiswipe; the language (opens the
- * language sheet); in debug builds, dev mode and the section explorer.
+ * language sheet); in debug builds, dev mode, the section explorer and the icon variants gallery.
  * Everything re-reads [Settings] whenever the page is shown, so the pause
  * card's switches never leave it stale.
  */
@@ -165,6 +165,11 @@ class SettingsView(
             row(tile(R.drawable.ic_sections, Theme.MUTED), activity.getString(R.string.cd_sections), chevron(), dp(22f), dp(22f)).apply {
                 contentDescription = activity.getString(R.string.cd_sections)
                 link { openSections() }
+            },
+            row(tile(R.drawable.ic_sections, Theme.GRAPE), activity.getString(R.string.dev_icon_variants), chevron(), dp(22f), dp(22f)).apply {
+                contentDescription = activity.getString(R.string.dev_icon_variants)
+                // The gallery lives in the debug source set only.
+                link { activity.startActivity(android.content.Intent().setClassName(activity, "cube.run.ui.IconGalleryActivity")) }
             },
             dashed = true,
         ))
