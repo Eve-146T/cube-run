@@ -103,4 +103,7 @@ interface GameSession {
 
     /** A suspended run continues from [state] instead of starting anew. */
     fun resumeRun(state: cube.run.data.RunVault.Snapshot) {}
+
+    /** The resumed run waits, frozen, for the one tap that lets it go on (the HUD's TAP TO RESUME). */
+    fun awaitResumeTap() {}
 }

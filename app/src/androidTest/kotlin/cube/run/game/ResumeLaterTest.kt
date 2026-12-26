@@ -29,7 +29,7 @@ import java.io.File
  */
 class ResumeLaterTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    private val file get() = File(context.filesDir, "suspended-run.json")
+    private val file get() = File(context.filesDir, "suspended-run.bin")
     private fun field(owner: Any, name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
     private fun <T> value(owner: Any, name: String): T {
         @Suppress("UNCHECKED_CAST") return field(owner, name).get(owner) as T
@@ -64,8 +64,17 @@ class ResumeLaterTest {
         Scores.init(context); Progress.init(context)
     }
 
+    /**
+     * [autoStart]: a run as RESTART starts one, begun from the menu once the launch is done (launching waits
+     * for an idle main thread, which a live run never has: the run would play unwatched until then).
+     */
     private fun launch(autoStart: Boolean) = ActivityScenario.launch<GameActivity>(
-        Intent(context, GameActivity::class.java).putExtra(Hud.EXTRA_AUTOSTART, autoStart))
+        Intent(context, GameActivity::class.java).putExtra(Hud.EXTRA_AUTOSTART, false)).also {
+        if (autoStart) gl { game -> field(game, "testCrashObserver").set(game, {}); call(game, "start") }
+    }
+
+    /** Opening the app from the launcher: a run kept for later takes it over. */
+    private fun reopen() = ActivityScenario.launch<GameActivity>(Intent(context, GameActivity::class.java))
 
     private fun waitFor(what: String, check: () -> Boolean) {
         val until = SystemClock.uptimeMillis() + 10_000
@@ -124,23 +133,25 @@ class ResumeLaterTest {
                 before = game.checkpoint()!!
                 bank = Progress.coins; boxes = Progress.unopenedBoxes; shards = Progress.shards(1); runs = Progress.runs
             }
-            scenario.onActivity { it.returnToMenu(keepRun = true) }
-            waitFor("the menu") { !started() }
-            assertEquals("Resume later neither counts nor ends the run", runs, Progress.runs)
-            assertTrue("Its score is recorded right away", Scores.best("cuberun") >= 1234)
+            lateinit var activity: GameActivity
+            scenario.onActivity { activity = it; it.resumeLater() }
+            // (Not scenario.state: it waits for an idle main thread, which a live HUD never has.)
+            waitFor("RESUME LATER to close the app") { activity.isDestroyed }
+        }
+        assertEquals("Resume later neither counts nor ends the run", runs, Progress.runs)
+        assertTrue("Its score is recorded right away", Scores.best("cuberun") >= 1234)
 
-            // A new process reads the checkpoint back from disk.
-            assertTrue(RunVault.flush()); RunVault.init(context)
-            val pending = RunVault.pending!!
-            assertEquals(1234, pending.score)
-            assertEquals(steady(before).toString(), steady(pending.json).toString())
+        // A new process reads the checkpoint back from disk.
+        assertTrue(RunVault.flush()); RunVault.init(context)
+        val pending = RunVault.pending!!
+        assertEquals(1234, pending.score)
+        assertEquals(steady(before).toString(), steady(pending.json).toString())
 
+        // Opening the app goes straight into the run, frozen until one tap.
+        reopen().use { scenario ->
+            waitFor("the frozen run") { started() && Stage.paused }
             gl { game ->
-                assertEquals("The menu stands in the run's biome", pending.world, value<cube.run.game.world.WorldRunner>(game, "worlds").world.id)
-                game.onTap(.5f, .5f)
-                assertTrue(field(game, "started").getBoolean(game))
-                game.onTap(.5f, .5f) // a second tap is just a tap
-                Stage.paused = true
+                assertEquals("The run's biome", pending.world, value<cube.run.game.world.WorldRunner>(game, "worlds").world.id)
                 val after = game.checkpoint()!!
                 for (key in listOf("score", "coins", "boxes", "runBoxes", "rowsPassed", "world", "worldsVisited", "bonus", "sideBounces",
                     "coinStreak", "skin", "bubbleSkin", "trail", "runSmashed", "bonusMask"))
@@ -155,7 +166,13 @@ class ResumeLaterTest {
                 assertEquals(boxes, Progress.unopenedBoxes)
                 assertEquals(shards, Progress.shards(1))
                 assertEquals(1234, game.session.score)
-
+            }
+            var tapped = false
+            scenario.onActivity { tapped = (field(it, "hud").get(it) as Hud).confirmResumePrompt() }
+            assertTrue("TAP TO RESUME is up, and one tap goes on", tapped)
+            assertFalse(Stage.paused)
+            gl { game ->
+                Stage.paused = true
                 // The next coin banks only itself; the HUD and session pick up at the banked total.
                 field(game, "coinsRun").setInt(game, 251); field(game, "coinsRunF").setDouble(game, 251.75)
                 game.session.setCoins(251)
@@ -171,18 +188,42 @@ class ResumeLaterTest {
         assertFalse(file.exists())
     }
 
-    @Test fun outerSpaceAndItsTripComeBack() {
+    /** RESUME LATER leaves the process alive: opening the app again from the launcher finds the run in memory. */
+    @Test fun reopeningRightAwayFindsTheRunFrozen() {
+        var score = 0
+        launch(autoStart = true).use { scenario ->
+            liveRun()
+            gl { game -> game.session.setScore(321); score = game.session.score }
+            lateinit var activity: GameActivity
+            scenario.onActivity { activity = it; it.resumeLater() }
+            waitFor("RESUME LATER to close the app") { activity.isDestroyed }
+        }
+        assertEquals(321, RunVault.pending?.score)
+        reopen().use { scenario ->
+            waitFor("the frozen run") { started() && Stage.paused }
+            var prompt = false
+            scenario.onActivity { prompt = value<android.view.View?>(field(it, "hud").get(it) as Hud, "resumePrompt") != null }
+            assertTrue("TAP TO RESUME is up", prompt)
+            gl { game -> assertEquals(score, game.session.score) }
+        }
+    }
+
+    /** No usable image (an update changed the game's classes, or it is damaged): the run goes on from its named keys. */
+    @Test fun withoutItsImageARunGoesOnFromItsNamedKeysInOuterSpace() {
+        lateinit var state: JSONObject
         launch(autoStart = true).use {
             liveRun()
             gl { game ->
-                Stage.paused = true
                 game.session.setScore(600)
-                val state = game.checkpoint()!!.put("bonus", Bonus.SPACE).put("spaceSeed", 4242)
+                state = game.checkpoint()!!.put("bonus", Bonus.SPACE).put("spaceSeed", 4242)
                     .put("track", JSONObject().put("bonusRowsLeft", 17).put("rowsSpawned", 400))
-                (game.session as GameHostSession).resetToMenu(); call(game, "resetToMenu") // quitting clears the live run's own save
-                assertNull(RunVault.pending)
-                RunVault.save(state)
-                game.onTap(.5f, .5f)
+            }
+        }
+        RunVault.save(state, image = ByteArray(300) { it.toByte() }); assertTrue(RunVault.flush()); RunVault.init(context)
+        reopen().use {
+            waitFor("the frozen run") { started() && Stage.paused }
+            assertNotNull("The damaged image was refused", FrozenRun.lastRefusal)
+            gl { game ->
                 assertEquals(Bonus.SPACE, field(game, "bonus").getInt(game))
                 assertEquals(4242, value<SpaceWorld>(game, "space").trip!!.seed)
                 assertEquals(Bonus.SPACE, value<cube.run.game.track.Track>(game, "track").bonus)
@@ -191,19 +232,32 @@ class ResumeLaterTest {
         }
     }
 
+    /** The vault's file as RunVault writes it: a magic number, the named keys, the image. */
+    private fun vaultBytes(json: String, image: ByteArray = ByteArray(0)): ByteArray {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.io.DataOutputStream(bytes).apply {
+            writeInt(0x4352554E); val j = json.toByteArray(); writeInt(j.size); write(j); writeInt(image.size); write(image)
+        }
+        return bytes.toByteArray()
+    }
+
     @Test fun damagedOldAndNewerCheckpointsAreDroppedQuietly() {
         val good = JSONObject().put("version", RunVault.VERSION).put("score", 10).put("skin", 0)
-        for (text in listOf("", "{", "garbage\u0000", "[]", "{\"version\":1}",
-            JSONObject(good.toString()).put("version", RunVault.VERSION - 1).toString(),
-            JSONObject(good.toString()).put("version", RunVault.VERSION + 1).toString())) {
-            file.writeText(text)
+        val whole = vaultBytes(good.toString(), ByteArray(64) { 1 })
+        for ((name, bytes) in listOf("empty" to ByteArray(0), "text" to "{\"score\":1}".toByteArray(), "garbage" to ByteArray(40) { 7 },
+            "torn" to whole.copyOf(whole.size - 10), "huge length" to whole.copyOf().also { it[4] = 0x7F },
+            "not json" to vaultBytes("{"), "no version" to vaultBytes("{\"version\":1}"),
+            "older" to vaultBytes(JSONObject(good.toString()).put("version", RunVault.VERSION - 1).toString()),
+            "newer" to vaultBytes(JSONObject(good.toString()).put("version", RunVault.VERSION + 1).toString()))) {
+            file.writeBytes(bytes)
             RunVault.init(context)
-            assertNull("Dropped: $text", RunVault.pending)
-            assertFalse("Removed: $text", file.exists())
+            assertNull("Dropped: $name", RunVault.pending)
+            assertFalse("Removed: $name", file.exists())
         }
-        file.writeText(good.toString())
+        file.writeBytes(whole)
         RunVault.init(context)
         assertEquals(10, RunVault.pending!!.score)
+        assertEquals(64, RunVault.pending!!.image!!.size)
     }
 
     @Test fun nonsenseValuesAreClampedAndTheRunStillStarts() {
@@ -211,16 +265,12 @@ class ResumeLaterTest {
             .put("trail", "pink").put("world", 99).put("bonus", 99).put("coins", -50).put("coinsF", "NaN").put("dist", 1e30)
             .put("runT", -4).put("diff", 7).put("magnet", JSONObject().put("left", 1e9).put("duration", 0))
             .put("bubble", JSONObject().put("left", 3).put("duration", 1)).put("shards", "x").put("track", 5).put("boostPresses", 999)
-        file.writeText(state.toString())
+        file.writeBytes(vaultBytes(state.toString()))
         RunVault.init(context)
         assertNotNull(RunVault.pending)
-        launch(autoStart = false).use {
-            waitFor("the scene") { runCatching { gl { true } }.getOrDefault(false) }
+        reopen().use {
+            waitFor("the frozen run") { started() && Stage.paused }
             gl { game ->
-                call(game, "finishOpening")
-                game.onTap(.5f, .5f)
-                assertTrue(field(game, "started").getBoolean(game))
-                Stage.paused = true
                 assertEquals(77, game.session.score)
                 assertTrue(field(game, "coinsRun").getInt(game) >= 0)
                 assertTrue(value<Difficulty>(game, "difficulty").diff <= 1f)

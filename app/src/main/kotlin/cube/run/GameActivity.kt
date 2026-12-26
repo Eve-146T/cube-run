@@ -92,14 +92,28 @@ open class GameActivity : AndroidApplication() {
     }
 
     /**
-     * Results and pause return to the live menu instead of rebuilding Android and GL.
-     * From the pause card this quits the run; [keepRun] (RESUME LATER) keeps it to continue.
+     * RESUME LATER: keep the run exactly as it is and close the app. Opening it again goes
+     * straight back into the frozen run (see `resume.md`). The task leaves recents too:
+     * nothing half-closed is left behind.
      */
-    fun returnToMenu(keepRun: Boolean = false) {
+    fun resumeLater() {
         if (returningToMenu || isFinishing || isDestroyed) return
         returningToMenu = true
         com.badlogic.gdx.Gdx.app.postRunnable {
-            if (!keepRun || !game.suspendRun()) game.abandonRun()
+            val kept = game.suspendRun()
+            runOnUiThread {
+                returningToMenu = false
+                if (kept) finishAndRemoveTask() // onPause waits for the write (RunVault.flush)
+            }
+        }
+    }
+
+    /** Results and pause return to the live menu instead of rebuilding Android and GL. From the pause card this quits the run. */
+    fun returnToMenu() {
+        if (returningToMenu || isFinishing || isDestroyed) return
+        returningToMenu = true
+        com.badlogic.gdx.Gdx.app.postRunnable {
+            game.abandonRun()
             hostSession.resetToMenu()
             game.resetToMenu()
             runOnUiThread {
@@ -161,7 +175,9 @@ open class GameActivity : AndroidApplication() {
         val session = GameHostSession(this, SCORE_ID)
         hostSession = session
         // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
-        val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
+        // A run kept for later takes the launch: no opening, no menu, straight back into it.
+        val thawing = cube.run.data.RunVault.pending.takeUnless { intent.hasExtra(Hud.EXTRA_AUTOSTART) }
+        val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null && thawing == null
         val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).also { openingClock = it } else null
         val firstWorld = when {
             Settings.testPillWorld -> 1
@@ -171,7 +187,7 @@ open class GameActivity : AndroidApplication() {
         cube.run.intro.LaunchAppearance.remember(this, firstWorld)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
-            openingClock = clock, firstWorld = firstWorld)
+            openingClock = clock, firstWorld = firstWorld, thawing = thawing)
         val openingTouch = if (clock != null) cube.run.intro.NativeCubeView(this, clock,
             cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue).apply {
             isClickable = true
@@ -196,8 +212,10 @@ open class GameActivity : AndroidApplication() {
                 }
             } }
         } else {
-            hud = Hud(this, returningToMenu = intent.hasExtra(Hud.EXTRA_AUTOSTART) && !intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false))
+            hud = Hud(this, returningToMenu = intent.hasExtra(Hud.EXTRA_AUTOSTART) && !intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
+                thawing = thawing != null)
             hud.setBest(Scores.best(SCORE_ID)); session.attach(hud)
+            if (thawing != null) hud.alpha = 0f // TAP TO RESUME waits for the frozen run to be drawn under it
         }
 
         val config = AndroidApplicationConfiguration().apply {
@@ -307,6 +325,7 @@ open class GameActivity : AndroidApplication() {
             if (isFinishing || isDestroyed) return@runOnUiThread
             sceneReady = true
             revealScene()
+            if (thawing != null && ::hud.isInitialized && hud.alpha == 0f) hud.animate().alpha(1f).setDuration(180L).start()
             if (launchOpening) root.postDelayed({
                 if (!isFinishing && !isDestroyed && !::hud.isInitialized) {
                     cube.run.core.LaunchTrace.mark("hud begin")

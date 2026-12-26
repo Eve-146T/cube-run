@@ -1,54 +1,93 @@
 # Resume later and run recovery
 
 A run in progress is never lost to leaving the app. RESUME LATER on the pause
-card keeps it on purpose. Process death, a swipe from recents, the
-low-memory killer, a crash or a phone restart keep it too. The menu then shows
-the saved run's score on a pill, and the tap hint reads TAP TO CONTINUE. The
-next tap continues the run instead of starting a new one.
+card keeps it on purpose and closes the app (the task leaves recents too).
+Leaving the app any other way (home, a call, a swipe from recents) and
+whatever happens to it in the background (the low-memory killer, a phone
+restart) keep it as well. Opening the app again skips the opening and the menu
+and goes straight back into the run, frozen exactly where it was, under a
+breathing TAP TO RESUME. A crash or a force stop while the run is playing
+brings it back from its last named keys, at most 3 s earlier (see below). One tap anywhere lets it go on; there is nothing else
+on that screen (Back does nothing, as during a run). A resumed run is quit the
+normal way, from the pause card.
 
 ## What is kept
 
-`CubeRun.checkpoint()` merges the session's part (`GameHostSession.checkpoint`)
-with the game's own state. The result is one JSON object with named keys:
+A checkpoint has two parts, written together in one file:
 
-- score, coins and their fractional remainder, mystery boxes, shards, distance, rows passed and run time
-- the speed tier, difficulty and the Dash cube's boost window
-- the cosmetics the run was locked to (cube, bubble, trail). They are worn again on resume, even if the wardrobe changed since.
-- the biome (world), the bonus world and how many of its rows are left, and the Outer Space trip seed
-- the time left on the bubble, magnet, multiplier, jetpack and red pill, the bubble cooldown, and the phase ability's one use
-- the counters that achievements read during a run: smashes, slams, boosts, lane reversals, side bounces, coin streak, the centre-lane, coinless and power-up-free streaks, missed boxes, the silent and barest starts, the jackpot charge (`Lottery`), and the track's pickup offers and Neo's pill
-- zen mode and the number of times this run has been resumed
+- **The image** (`game.FrozenRun`): the whole live run, read back into the same
+  objects. It walks every field of `CubeRun` and of every object it reaches
+  whose class is in `cube.run.game`: each row of the road ahead with its
+  obstacles (a piston's height, a slider's slide, a pad already used), coins
+  and pickups, the landing strip, portals, the cube's lane, position, height,
+  velocity, roll and squash, the bubble, every power-up timer, combos and
+  streaks, the bonus world and the Outer Space trip, the biome, the roadside
+  and horizon pieces, debris, the camera rig, and the random generators, so
+  even the road not yet laid comes out the same. From the engine base
+  (`Gdx3DGame`) it keeps the clock, sky colours, slow motion, flash, the
+  camera's pose and the particles (`ShardSystem`), and the road's shape in
+  `Lanes`, `Terrain` and `WorldBend`.
+- **The named keys** (`CubeRun.checkpoint`, JSON): score, coins, boxes,
+  shards, the cosmetics the run was locked to, the world, the bonus world,
+  timers, the achievement counters the session keeps
+  (`GameHostSession.checkpoint`) and how often the run was resumed. They set
+  the run up before the image is applied (cosmetics are worn again, the
+  session and HUD get their counters), and they carry the run on their own when
+  the image can't be used: then the road ahead is a fresh, safe start in the
+  same world, and the speed winds back up from a roll.
 
-The road itself is not saved. On resume it is regenerated with its normal safe
-intro section, in the same biome and bonus world. The cube comes back at the
-launch speed and ramps up to the saved speed over 1.5 s. Timers keep their
-time left. A jetpack flight starts again with a fresh landing strip.
+`FrozenRun` leaves alone `@Transient` fields, statics and anything that is not
+plain run data (GL resources, Android views, lambdas, the session). Those keep
+whatever the live host holds, which is why a restore writes into the existing
+objects instead of replacing them. Catalog entries (skins, worlds, bonus
+worlds, sections) are kept by catalog field and index, so they come back as the
+very same objects. Mark a field `@Transient` when it belongs to the host rather
+than the run: a cache of what was built or uploaded for this GL context
+(`Player.curSkinId`, `BiomeScene.prepared`), the menu and stage pieces, test hooks.
 
 ## When it is written
 
-- every 3 s of a live run (`CHECKPOINT_SECONDS`)
-- when the app leaves the foreground (`CubeRun.pause`, which libGDX runs on the GL thread inside `Activity.onPause`). The activity then waits up to 600 ms for the write (`RunVault.flush`).
-- on RESUME LATER, before the menu comes back
+- named keys and image: when the pause card comes up, when the app leaves the
+  foreground (`CubeRun.pause`, which libGDX runs on the GL thread inside
+  `Activity.onPause`; the activity then waits up to 600 ms for the write,
+  `RunVault.flush`), on RESUME LATER before the app closes, and right after a
+  run is thawed
+- named keys alone: every 3 s of a live run (`CHECKPOINT_SECONDS`), so a crash
+  or a force stop in the foreground loses at most those seconds. This drops
+  the image: an older image would put the run back further than the keys.
 
-`RunVault` turns the state into text on the calling thread. A single
-background thread writes it with `AtomicFile`: a temporary file, an fsync, then
-a rename. A torn write therefore leaves the previous checkpoint intact, and
-the GL thread never touches the disk. A newer save or clear makes older
-queued writes skip themselves.
+The image is taken only while the run stands still, because walking the whole
+run takes the GL thread several milliseconds (about 12 ms on an emulator). It is
+taken between frames, into a reused buffer.
+`RunVault` hands it and the named keys to a single background thread that
+writes them with `AtomicFile`: a temporary file, an fsync, then a rename. A
+torn write therefore leaves the previous checkpoint intact, and the GL thread
+never touches the disk. A newer save or clear makes older queued writes skip
+themselves.
 
 ## Reading it back
 
-`RunVault.init` runs once in `App.onCreate`. A file that is empty, not JSON,
-missing the score or the cube, or written in another `VERSION` is deleted and
-ignored, so the menu simply offers a new run. Every value is read through a
-clamped getter with a default, so an out-of-range or `NaN` value cannot break
-a run. On a format change, bump `VERSION`: an older or newer snapshot is then
-dropped instead of being misread.
+`RunVault.init` runs once in `App.onCreate`. The file (`suspended-run.bin`) is
+a magic number, the named keys and the image. A file that is empty, cut short,
+not ours, not JSON, missing the score or the cube, or written with another
+`VERSION` of the named keys is deleted and ignored. Every named value is read
+through a clamped getter with a default, so an out-of-range or `NaN` value
+cannot break a run.
+
+The image lists every class it touched with its field names and types, and
+carries a checksum. `FrozenRun.restore` checks all of that before it changes
+anything: if a class changed since (an app update) or the bytes are damaged, it
+refuses the image and the run goes on from its named keys. The image needs no
+version bump; the named keys do when one changes meaning.
+
+`CubeRun.thaw` runs on the GL thread before the frame that would first draw
+the run, so the first picture is already the frozen run. The HUD, with TAP TO
+RESUME, fades in once that picture is on screen.
 
 ## Nothing paid twice, nothing lost
 
 Coins, shards, bubbles and jackpot winnings are banked the moment they are
-collected (see `progression.md`), so a snapshot only describes the run; it
+collected (see `progression.md`), so a checkpoint only describes the run; it
 never pays. On resume the run's haul is restored as already banked: the next
 coin banks only itself.
 
@@ -63,20 +102,30 @@ still celebrates it.
 
 ## One shot
 
-- Continuing a run deletes nothing until the live run saves over it. A second continue therefore always picks up the latest state, never an older one.
+- A thawed run saves over its checkpoint at once, then like any live run. Killing the app on TAP TO RESUME brings back the same frozen run.
 - Crashing clears the snapshot at the moment of impact, before second wind or the results. After a second wind the run saves again.
 - MENU and RESTART from the pause card quit the run. They count it, record its score and distance, and clear the snapshot. A quit run awards no finish achievements.
 - Dev mode and the test explorers (section explorer, test worlds, the performance course) keep their snapshot in memory only. They never replace or reveal a real saved run.
-- A host that finishes on purpose leaves nothing behind. Tests closing an activity in the same process count as finishing on purpose; a swipe from recents does not.
+- A host that finishes on purpose leaves nothing behind, except after RESUME LATER. Tests closing an activity in the same process count as finishing on purpose; a swipe from recents does not.
 
 ## Testing
 
-`ResumeLaterTest` covers the round trip of every key through a new process
-read, nothing paid twice, death after a resume, outer space, damaged, old and
-newer files, absurd values, menu/restart settlement, kept boxes and test runs.
+`FrozenRunTest` freezes runs under the pause card (the default world mid-jump,
+magnet and ×2 running, a section of pistons, stompers and sweepers, the moment
+after a portal, and each bonus world mid-jump), keeps them for later, reads the
+file back as a new process would and reopens the app. Every value of the image
+must come back (only the resume count and the last checkpoint time differ), and
+the bare scene before and after must match (under 0.5 % of pixels visibly
+off). Screenshots of each
+case land in the app's external files under `resume-shots/`.
+
+`ResumeLaterTest` covers the named keys through a new process read, nothing
+paid twice, death after a resume, a refused image, damaged, torn, old and newer
+files, absurd values, menu/restart settlement, kept boxes and test runs.
 
 `ResumeLaterTest#drill` is not a test. Run with `-e drill <seconds>`, it starts
 an unbreakable run with a magnet and leaves it playing. While it plays you can
-kill the process, trim memory or reboot
-the device, then check `run-as cube.run cat files/suspended-run.json`. Add
-`-e crash java|gl|native` to crash the app mid-run when the time is up.
+kill the process, trim memory or reboot the device, then open the app: the run
+comes back frozen. `run-as cube.run ls -l files/suspended-run.bin` shows the
+checkpoint. Add `-e crash java|gl|native` to crash the app mid-run when the
+time is up.

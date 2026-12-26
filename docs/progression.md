@@ -55,8 +55,8 @@ paying them again. Returning to the main menu or restarting keeps the rewards
 already collected and counts the run, its score and its distance, without
 finish achievements. Mystery boxes are kept at pickup
 (`Progress.unopenedBoxes`) and open on the next results page. A run kept
-with RESUME LATER or interrupted is continued from the menu; see
-`resume.md`. Bubble pickups and the Ocean cube's coin milestones add to
+with RESUME LATER or interrupted reopens frozen exactly where it was and
+goes on with one tap; see `resume.md`. Bubble pickups and the Ocean cube's coin milestones add to
 saved bubble stock immediately; activating a bubble spends that stock at once.
 The activity flushes reward writes after the game pauses. Zen still keeps no
 run rewards.

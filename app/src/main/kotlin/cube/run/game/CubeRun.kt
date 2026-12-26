@@ -1,5 +1,6 @@
 package cube.run.game
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g3d.Environment
 import com.badlogic.gdx.graphics.g3d.ModelBatch
@@ -65,12 +66,15 @@ import kotlin.random.Random
  * obstacle; coins and shards are banked when collected, and mystery boxes
  * open after the run.
  */
-class CubeRun(session: GameSession, private var autoStart: Boolean = false, private val idleBotStart: Boolean = false, launchOpening: Boolean = false, openingClock: cube.run.intro.OpeningClock? = null,
-              private val firstWorld: Int? = null) : Gdx3DGame(session) {
+class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = false, @Transient private val idleBotStart: Boolean = false, launchOpening: Boolean = false, openingClock: cube.run.intro.OpeningClock? = null,
+              @Transient private val firstWorld: Int? = null,
+              /** A run kept for later: the app opens straight into it, frozen until a tap (see [thaw]). */
+              @Transient private var thawing: RunVault.Snapshot? = null) : Gdx3DGame(session) {
 
-    private val opening = CubeOpening(launchOpening, openingClock)
-    override val hasLaunchOpening = launchOpening
-    var onOpeningProgress: ((Float) -> Unit)? = null
+    // Fields marked @Transient are the host's, not the run's: a frozen run (FrozenRun) leaves them as they are.
+    @Transient private val opening = CubeOpening(launchOpening, openingClock)
+    @Transient override val hasLaunchOpening = launchOpening
+    @Transient var onOpeningProgress: ((Float) -> Unit)? = null
     fun finishOpening() { opening.finish() }
 
     private val tmpCol = Color()
@@ -104,18 +108,18 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val worlds = WorldRunner(this, scenery, rnd)
     private val space = SpaceWorld(this)
     private var lastPx = 0f          // the cube's x last frame (the space camera banks with its glide)
-    private val gift = GiftStage(this)
-    private val showcase = Showcase(this, player, bubble)
+    @Transient private val gift = GiftStage(this)
+    @Transient private val showcase = Showcase(this, player, bubble)
     private val fx = RunFx(this, rnd)
     private val jackpot = Jackpot(this, rnd)
     private val voidFall = VoidFall()
     private val fallSeen = Vector3()  // where the falling cube is on screen
     private lateinit var rig: RunCamera
-    private var shopMenuIntroT = 0f
+    @Transient private var shopMenuIntroT = 0f
 
     // ---- run state ----
-    private val idlePilot = IdlePilot()
-    private var initialInteraction = 0
+    @Transient private val idlePilot = IdlePilot()
+    @Transient private var initialInteraction = 0
     @Volatile private var started = false
     private var dead = false
     private var spd = 4.5f
@@ -268,7 +272,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         track.rows.clear(); debris.clear(); zenDissolve.clear()
         space.reset(); worlds.hold = false
         rnd.reset()
-        worlds.reset(RunVault.pending?.world) // a run waiting to be continued: the menu already stands in its biome
+        worlds.reset()
         scenery.init(worlds.world)
         scenery.spawnStartGate(hsvInto(tmpCol, worldHue() + 180f, 0.7f, 1f))
         bgTop.set(worlds.skyTop); bgBottom.set(worlds.skyBottom)
@@ -293,13 +297,12 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      * there is nothing live to keep. Its score is recorded now, in case it is never continued.
      */
     fun suspendRun(): Boolean {
-        val state = checkpoint() ?: return false
+        if (!keep()) return false
         recordScore()
-        RunVault.save(state)
         suspended = true
         return true
     }
-    @Volatile private var suspended = false
+    @Transient @Volatile private var suspended = false
 
     /** A suspended run's score is a real score, even if the run is never continued. */
     private fun recordScore() { if (!RunVault.testRun && !zen) Scores.submit("cuberun", session.score) }
@@ -334,19 +337,42 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     private fun live() = started && !dead && !session.isOver
 
+    /** What [FrozenRun] walks: the game itself, and the road's shape kept in singletons. */
+    private fun frozenRoots() = listOf(FrozenRun.Root(CubeRun::class.java, this), FrozenRun.Root(Lanes::class.java, null),
+        FrozenRun.Root(Terrain::class.java, null), FrozenRun.Root(WorldBend::class.java, null))
+
+    /** The whole live run as bytes (see [FrozenRun]); [report] lists what went in, for tests. */
+    internal fun freeze(report: StringBuilder? = null, trace: MutableList<String>? = null): ByteArray =
+        FrozenRun.capture(frozenRoots(), report, trace)
+
+    /**
+     * Checkpoint the live run, named keys and exact image both. False when there is nothing live
+     * to keep. Only while the run stands still (paused, leaving, thawed): the image takes a while.
+     */
+    private fun keep(): Boolean {
+        val state = checkpoint() ?: return false
+        RunVault.save(state, freeze())
+        return true
+    }
+
+    @Transient private var heldStill = false
+
     override fun paused(): Boolean {
-        if (Stage.paused) { player.clearJumpInput(); idlePilot.stop(); space.pauseAudio() }
+        if (Stage.paused) {
+            player.clearJumpInput(); idlePilot.stop(); space.pauseAudio()
+            if (!heldStill) { heldStill = true; if (live() && !suspended) keep() } // the pause card: kept exactly, in case the app is killed on it
+        } else heldStill = false
         return Stage.paused
     }
 
-    /** A new run (RESTART, the dev attract run, instrumentation). */
+    /** A new run (the tap on the menu, RESTART, the dev attract run, instrumentation). */
     private fun start() = begin(null)
 
-    /** The stage was tapped: continue the run waiting in [RunVault], or begin a new one. */
-    private fun startOrResume() = begin(RunVault.pending)
-
-    /** Begin a run, or continue [saved]. */
-    private fun begin(saved: RunVault.Snapshot?) {
+    /**
+     * Begin a run, or continue [saved] from its named keys. [quiet]: no launch
+     * sounds or bursts, because the run is about to be thawed exactly as it was.
+     */
+    private fun begin(saved: RunVault.Snapshot?, quiet: Boolean = false) {
         if (started || session.isOver) return
         if (saved == null) RunVault.clear()
         // Continuing in the cube, bubble and trail the run was locked to (if they are still owned).
@@ -387,7 +413,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         sideBounces = 0; smoothWall = 0
         introAtStart = rig.intro
         scenery.release() // the start gate comes at you
-        fx.launch(player.px, player.py, player.trailCol())
+        if (!quiet) fx.launch(player.px, player.py, player.trailCol())
         player.squashForLaunch()
         styleCombo = 0
         coinsRun = 0; coinsRunF = 0.0; boxesRun = 0; coinStreak = 0
@@ -436,7 +462,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             if (saved == null) session.setBonus(bonus)
         }
         countedTakeOffs = player.takeOffs; countedRolls = player.rolls
-        if (saved != null) { resume(saved); return }
+        if (saved != null) { resume(saved, quiet); return }
         session.runStarted()
         if (bonus >= 0) session.setBonus(bonus)
         session.laneChanged(player.lane, Lanes.count)
@@ -451,7 +477,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      * The launch ease winds the speed back up from a roll. Nothing is paid again:
      * the session picks up at the banked total.
      */
-    private fun resume(saved: RunVault.Snapshot) {
+    private fun resume(saved: RunVault.Snapshot, quiet: Boolean) {
         val maxSeconds = 24f * 3600f
         session.resumeRun(saved)
         coinsRunF = saved.double("coinsF", saved.coins.toDouble(), 0.0, Int.MAX_VALUE.toDouble())
@@ -491,16 +517,61 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         session.setBubbles(Progress.bubbles)
         session.laneChanged(player.lane, Lanes.count)
         refreshJumpAbility()
+        if (quiet) return
         fx.runStart(worldHue())
         rig.punch(0.8f)
         RunVault.save(checkpoint() ?: return) // the resumed run is the checkpoint now: the snapshot is spent
     }
 
+    /**
+     * The app opened on a run kept for later (RESUME LATER, or a killed app): put it back
+     * exactly as it was (the road ahead, the cube mid-air, every timer, the camera) and hold
+     * it frozen under TAP TO RESUME. The named keys set up the run first (cosmetics, world,
+     * the session's counters and HUD); the image then overwrites the live state. Without a
+     * usable image (an app update changed the classes) the run carries on from the named
+     * keys alone, on a fresh stretch of road. GL thread, before a frame.
+     */
+    private fun thaw(saved: RunVault.Snapshot) {
+        if (started || session.isOver) return
+        begin(saved, quiet = true)
+        val image = saved.image
+        val exact = image != null && try {
+            FrozenRun.restore(image, frozenRoots()).also { if (!it) Gdx.app.log("CubeRun", "frozen run refused: ${FrozenRun.lastRefusal}") }
+        } catch (e: Exception) {
+            // Half a run is no run: start again from the named keys alone (the vault keeps the run meanwhile).
+            Gdx.app.error("CubeRun", "frozen run failed", e)
+            suspended = true
+            resetToMenu()
+            begin(saved, quiet = true)
+            false
+        }
+        resumes = saved.int("resumes") + 1
+        if (exact) {
+            // The HUD shows what the image brought back.
+            fire.resume(fire.presses, fire.windowTime)
+            session.setScoreBoost(scoreBoostShown)
+            session.setBubbleCooldown(shownBubbleCooldown)
+            session.setBubbles(Progress.bubbles)
+            session.setWorld(worlds.world.name)
+            session.laneChanged(player.lane, Lanes.count)
+            refreshJumpAbility()
+        }
+        Stage.paused = true; heldStill = true
+        session.awaitResumeTap()
+        keep() // the thawed run is the checkpoint now
+    }
+
+    /** The image's [Stage] is the host's: thawed only once the GL surface draws (see [render]). */
+    override fun render() {
+        thawing?.let { thawing = null; thaw(it) }
+        super.render()
+    }
+
     // Instrumentation installs this for protected performance runs. Ordinary release
     // builds use the normal fatal-collision path, even if reflection sets it.
-    private var testCrashObserver: (() -> Unit)? = null
+    @Transient private var testCrashObserver: (() -> Unit)? = null
     // Observation only: counts contacts even when a legitimately collected shield saves them.
-    internal var pilotContacts = 0
+    @Transient internal var pilotContacts = 0
         private set
 
     /** A fatal hit. */
@@ -974,7 +1045,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     override fun onTap(x: Float, y: Float) {
         if (jackpot.active || Stage.paused || Stage.mode != Stage.NONE || gift.active || showcase.active) return
-        if (!started) { startOrResume(); return }
+        if (!started) { start(); return }
         if (!live()) return
         if (time - lastTapT < 0.38f) { // a quick double tap pops a bubble shield (anywhere, any time)
             lastTapT = -9f
@@ -1100,7 +1171,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             bubbleSlow += ((if (slowing) 1f else 0f) - bubbleSlow) * min(1f, dt * 3f)
             runT += dt
             session.runSeconds(runT.toInt())
-            // A killed app (force stop, a crash, the phone restarting) loses at most these seconds of the run.
+            // A killed app (force stop, a crash) loses at most these seconds of the run. Only the named keys:
+            // the exact image costs the GL thread a frame or more, so it is taken when the run stands still.
             if (runT - lastCheckpointT >= CHECKPOINT_SECONDS && live()) {
                 checkpoint()?.let { RunVault.save(it) }
                 if (runT - statsFlushT >= STATS_SECONDS) { statsFlushT = runT; Stats.flush() }
@@ -1485,13 +1557,14 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
      */
     override fun pause() {
         idlePilot.stop(); space.pauseAudio()
-        if (closing) { if (live()) RunVault.clear() }
-        else checkpoint()?.let { recordScore(); RunVault.save(it) }
+        if (suspended) Unit // kept for later: already saved, and the app is closing
+        else if (closing) { if (live()) RunVault.clear() }
+        else if (keep()) recordScore()
         super.pause()
     }
 
     /** Set by the activity when it is finishing rather than going to the background. */
-    @Volatile var closing = false
+    @Transient @Volatile var closing = false
 
     /** Tests only (see [RunVault.instrumented]): a test closing its host drops the run it left live. */
     fun dropLiveRun() { if (started && !suspended) RunVault.clear() }

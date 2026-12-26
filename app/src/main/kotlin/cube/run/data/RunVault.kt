@@ -23,9 +23,10 @@ import java.util.concurrent.atomic.AtomicLong
  * run waiting on disk.
  */
 object RunVault {
-    /** Bump when a field changes meaning; older and newer checkpoints are then dropped, never misread. */
-    const val VERSION = 1
-    private const val FILE = "suspended-run.json"
+    /** Bump when a named key changes meaning; older and newer checkpoints are then dropped, never misread. */
+    const val VERSION = 2
+    private const val FILE = "suspended-run.bin"
+    private const val MAGIC = 0x4352554E // "CRUN"
 
     private var file: AtomicFile? = null
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "run-vault").apply { isDaemon = true } }
@@ -57,17 +58,20 @@ object RunVault {
     /** The run waiting to be continued, if any. */
     val pending: Snapshot? get() = if (testRun) test else saved
 
-    /** GL thread: keep [state] as the run to continue. Cheap: the disk write happens elsewhere. */
-    fun save(state: JSONObject) {
+    /**
+     * GL thread: keep [state] (the named keys) and [image] (the whole live run, see
+     * `game.FrozenRun`) as the run to continue. Cheap: the disk write happens elsewhere.
+     */
+    fun save(state: JSONObject, image: ByteArray? = null) {
         state.put("version", VERSION)
-        val snapshot = Snapshot(state)
+        val snapshot = Snapshot(state, image)
         if (testRun) { test = snapshot; return }
         saved = snapshot
         val text = state.toString()
         val gen = generation.incrementAndGet()
         writer.execute {
             if (gen != generation.get()) return@execute // a newer checkpoint or a clear is already queued
-            write(text)
+            write(text, image)
         }
     }
 
@@ -91,12 +95,18 @@ object RunVault {
         writer.submit {}.get(timeoutMs, TimeUnit.MILLISECONDS); true
     }.getOrDefault(false)
 
-    private fun write(text: String) {
+    /** The file: a magic number, the named keys as JSON, then the run's image (may be empty). */
+    private fun write(text: String, image: ByteArray?) {
         val f = file ?: return
         var stream: java.io.FileOutputStream? = null
         try {
             stream = f.startWrite()
-            stream.write(text.toByteArray(Charsets.UTF_8))
+            val out = java.io.DataOutputStream(java.io.BufferedOutputStream(stream, 64 * 1024))
+            val json = text.toByteArray(Charsets.UTF_8)
+            out.writeInt(MAGIC)
+            out.writeInt(json.size); out.write(json)
+            out.writeInt(image?.size ?: 0); image?.let { out.write(it) }
+            out.flush()
             f.finishWrite(stream) // fsync, then rename over the old checkpoint
         } catch (_: Exception) {
             stream?.let { f.failWrite(it) }
@@ -107,7 +117,12 @@ object RunVault {
     private fun read(f: AtomicFile): Snapshot? {
         val snapshot = try {
             if (!f.baseFile.exists()) return null
-            Snapshot(JSONObject(f.readFully().toString(Charsets.UTF_8)))
+            val inp = java.io.DataInputStream(java.io.ByteArrayInputStream(f.readFully()))
+            if (inp.readInt() != MAGIC) throw java.io.IOException("not a saved run")
+            fun part() = inp.readInt().let { n -> if (n !in 0..inp.available()) throw java.io.IOException("torn"); ByteArray(n).also { inp.readFully(it) } }
+            val json = part()
+            val image = part()
+            Snapshot(JSONObject(json.toString(Charsets.UTF_8)), image.takeIf { it.isNotEmpty() })
         } catch (_: Exception) { null }
         if (snapshot != null && snapshot.valid) return snapshot
         runCatching { f.delete() }
@@ -115,7 +130,7 @@ object RunVault {
     }
 
     /** Typed, clamped access to a checkpoint: a damaged value falls back to a safe default instead of throwing. */
-    class Snapshot(val json: JSONObject) {
+    class Snapshot(val json: JSONObject, val image: ByteArray? = null) {
         val valid: Boolean get() = json.optInt("version", -1) == VERSION && json.has("score") && json.has("skin")
 
         fun int(key: String, default: Int = 0, min: Int = 0, max: Int = Int.MAX_VALUE): Int {

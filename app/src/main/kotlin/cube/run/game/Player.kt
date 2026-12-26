@@ -157,7 +157,7 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
     private var visualTime = 0f
     private var zappyFx: ZappyFx? = null
     private lateinit var shellBlend: BlendingAttribute
-    private var curSkinId = -1
+    @Transient private var curSkinId = -1 // which skin the models were built for: the live host's, never a saved run's
     /** The run's phase charge is gone: a see-through ghost settles into a solid, bright white cube. */
     var phaseSpent = false
     private var spentMix = 0f

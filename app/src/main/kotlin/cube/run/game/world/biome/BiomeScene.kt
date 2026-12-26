@@ -55,7 +55,7 @@ class BiomeScene(private val game: Gdx3DGame) {
 
     /** [world]'s look (built, and its shapes uploaded, the first time it is asked for). */
     fun lookOf(world: Worlds.World): BiomeLook = looks[world.id] ?: BiomeLooks.of(world).also { looks[world.id] = it }
-    private val prepared = BooleanArray(Worlds.all.size)
+    @Transient private val prepared = BooleanArray(Worlds.all.size) // uploaded to this host's GL
 
     /** Build and upload every biome before gameplay, rather than hitch at its first gate. */
     fun prepareAll() {

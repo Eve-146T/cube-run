@@ -94,12 +94,6 @@ class MainMenu(
         letterSpacing = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else 0.12f
     }
     val startControl: android.view.View get() = tapHint
-    /** A run is waiting to be continued: its score on a mint pill over the prompt (any tap continues it). */
-    private val savedRun = kit.iconPill(PlayIcon(Theme.darken(Theme.PLAY, 0.12f)), "", Theme.INK, 22f, Theme.lighten(Theme.PLAY, 0.6f)).apply {
-        visibility = GONE
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-    }
-    private var shownSavedScore = -1
 
     private val settings = kit.chip(R.drawable.ic_settings, Theme.SETTINGS_BLUE, Theme.INK, activity.getString(R.string.settings_title)) { openSettings() }.apply {
         val p = dp(13f); setPadding(p, p, p, p)
@@ -261,7 +255,6 @@ class MainMenu(
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         clipChildren = false; clipToPadding = false
-        addView(savedRun, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
         addView(tapHint)
     }
 
@@ -363,15 +356,6 @@ class MainMenu(
         kit.labelOf(bubbles).let { if (it.text.toString() != "×${Progress.bubbles}") it.text = "×${Progress.bubbles}" }
         bubbles.visibility = if (Progress.bubbles > 0) VISIBLE else GONE
         achievements.visibility = if (Progress.achievementsUnlocked) VISIBLE else GONE
-        val saved = cube.run.data.RunVault.pending?.score ?: -1
-        if (saved != shownSavedScore) {
-            shownSavedScore = saved
-            savedRun.visibility = if (saved >= 0) VISIBLE else GONE
-            kit.labelOf(savedRun).text = saved.coerceAtLeast(0).toString()
-            savedRun.contentDescription = activity.getString(R.string.cd_saved_run, saved.coerceAtLeast(0))
-            tapHint.text = activity.getString(if (saved >= 0) R.string.tap_to_continue else R.string.tap_to_start)
-            requestLayout()
-        }
     }
 
     fun setBest(best: Int) {

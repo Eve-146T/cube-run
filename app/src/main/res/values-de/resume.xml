@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tap_to_continue">TIPPEN ZUM WEITERSPIELEN</string>
+    <string name="tap_to_resume">TIPPEN ZUM WEITERSPIELEN</string>
     <string name="text_resume_later">SPÄTER WEITER</string>
-    <string name="cd_saved_run">Gespeicherter Lauf: %1$d Punkte</string>
 </resources>

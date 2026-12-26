@@ -373,6 +373,8 @@ class GameHostSession(
         }
     }
 
+    override fun awaitResumeTap() { ui { it.showResumePrompt() } }
+
     private fun saturatedAdd(a: Int, b: Int) = (a.toLong() + b).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     private companion object {
