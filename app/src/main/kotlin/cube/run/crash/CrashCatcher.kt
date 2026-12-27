@@ -35,12 +35,17 @@ object CrashCatcher {
      * seen. Returns true when the uh-oh screen takes over and [activity] should stop.
      */
     fun showPending(activity: Activity): Boolean {
+        // Only a new process can have a crash behind it: RESTART's relaunch skips the disk and the system query.
+        if (checked) return false
+        checked = true
         runCatching { ExitReasons.collect(activity) }
         val report = CrashLog.pending(activity) ?: return false
         activity.startActivity(UhOhActivity.intent(activity, report.name))
         activity.finish()
         return true
     }
+
+    private var checked = false
 
     fun note(key: String, value: String) { CrashReport.notes[key] = value }
 }
