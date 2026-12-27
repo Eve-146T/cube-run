@@ -245,7 +245,8 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         addView(kit.text(activity.getString(R.string.achievement_suggest_body), 15f, Theme.INK_SOFT, 500),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6f) })
         addView(kit.button(activity.getString(R.string.achievement_suggest_button), Theme.SKY) {
-            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SUGGEST_URL)))
+            // A phone without a browser has nothing to open the link: the tap does nothing instead of crashing.
+            runCatching { activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SUGGEST_URL))) }
         }.apply { tag = "achievement_suggest" },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
     }
