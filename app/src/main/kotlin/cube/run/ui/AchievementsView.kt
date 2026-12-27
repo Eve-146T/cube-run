@@ -317,25 +317,27 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         rows.findViewWithTag<android.widget.TextView>(READY_COUNT)?.text = "${states.count { it.claimableTier != null }}"
         val held = scroll.scrollY
         val from = rows.findViewWithTag<View>("achievement_card_${definition.id}")?.height ?: 0
-        rebuild(definition)?.let { settle(it, from) }
+        // Taps stay the list's until the cards below have glided into place: a quick second tap
+        // must not land on the CLAIM that slides under the finger.
+        val card = rebuild(definition)
         scroll.scrollTo(0, held)
-        paying = false
+        if (card == null) paying = false else settle(card, from) { paying = false }
     }
 
     /** The rebuilt [card] eases from the [from] height of the card it replaced to its own, so the cards below glide. */
-    private fun settle(card: View, from: Int) {
-        if (from <= 0 || rows.width == 0) return
+    private fun settle(card: View, from: Int, settled: () -> Unit) {
+        if (from <= 0 || rows.width == 0) return settled()
         card.measure(MeasureSpec.makeMeasureSpec(rows.width - rows.paddingLeft - rows.paddingRight, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val to = card.measuredHeight
-        if (to == from) return
+        if (to == from) return settled()
         val params = card.layoutParams
         params.height = from
         ValueAnimator.ofInt(from, to).apply {
             duration = 260; interpolator = Anim.ease
             addUpdateListener { params.height = it.animatedValue as Int; card.requestLayout(); Anim.repaint(card) }
             addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) { params.height = LinearLayout.LayoutParams.WRAP_CONTENT; card.requestLayout() }
+                override fun onAnimationEnd(animation: android.animation.Animator) { params.height = LinearLayout.LayoutParams.WRAP_CONTENT; card.requestLayout(); settled() }
             })
             Anim.cancelOnDetach(card, this)
             start()
