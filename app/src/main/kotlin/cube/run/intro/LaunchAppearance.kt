@@ -33,7 +33,9 @@ class LaunchAppearance(val skin: Skins.Skin, val worldHue: Float) {
             val saved = prefs(activity)
             val worldId = Worlds.get(world ?: saved.getInt("world", 0)).id
             val skinId = Skins.get(Progress.skin).id
-            val style = if (skinId == 0 && worldId > 0) LaunchThemes.worlds[worldId-1] else LaunchThemes.skins[skinId]
+            // A cube or world newer than its launch theme starts on the classic one instead of crashing every launch.
+            val style = (if (skinId == 0 && worldId > 0) LaunchThemes.worlds.getOrNull(worldId - 1) else LaunchThemes.skins.getOrNull(skinId))
+                ?: LaunchThemes.skins[0]
             activity.splashScreen.setSplashScreenTheme(style)
             saved.edit().putInt("skin", skinId).putInt("world", worldId).apply()
         }
