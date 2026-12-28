@@ -97,9 +97,13 @@ open class GameActivity : AndroidApplication() {
         com.badlogic.gdx.Gdx.app.postRunnable {
             hostSession.resetToMenu()
             game.resetToMenu()
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
-                returningToMenu = false
+            // Like RESTART: the pause card or the results stay until the menu's scene is drawn,
+            // so the menu never shows over the frozen run before the cut to its world.
+            game.afterNextSceneFrame {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
+                    returningToMenu = false
+                }
             }
         }
     }
