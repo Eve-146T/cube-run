@@ -6,8 +6,8 @@ import cube.run.core.hsvInto
 import cube.run.data.Worlds
 import kotlin.random.Random
 
-/** One thing in a biome's layers: a prop on the land, a far shape on the horizon, a landmark, a mote of weather. */
-/** Reused scene state, with direct JVM fields like Scenery's tiles and roadside posts. */
+/** One thing in a biome's layers: a prop on the land, a far shape on the horizon, a landmark, a mote of weather.
+ * Reused scene state, with direct JVM fields like Scenery's tiles and roadside posts. */
 class Piece {
     @JvmField var look: BiomeLook? = null
     @JvmField var kind = 0

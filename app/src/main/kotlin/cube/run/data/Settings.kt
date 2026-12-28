@@ -81,7 +81,6 @@ object Settings {
     /** Debug: when ≥ 0 every portal opens to this bonus world. Process-scoped. */
     @Volatile var testBonus: Int = -1
 
-    /** Debug: when ≥ 0 the run starts in this world. Process-scoped. */
     /** Debug: start the run already inside this bonus world (dev mode only; -1 = off). */
     @Volatile var testBonusNow = -1
     /** Debug: mystery boxes the next run starts with (dev mode only), so the box stage is one END RUN away. */
