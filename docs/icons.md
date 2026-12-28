@@ -28,9 +28,11 @@ How to draw the small pictures: achievement tiles, the "In this update" rows, sh
 - Text in an icon, unless it is the whole point (67), and then in a bold rounded font.
 - Gradients, drop shadows and photoreal shading.
 
-## Icon variants gallery
+## Saved for later
 
-Debug builds have Settings → Icon variants (`app/src/debug`, `ui.IconLab` and `ui.IconGalleryActivity`): every icon under review beside its candidates, on its real tile at its real size. Tapping a candidate makes that debug build draw it everywhere (through `ui.IconVariants`, kept across launches); "Shipped" is what release draws. To review a new icon, add its candidates to `IconLab`; once one wins, port it into the shipped icon and drop the losers.
+Liked icons that have no home yet. Reach for these before drawing something new:
+
+- `ui.LotusIcon`: a pink lotus, five petals opening from one point, in the wardrobe's ability style (ink outline). Calm and pretty: a good fit for a patience or calm ability, or an achievement.
 
 ## Reviewing a new icon
 

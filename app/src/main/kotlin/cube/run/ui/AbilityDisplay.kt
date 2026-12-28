@@ -293,11 +293,8 @@ class AbilityIcon(private val ability: Ability) : Icon() {
     private companion object {
         /** The Eclipse cube's violet. */
         val ECLIPSE = Theme.hsv(300f, .55f, 1f)
-        /** Midas' toes, biggest first: x, y, radius. */
-        val TOES = floatArrayOf(14.5f, 12f, 4.6f, 22.5f, 9f, 3.9f, 29.5f, 10.5f, 3.4f, 35f, 14.5f, 3f, 38.5f, 20f, 2.7f)
     }
     override fun draw(canvas: Canvas) {
-        if (IconVariants.drawSwap(ability.name, canvas, bounds)) return
         val s = minOf(bounds.width(), bounds.height()) / 48f
         canvas.save(); canvas.translate(bounds.exactCenterX() - 24f * s, bounds.exactCenterY() - 24f * s); canvas.scale(s, s)
         paint.strokeWidth = 3f; paint.strokeJoin = Paint.Join.ROUND
@@ -313,7 +310,7 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK
             canvas.drawCircle(33f, 17f, 10f, paint)
             if (ability == Ability.BUBBLE_DIVIDEND) canvas.drawCircle(33f, 17f, 5f, paint)
-        } else if (ability == Ability.GOLD_BUBBLE) {
+        } else if (ability == Ability.GOLD_BUBBLE || ability == Ability.GOLD_COINS) { // Midas shares the Golden Bubble's coin
             paint.style = Paint.Style.FILL; paint.color = Theme.GOLD; canvas.drawCircle(24f, 24f, 17f, paint)
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawCircle(24f, 24f, 17f, paint); canvas.drawCircle(24f, 24f, 10f, paint)
             paint.color = Theme.WHITE; canvas.drawArc(10f, 10f, 38f, 38f, 210f, 55f, false, paint)
@@ -354,18 +351,6 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             canvas.drawRoundRect(7f, 17f, 30f, 40f, 5f, 5f, paint)
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK
             canvas.drawRoundRect(7f, 17f, 30f, 40f, 5f, 5f, paint)
-        } else if (ability == Ability.GOLD_COINS) {
-            // Midas' little foot, all gold, its littlest toe glinting.
-            path.reset(); path.addOval(11f, 19f, 33f, 38f, Path.Direction.CW)
-            path2.reset(); path2.addOval(14f, 30f, 30f, 45f, Path.Direction.CW); path.op(path2, Path.Op.UNION)
-            paint.style = Paint.Style.FILL; paint.color = Theme.GOLD; canvas.drawPath(path, paint)
-            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
-            for (i in TOES.indices step 3) {
-                paint.style = Paint.Style.FILL; paint.color = Theme.GOLD; canvas.drawCircle(TOES[i], TOES[i + 1], TOES[i + 2], paint)
-                paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeWidth = 2.6f; canvas.drawCircle(TOES[i], TOES[i + 1], TOES[i + 2], paint)
-            }
-            paint.strokeWidth = 3f
-            ExtraAbilityIcon.inkTwinkle(canvas, paint, path, 43f, 27f, 5f, Theme.WHITE)
         } else if (ability == Ability.LOTTERY) {
             canvas.save(); canvas.rotate(-12f, 24f, 24f)
             // A notched raffle ticket: bold silhouette and one clear prize star.
@@ -415,14 +400,12 @@ class AbilityIcon(private val ability: Ability) : Icon() {
                 canvas.drawPath(path, paint)
             }
         } else if (ability == Ability.FLOATY) {
-            // A puffy cloud, white with a hint of sky underneath, and nothing below it.
-            path.reset()
-            path.addCircle(13.6f, 22.6f, 8.4f, Path.Direction.CW)
-            path.addCircle(24.1f, 17.4f, 11f, Path.Direction.CW)
-            path.addCircle(35.6f, 22.6f, 8.9f, Path.Direction.CW)
-            path2.reset(); path2.addRoundRect(5.2f, 20.5f, 44f, 31f, 6.3f, 6.3f, Path.Direction.CW); path.op(path2, Path.Op.UNION)
-            paint.style = Paint.Style.FILL; paint.color = Theme.WHITE; canvas.drawPath(path, paint)
-            canvas.save(); canvas.clipPath(path); paint.color = Theme.lighten(Theme.SKY, .6f); canvas.drawRect(0f, 25.8f, 48f, 34f, paint); canvas.restore()
+            // A lavender cloud, and nothing under it.
+            path.reset(); path.moveTo(13f, 38f)
+            path.cubicTo(0f, 38f, 3f, 21f, 15f, 23f)
+            path.cubicTo(13f, 8f, 35f, 8f, 35f, 24f)
+            path.cubicTo(48f, 22f, 47f, 39f, 35f, 39f); path.close()
+            paint.style = Paint.Style.FILL; paint.color = Theme.LAVENDER; canvas.drawPath(path, paint)
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
         } else if (ability == Ability.GIGAJUMP) {
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK
@@ -439,12 +422,11 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             }
             paint.color = Theme.MINT; canvas.drawLine(15f, 43f, 33f, 43f, paint)
         } else if (ability == Ability.ZAPPY) {
-            // One fat bolt in the Eclipse cube's violet, crackling.
-            path.reset(); path.moveTo(27f, 3f); path.lineTo(10f, 27f); path.lineTo(22f, 27f)
-            path.lineTo(18f, 45f); path.lineTo(38f, 19f); path.lineTo(26f, 19f); path.lineTo(31f, 3f); path.close()
+            // One fat bolt in the Eclipse cube's violet, full width from the top.
+            path.reset(); path.moveTo(23f, 3f); path.lineTo(10f, 27f); path.lineTo(22f, 27f)
+            path.lineTo(18f, 45f); path.lineTo(38f, 19f); path.lineTo(27f, 19f); path.lineTo(35f, 3f); path.close()
             paint.style = Paint.Style.FILL; paint.color = ECLIPSE; canvas.drawPath(path, paint)
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
-            twinkle(canvas, 40f, 33f, 5.5f); twinkle(canvas, 9f, 11f, 4.5f)
         } else if (ability == Ability.POWER_STRETCH || ability == Ability.QUICK_BUBBLE || ability == Ability.LONG_BUBBLE) {
             paint.style = Paint.Style.FILL; paint.color = if (ability == Ability.POWER_STRETCH) Theme.LAVENDER else Theme.CYAN
             canvas.drawCircle(22f, 25f, 15f, paint)

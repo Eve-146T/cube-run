@@ -8,7 +8,6 @@ import cube.run.data.Skins.Ability
 class ExtraAbilityIcon(private val ability: Ability) : Icon() {
 
     override fun draw(canvas: Canvas) {
-        if (IconVariants.drawSwap(ability.name, canvas, bounds)) return
         val s = minOf(bounds.width(), bounds.height()) / 48f
         canvas.save(); canvas.translate(bounds.exactCenterX() - 24f * s, bounds.exactCenterY() - 24f * s); canvas.scale(s, s)
         paint.strokeWidth = 3f; paint.strokeJoin = Paint.Join.ROUND; paint.strokeCap = Paint.Cap.ROUND

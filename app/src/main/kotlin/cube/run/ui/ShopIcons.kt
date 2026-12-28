@@ -22,18 +22,19 @@ internal class ShopIcon(private val id: String) : CandyArt("shop_$id") {
                 sparkle(8f, 9f, 4.5f)
             }
             REVIVES -> {
-                // A second wind: back again, a heart inside a round arrow.
+                // A second wind, literally: three white gusts curling off.
                 val c = lastCanvas!!
-                paint.strokeWidth = 5.5f
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 5f
                 for (pass in 0..1) {
-                    val dy = if (pass == 0) 2.5f else 0f
-                    val color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
-                    paint.style = Paint.Style.STROKE; paint.color = color
-                    rect.set(6f, 7f + dy, 42f, 43f + dy); c.drawArc(rect, 210f, 285f, false, paint)
-                    fill(color); shape(4.2f, 30.5f + dy, 16.5f, 31.5f + dy, 7.5f, 41f + dy)
+                    paint.color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
+                    c.save(); if (pass == 0) c.translate(0f, 2.5f)
+                    path.reset(); path.moveTo(4f, 17f); path.lineTo(28f, 17f); rect.set(22f, 5f, 34f, 17f); path.arcTo(rect, 90f, -270f)
+                    c.drawPath(path, paint)
+                    path.reset(); path.moveTo(4f, 28f); path.lineTo(36f, 28f); rect.set(30f, 28f, 42f, 40f); path.arcTo(rect, -90f, 270f)
+                    c.drawPath(path, paint)
+                    c.drawLine(10f, 39f, 24f, 39f, paint)
+                    c.restore()
                 }
-                lipped(Theme.WHITE) { heart(24f, 26f, 10.5f) }
-                shine(24f, 26f, 10.5f, Theme.alpha(Theme.PINK, 120))
             }
             MYSTERY -> {
                 mystery(24f, 44f, 50f, Theme.YELLOW, 1.2f)
