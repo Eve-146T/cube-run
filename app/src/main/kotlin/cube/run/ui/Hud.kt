@@ -775,13 +775,13 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     // ------------------------------------------------------------- run over
 
     /** MENU resets the live host. RESTART still launches a new run before finishing this activity. */
-    private fun relaunch(autoStart: Boolean, idleBot: Boolean = false) {
+    private fun relaunch(autoStart: Boolean) {
         if (!autoStart) {
             (activity as GameActivity).returnToMenu()
             return
         }
         SoundFx.play("whoosh", rate = 0.8f)
-        activity.startActivity(Intent(activity, activity.javaClass).putExtra(EXTRA_AUTOSTART, autoStart).putExtra(EXTRA_IDLE_BOT, idleBot))
+        activity.startActivity(Intent(activity, activity.javaClass).putExtra(EXTRA_AUTOSTART, autoStart))
         activity.finish()
     }
 
@@ -837,8 +837,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         clearHardwareFocus()
         achievementToast.setRunActive(false)
         jackpotCounter.reset()
-        if (Stage.botPlaying && Settings.devMode) {
-            relaunch(autoStart = true, idleBot = true)
+        if (Stage.botPlaying && Settings.devMode) { // the idle bot plays on: straight into the next run on the live host
+            (activity as GameActivity).restartFromPause(idleBot = true)
             return
         }
         if (runOver != null) return

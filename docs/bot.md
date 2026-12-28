@@ -204,7 +204,10 @@ recordings are retained under `captures/bot`.
 After two untouched minutes on the home screen with dev mode enabled, `IdlePilot`
 starts a run, presses the regular speed control five times, and uses the ordinary
 swipe callbacks. Touch immediately hands the same run to the player. It never
-changes obstacles, collision rules, paid stock, or player movement.
+changes obstacles, collision rules, paid stock, or player movement. When it
+crashes, the next run starts on the live host as RESTART does (no results, no
+new activity) and it plays on. `--ez autostart true --ez idle_bot true` with
+`--ez dev true` starts it straight away from adb.
 
 Its worker replans while the previous verified input sequence continues. New
 searches simulate that committed prefix, including inputs issued in their starting

@@ -273,10 +273,11 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     // --------------------------------------------------------------- events
 
     /** Start over without recreating the Android host, surface, or renderer. GL thread only. */
-    fun restartRun() {
+    fun restartRun(idleBot: Boolean = false) {
         resetToMenu()
         Stage.homeScreen = false
         start()
+        if (idleBot && Settings.devMode) idlePilot.start(time)
     }
 
     private fun live() = started && !dead && !session.isOver
