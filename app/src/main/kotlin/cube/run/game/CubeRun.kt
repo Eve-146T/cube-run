@@ -768,9 +768,10 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private fun bubbleDuration() = Progress.BUBBLE.duration(Progress.bubbleLevel) * bubbleDurationMultiplier()
     private fun refreshJumpAbility() {
         val shielded = live() && bubble.active
-        // Outer Space always has a double jump: it is how you climb back out of a rift.
+        // Down in a rift Outer Space lends a double jump: it is how you climb back out.
+        // Above the road nothing does, so a jump over a rift is still one jump.
         player.doubleJumpEnabled = shielded && (Skins.Ability.DOUBLE_JUMP in runSkin.abilities || Skins.Ability.DOUBLE_JUMP in runBubble.abilities) ||
-            live() && bonus == Bonus.SPACE
+            live() && inRift()
         player.tripleJumpEnabled = shielded && mintSynergy()
         player.gigajumpEnabled = shielded && Skins.Ability.GIGAJUMP in runBubble.abilities
     }
