@@ -72,16 +72,6 @@ Antidote opens after three Toxic Fortune upgrades and costs 4,000: the first
 green coin of every run is harmless. Until then its chip and card show a
 padlock and how many upgrades are still needed.
 
-## Purchase requirements
-
-Wardrobe items can ask for more than coins (`data.Requirements`): a best score
-or an earned achievement tier. A gated item's buy button carries a small chip
-(padlock with the score or the achievement's tile); tapping it shows a short
-hint above the button instead of buying. Items already owned are never
-blocked, and mystery boxes may still give gated items. Current gates: Gambler
-cube needs Greed, Sunset cube needs Icarus, Mint cube needs a best score of
-2,000, the Neon bubble 3,000 and the Pixie trail 1,500.
-
 ## Collected rewards
 
 Road coins, jackpot winnings and shards enter the saved bank as soon as they

@@ -14,10 +14,8 @@ object Skins {
     const val VOID_ID = 24
     const val ZEN_ID = 25
     const val SMOL_ID = 26
-    const val GAMBLER_ID = 1
     const val PLASMA_ID = 5
     const val GOLD_ID = 6
-    const val SUNSET_ID = 12
     const val BUBBLEGUM_ID = 16
     // colour modes
     const val COMP = 0      // complementary to the world's base hue (the classic look)
@@ -117,7 +115,7 @@ object Skins {
 
     val all: List<Skin> = listOf(
         Skin(0, "Classic", 0, COMP, sat = 0.55f),
-        Skin(GAMBLER_ID, "Gambler", 6_789, STROBE, hue = 0f, hue2 = 52f, sat = 0.95f, value = 1f, glow = 1.8f, sparkle = true, abilities = listOf(Ability.LOTTERY)),
+        Skin(1, "Gambler", 6_789, STROBE, hue = 0f, hue2 = 52f, sat = 0.95f, value = 1f, glow = 1.8f, sparkle = true, abilities = listOf(Ability.LOTTERY)),
         Skin(2, "Lava", 2_500, EMBER, hue = 16f, sat = 0.95f, value = 1f, trail = 2f),
         Skin(3, "Ice", 2_500, FIXED, hue = 196f, sat = 0.32f, value = 1f, glow = 1.4f),
         Skin(4, "Void", 4_000, FIXED, hue = 275f, sat = 0.6f, value = 0.16f, glow = 2.2f),
@@ -129,7 +127,7 @@ object Skins {
         Skin(10, "Ocean", 3_500, WAVE, hue = 195f, hue2 = 235f, sat = 0.8f, value = 0.95f, glow = 1.3f,
             abilities = listOf(Ability.BUBBLE_HAUL, Ability.BUBBLE_DIVIDEND)),
         Skin(TOXIC_ID, "Toxic", 5_500, PULSE, hue = 95f, sat = 0.95f, value = 1f, glow = 1.9f, trail = 1.4f, abilities = listOf(Ability.TOXIC_FORTUNE)),
-        Skin(SUNSET_ID, "Sunset", 5_500, WAVE, hue = 20f, hue2 = 320f, sat = 0.85f, value = 1f, trail = 1.4f),
+        Skin(12, "Sunset", 5_500, WAVE, hue = 20f, hue2 = 320f, sat = 0.85f, value = 1f, trail = 1.4f),
         Skin(13, "Ghost", 6_500, FIXED, hue = 210f, sat = 0.015f, value = 1f, glow = 1.5f, trail = 0.6f, abilities = listOf(Ability.PHASE), opacity = .72f),
         Skin(14, "Strobe", 7_000, STROBE, hue = 55f, hue2 = 200f, sat = 0.9f, value = 1f, glow = 1.4f, trail = 1.6f, sparkle = true, abilities = listOf(Ability.CLOSE_SHAVE)),
         Skin(15, "Coal", 3_000, EMBER, hue = 24f, sat = 0.9f, value = 0.35f, glow = 1.6f, abilities = listOf(Ability.COAL)),
@@ -163,7 +161,6 @@ object Skins {
  */
 object BubbleSkins {
     const val MINT_ID = 2
-    const val NEON_ID = 8
     const val VOID_ID = 10
     const val VOID = 4
     const val IRIS = 0      // hue sweeps [hue]→[hue2] around the sphere, drifting with time (soap film)
@@ -200,7 +197,7 @@ object BubbleSkins {
         BubbleSkin(5, "Rainbow", 7_000, RAINBOW, sat = 0.9f, rim = 2.4f, sparkle = true, abilities = listOf(Skins.Ability.BUBBLE_SCORE)),
         BubbleSkin(6, "Ice", 2_600, IRIS, hue = 190f, hue2 = 215f, sat = 0.35f, rim = 3.4f, fill = 0.05f, abilities = listOf(Skins.Ability.BUBBLE_SLOWMO)),
         BubbleSkin(7, "Lava", 4_800, ELECTRIC, hue = 12f, hue2 = 42f, sat = 0.95f, rim = 2f, fill = 0.12f),
-        BubbleSkin(NEON_ID, "Neon", 30_000, SOLID, hue = 118f, sat = 0.95f, rim = 2f, abilities = listOf(Skins.Ability.GIGAJUMP)),
+        BubbleSkin(8, "Neon", 30_000, SOLID, hue = 118f, sat = 0.95f, rim = 2f, abilities = listOf(Skins.Ability.GIGAJUMP)),
         BubbleSkin(9, "Galaxy", 1_500, IRIS, hue = 250f, hue2 = 340f, sat = 0.85f, rim = 2.8f, fill = 0.1f, sparkle = true, abilities = listOf(Skins.Ability.POUND_MAGNET)),
         BubbleSkin(VOID_ID, "Event horizon", 750_000, VOID, hue = 260f, hue2 = 285f, sat = 0.25f, rim = 5f, fill = 0.12f),
     )
@@ -214,7 +211,6 @@ object BubbleSkins {
  */
 object Trails {
     const val VOID_ID = 11
-    const val PIXIE_ID = 9
     /** "No trail": nothing behind the cube. */
     const val NONE_ID = 10
     const val BODY = 0      // the cube's own colour
@@ -263,7 +259,7 @@ object Trails {
         Trail(6, "Confetti", 4_500, CONFETTI, sat = 0.85f, size = 0.09f, life = 0.7f, rate = 16f, count = 2, speed = 2.4f, gravity = 9f),
         Trail(7, "Stardust", 4_000, FIXED, hue = 48f, sat = 0.75f, size = 0.06f, life = 1.0f, rate = 18f, speed = 1.0f, gravity = 0f),
         Trail(8, "Bubbles", 3_500, FIXED, hue = 185f, sat = 0.35f, size = 0.11f, life = 0.9f, rate = 10f, speed = 1.0f, gravity = -4f),
-        Trail(PIXIE_ID, "Pixie", 5_500, DUO, hue = 300f, hue2 = 180f, sat = 0.7f, size = 0.07f, life = 0.6f, rate = 26f, speed = 2f, gravity = -2f),
+        Trail(9, "Pixie", 5_500, DUO, hue = 300f, hue2 = 180f, sat = 0.7f, size = 0.07f, life = 0.6f, rate = 26f, speed = 2f, gravity = -2f),
         Trail(NONE_ID, "No trail", 1_500, BODY, rate = 0f, count = 0),
         Trail(VOID_ID, "Afterimage", 500_000, DUO, hue = 255f, hue2 = 280f, sat = 0.2f, value = 0.7f, size = 0.16f, life = 1.1f, rate = 13f, count = 1, speed = 0.25f, gravity = -0.4f),
     )

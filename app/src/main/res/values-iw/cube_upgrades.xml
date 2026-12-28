@@ -15,8 +15,6 @@
     <string name="cd_upgrade_ability">שדרוג %1$s תמורת %2$s מטבעות</string>
     <string name="cd_unlock_ability">פתיחת %1$s תמורת %2$s מטבעות</string>
     <string name="text_ability_level">שלב %1$d מתוך %2$d</string>
-    <string name="requirement_score">קודם צריך להשיג %1$s נקודות בריצה אחת!</string>
-    <string name="requirement_achievement">קודם צריך להשיג את %1$s!</string>
     <string name="achievement_what_goes_up">מה שעולה</string>
     <string name="achievement_goal_what_goes_up">להקיש על הקובייה בחנות עד שהיא עפה מחוץ למסך.</string>
 </resources>

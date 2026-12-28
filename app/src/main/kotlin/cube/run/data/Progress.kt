@@ -691,7 +691,6 @@ object Progress {
         if (id !in 0 until Wardrobe.count(cat)) return false
         if (owns(cat, id)) return true
         if (cat == Wardrobe.CUBE && Skins.get(id).shardOnly) return false // shards only
-        if (Requirements.blocking(cat, id) != null) return false
         if (!spend(Wardrobe.price(cat, id))) return false
         grant(cat, id)
         return true

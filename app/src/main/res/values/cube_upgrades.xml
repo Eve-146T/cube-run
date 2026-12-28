@@ -14,9 +14,6 @@
     <string name="cd_upgrade_ability">Upgrade %1$s for %2$s coins</string>
     <string name="cd_unlock_ability">Unlock %1$s for %2$s coins</string>
     <string name="text_ability_level">Level %1$d of %2$d</string>
-    <!-- Purchase requirements on wardrobe items -->
-    <string name="requirement_score">Score %1$s in one run first!</string>
-    <string name="requirement_achievement">Earn %1$s first!</string>
     <!-- The shop cube easter egg -->
     <string name="achievement_what_goes_up">What Goes Up</string>
     <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
