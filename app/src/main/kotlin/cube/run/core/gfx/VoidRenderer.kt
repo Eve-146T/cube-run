@@ -81,10 +81,10 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             gl_Position = u_projViewTrans * wp;
         }
     """, """
-        uniform float u_time;
+        uniform float u_fast;   // the inner disk's turn, wrapped (see loop)
+        uniform float u_slow;   // the outer disk's turn, wrapped
         uniform float u_heat;
         uniform float u_alpha;
-        uniform float u_spin;
         varying vec2 v_polar;
         varying float v_approach;
         void main() {
@@ -93,8 +93,8 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             // Kepler: the inner disk laps the outer one. Streaks are sheared into spirals.
             // The inner disk laps the outer one. Two rigid layers blended by radius give that shear
             // without winding the arms into ever tighter rings as time goes on.
-            float fast = u_time * u_spin * 2.2;
-            float slow = u_time * u_spin * 0.8;
+            float fast = u_fast;
+            float slow = u_slow;
             float s1 = mix(sin(a * 3.0 - fast + r * 4.0), sin(a * 3.0 - slow + r * 4.0 + 1.3), r);
             float s2 = mix(sin(a * 5.0 - fast * 1.3 + r * 6.5 + 1.7), sin(a * 5.0 - slow * 1.3 + r * 6.5 + 0.4), r);
             float s3 = mix(sin(a * 2.0 - fast * 0.7 - r * 2.5 + 4.1), sin(a * 2.0 - slow * 0.7 - r * 2.5 + 2.2), r);
@@ -125,7 +125,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             gl_Position = u_projViewTrans * vec4(wp, 1.0);
         }
     """, """
-        uniform float u_time;
+        uniform float u_swirl;  // the swirl's turn, wrapped (see cycle)
         uniform float u_heat;
         uniform float u_alpha;
         uniform float u_radius;
@@ -140,7 +140,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             float band = exp(-pow((d - 1.1) / (0.05 + 0.1 * over), 2.0)) * (0.7 + 1.2 * over);
             // The photon ring: thin, brighter on the approaching (left) side, melting into the arc.
             float photon = exp(-pow((d - 1.03) / 0.02, 2.0)) * (0.35 + 0.35 * cos(ang - 3.14159));
-            float swirl = 0.75 + 0.25 * sin(ang * 6.0 - u_time * 2.4 + d * 9.0);
+            float swirl = 0.75 + 0.25 * sin(ang * 6.0 - u_swirl + d * 9.0);
             float glow = exp(-(d - 1.0) * 3.0) * 0.1;
             vec3 cool = mix(vec3(0.62, 0.45, 1.0), vec3(1.0, 0.62, 0.22), u_heat);
             vec3 col = cool * (band * (0.35 + 0.95 * over) * swirl + glow) + vec3(1.0, 0.96, 1.0) * photon * 0.9;
@@ -166,7 +166,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
         uniform float u_alpha;
         uniform float u_gas;
         uniform float u_seed;
-        uniform float u_time;
+        uniform vec3 u_drift;   // the folds' three drifts, wrapped (see cycle)
         uniform float u_ring;
         varying vec2 v_uv;
         void main() {
@@ -181,8 +181,8 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
                 // A soft gaussian glow; as gas it is torn by layered, non-repeating folds.
                 float core = exp(-d * d * 4.0);
                 vec2 p = v_uv * 2.3 + vec2(u_seed, -u_seed * 0.7);
-                float n = sin(p.x * 1.7 + sin(p.y * 2.3 + u_time * 0.25)) * sin(p.y * 1.3 - sin(p.x * 1.9 - u_time * 0.2));
-                n += 0.5 * sin(p.x * 3.9 - p.y * 3.1 + u_seed * 2.0 + u_time * 0.3) * sin(p.y * 4.3 + p.x * 1.1);
+                float n = sin(p.x * 1.7 + sin(p.y * 2.3 + u_drift.x)) * sin(p.y * 1.3 - sin(p.x * 1.9 - u_drift.y));
+                n += 0.5 * sin(p.x * 3.9 - p.y * 3.1 + u_seed * 2.0 + u_drift.z) * sin(p.y * 4.3 + p.x * 1.1);
                 float gasLight = core * clamp(0.45 + 0.55 * n, 0.0, 1.0);
                 light = mix(core, gasLight, u_gas) * (1.0 - smoothstep(0.75, 1.0, d));
             }
@@ -208,14 +208,14 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
     """, """
         uniform vec3 u_color;
         uniform float u_alpha;
-        uniform float u_time;
+        uniform vec2 u_ripple;  // the filaments' two drifts, wrapped (see cycle)
         varying float v_ndv;
         varying vec3 v_n;
         void main() {
             // A blast front: brightest where you look along its surface, rippling with filaments.
             // A thin shock front, not a filled ball: only the grazing edge glows.
             float rim = pow(1.0 - v_ndv, 5.0);
-            float fil = 0.6 + 0.4 * sin(v_n.x * 17.0 + v_n.y * 11.0 - u_time * 3.0) * sin(v_n.z * 13.0 + u_time * 2.0);
+            float fil = 0.6 + 0.4 * sin(v_n.x * 17.0 + v_n.y * 11.0 - u_ripple.x) * sin(v_n.z * 13.0 + u_ripple.y);
             gl_FragColor = vec4(u_color * rim * fil * u_alpha, 1.0);
         }
     """)
@@ -249,10 +249,10 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             diskShader.setUniformMatrix("u_projViewTrans", cam.combined)
             diskShader.setUniformMatrix("u_worldTrans", world)
             diskShader.setUniformf("u_camPos", cam.position)
-            diskShader.setUniformf("u_time", time)
+            diskShader.setUniformf("u_fast", loop(time * spin * 2.2, DISK_LOOP))
+            diskShader.setUniformf("u_slow", loop(time * spin * 0.8, DISK_LOOP))
             diskShader.setUniformf("u_heat", heat)
             diskShader.setUniformf("u_alpha", diskAlpha)
-            diskShader.setUniformf("u_spin", spin)
             disk.render(diskShader, GL20.GL_TRIANGLES)
         }
         if (haloAlpha > 0.003f) {
@@ -265,7 +265,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             haloShader.setUniformf("u_up", up)
             haloShader.setUniformf("u_size", r * 2.4f)
             haloShader.setUniformf("u_radius", r)
-            haloShader.setUniformf("u_time", time)
+            haloShader.setUniformf("u_swirl", cycle(time * 2.4))
             haloShader.setUniformf("u_heat", heat)
             haloShader.setUniformf("u_alpha", haloAlpha)
             haloShader.setUniformf("u_tilt", -0.16f) // match the disk's slight roll
@@ -300,7 +300,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
         glowShader.setUniformf("u_alpha", alpha)
         glowShader.setUniformf("u_gas", gas)
         glowShader.setUniformf("u_seed", seed)
-        glowShader.setUniformf("u_time", time)
+        glowShader.setUniformf("u_drift", cycle(time * .25), cycle(time * .2), cycle(time * .3))
         glowShader.setUniformf("u_ring", ring)
         quad.render(glowShader, GL20.GL_TRIANGLES)
         restore()
@@ -320,7 +320,7 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
         shellShader.setUniformf("u_camPos", cam.position)
         shellShader.setUniformf("u_color", color.r, color.g, color.b)
         shellShader.setUniformf("u_alpha", alpha)
-        shellShader.setUniformf("u_time", time)
+        shellShader.setUniformf("u_ripple", cycle(time * 3.0), cycle(time * 2.0))
         sphere.render(shellShader, GL20.GL_TRIANGLES)
         restore()
     }
@@ -338,6 +338,16 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
 
     private companion object {
         const val INNER = 1.45f
+        /**
+         * The fragment shaders run at mediump (16-bit on many phones), where a raw clock steps
+         * visibly after a minute or two. So no clock reaches them: each animated phase is taken
+         * here in double precision and wrapped to a whole number of its cycles. The disk's
+         * phases are also used ×1.3 and ×0.7 in the shader, so they wrap at 20π.
+         */
+        const val DISK_LOOP = 20.0 * Math.PI
+
+        fun loop(phase: Double, period: Double): Float = (phase % period).toFloat()
+        fun cycle(phase: Double): Float = loop(phase, 2.0 * Math.PI)
         const val OUTER = 4.6f
 
         fun program(vertex: String, fragment: String): ShaderProgram {

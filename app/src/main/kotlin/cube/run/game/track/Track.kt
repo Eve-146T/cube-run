@@ -530,7 +530,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      * The nearest height to [y] where a coin at [x] and world [z] is clear of every
      * obstacle: [y] itself when nothing is there, else just over the obstacle (or
      * under an overhead bar, if that is nearer). A moving obstacle counts
-     * everywhere it moves. Magnet-pulled coins hop over walls with it.
+     * everywhere it moves.
      */
     fun coinClearY(x: Float, y: Float, z: Float): Float {
         var out = y

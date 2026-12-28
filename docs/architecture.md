@@ -95,8 +95,10 @@ on its own it lays no pickups.
 
 ## The start
 
-Before a run nothing moves: the cube waits at a chequered start line under
-a start gate (chequered banner, a spinning star on each pylon), hopping
+Before a run nothing moves: the cube waits at a raised chequered start line
+under a chunky candy start gate (candy-cane pylons on plinths, a thick beam
+with chasing bulbs, a two-row chequered flag, a gold block spinning on each
+pylon, all in the colour opposite the world's), hopping
 now and then, while the camera swoops in from high and far. The first tap
 squashes the cube, sprays dust behind it, and eases the speed and the chase
 camera in over a second and a half; passing under the gate is a bang, a
@@ -200,6 +202,12 @@ key light, so a spinning coin sparkles instead of going dull. There are no
 drop shadows anywhere: the cube, the showcase and the gift box float.
 
 The display font is Fredoka (SIL OFL), bundled in `assets/fonts`.
+
+No shader gets a raw clock. Fragment shaders run at mediump, a 16-bit float
+on many phones, where `time * rate` steps a few times a second after a few
+minutes of play (the bubble shimmer froze into jerks in the shop). Each
+animated phase is computed on the CPU in double precision, wrapped to whole
+cycles and sent as its own uniform (`BubbleRenderer`, `VoidRenderer`).
 
 ## Falls
 

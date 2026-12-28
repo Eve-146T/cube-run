@@ -13,12 +13,15 @@ class ExtraAbilityIcon(private val ability: Ability) : Icon() {
         paint.strokeWidth = 3f; paint.strokeJoin = Paint.Join.ROUND; paint.strokeCap = Paint.Cap.ROUND
         when (ability) {
             Ability.SMOL -> {
-                // A low bar overhead, and a small cube sailing beneath it.
-                ink(); paint.strokeWidth = 6f; canvas.drawLine(6f, 11f, 42f, 11f, paint)
-                paint.color = Theme.BERRY; paint.strokeWidth = 3f; canvas.drawLine(6f, 11f, 42f, 11f, paint)
-                fill(Theme.MINT); canvas.drawRoundRect(15f, 21f, 33f, 39f, 4f, 4f, paint)
-                ink(); canvas.drawRoundRect(15f, 21f, 33f, 39f, 4f, 4f, paint)
-                canvas.drawLine(7f, 44f, 41f, 44f, paint)
+                // Just a smol cube: tiny, round-cornered and pleased with itself.
+                val x = 10f; val y = 17.5f; val size = 22f
+                fill(Theme.MINT); canvas.drawRoundRect(x, y, x + size, y + size, 5.7f, 5.7f, paint)
+                ink(); canvas.drawRoundRect(x, y, x + size, y + size, 5.7f, 5.7f, paint)
+                fill(Theme.INK); canvas.drawCircle(17.3f, 27.4f, 1.9f, paint); canvas.drawCircle(24.7f, 27.4f, 1.9f, paint)
+                fill(Theme.alpha(Theme.PINK, 170)); canvas.drawCircle(14.4f, 32f, 1.8f, paint); canvas.drawCircle(27.6f, 32f, 1.8f, paint)
+                paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeWidth = 2f
+                canvas.drawArc(18.8f, 28.5f, 23.2f, 32.9f, 20f, 140f, false, paint)
+                inkTwinkle(canvas, paint, path, 35f, 12.5f, 5.5f, Theme.YELLOW)
             }
             Ability.BUBBLE_SCORE -> {
                 // A bubble carrying a bold ×2.
@@ -69,6 +72,18 @@ class ExtraAbilityIcon(private val ability: Ability) : Icon() {
     private fun ink() { paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeWidth = 3f }
 
     companion object {
+        /** A four-point twinkle under an ink outline (a garnish on the ability icons). */
+        internal fun inkTwinkle(canvas: Canvas, paint: Paint, path: android.graphics.Path, x: Float, y: Float, r: Float, color: Int) {
+            val k = .3f
+            path.reset(); path.moveTo(x, y - r)
+            path.quadTo(x + r * k, y - r * k, x + r, y); path.quadTo(x + r * k, y + r * k, x, y + r)
+            path.quadTo(x - r * k, y + r * k, x - r, y); path.quadTo(x - r * k, y - r * k, x, y - r); path.close()
+            paint.style = Paint.Style.FILL; paint.color = color; canvas.drawPath(path, paint)
+            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeWidth = if (r < 8f) 2.4f else 3f
+            canvas.drawPath(path, paint)
+            paint.strokeWidth = 3f
+        }
+
         val handled = setOf(Ability.SMOL, Ability.BUBBLE_SCORE, Ability.POUND_MAGNET, Ability.BUBBLE_SLOWMO)
     }
 }
