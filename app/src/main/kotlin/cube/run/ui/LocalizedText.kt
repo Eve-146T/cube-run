@@ -106,8 +106,6 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Ground pounds pull in nearby coins while your bubble is active!" -> getString(R.string.ability_pound_magnet_detail)
     "Slow Motion" -> getString(R.string.ability_bubble_slowmo)
     "The world slows down while your bubble is active!" -> getString(R.string.ability_bubble_slowmo_detail)
-    "Antidote" -> getString(R.string.ability_antidote)
-    "The first green coin of every run is harmless!" -> getString(R.string.ability_antidote_detail)
     "35% chance to not consume a bubble." -> getString(R.string.game_35_chance_to_not_consume_a_bubble)
     "35%" -> getString(R.string.game_35)
     "Bubble" -> getString(R.string.game_bubble)
@@ -279,7 +277,6 @@ fun Context.achievementTitle(id: String): String = getString(when (id) {
     "poltergeist" -> R.string.achievement_poltergeist
     "juggernaut" -> R.string.achievement_juggernaut
     "full_throttle" -> R.string.achievement_full_throttle
-    "what_goes_up" -> R.string.achievement_what_goes_up
     else -> R.string.achievement_cookie_clicker
 })
 
@@ -331,7 +328,6 @@ fun Context.achievementGoal(id: String): String = getString(when (id) {
     "poltergeist" -> R.string.achievement_goal_poltergeist
     "juggernaut" -> R.string.achievement_goal_juggernaut
     "full_throttle" -> R.string.achievement_goal_full_throttle
-    "what_goes_up" -> R.string.achievement_goal_what_goes_up
     else -> R.string.achievement_toggle_haptics
 })
 

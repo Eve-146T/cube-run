@@ -103,11 +103,8 @@ class RebalancingTest {
     }
 
     @Test fun bubblegumSavesExactlyBelow35PercentAndRequiresStock() {
-        context.getSharedPreferences("progress", Context.MODE_PRIVATE).edit()
-            .putBoolean("ability_levels_granted", true).putInt("ability_level_bubble_saver", 0).commit()
-        Progress.init(context)
         val chance = Skins.get(16).bubbleSaveChance
-        assertEquals("A fresh Bubblegum saves at the ladder's base", .35f, chance, 0f)
+        assertEquals(.35f, chance, 0f)
         assertFalse(Progress.useBubble(chance, roll(0f)))
         Progress.addBubble(1)
         assertTrue(Progress.useBubble(chance, roll(.34999f))); assertEquals(1, Progress.bubbles)
@@ -302,6 +299,6 @@ class RebalancingTest {
             abilities = listOf(Skins.Ability.PHASE, Skins.Ability.SPEED, Skins.Ability.BUBBLE_SAVER))
         assertEquals(3, skin.abilities.size)
         assertEquals(1.3f, skin.speedMultiplier, .001f)
-        assertEquals(.55f, skin.bubbleSaveChance, .001f)
+        assertEquals(.35f, skin.bubbleSaveChance, .001f)
     }
 }

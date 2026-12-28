@@ -42,10 +42,9 @@ class ToxicAbilitiesTest {
                         val prepare = CubeRun::class.java.getDeclaredMethod("prepareToxicCoins").apply { isAccessible = true }
                         val collect = CubeRun::class.java.getDeclaredMethod("collectCoin", Coin::class.java, Float::class.javaPrimitiveType).apply { isAccessible = true }
                         val collide = CubeRun::class.java.getDeclaredMethod("collide", Float::class.javaPrimitiveType).apply { isAccessible = true }
-                        fun reset(skin: Int = 11, rich: Int = 0, antidote: Boolean = false) {
+                        fun reset(skin: Int = 11, rich: Int = 0) {
                             prefs.edit().putInt("owned_skins", Progress.ownedSkins or (1 shl 11) or 1)
-                                .putInt("skin", skin).putInt("perk_coinvalue", rich).putInt("revives", 3)
-                                .putBoolean("ability_levels_granted", true).putInt("ability_level_toxic_fortune", 6).putBoolean("ability_extra_antidote", antidote).commit()
+                                .putInt("skin", skin).putInt("perk_coinvalue", rich).putInt("revives", 3).commit()
                             Progress.init(context)
                             (game.session as GameHostSession).resetToMenu(); game.resetToMenu()
                             Stage.paused = false; game.onTap(.5f, .5f)
@@ -99,20 +98,6 @@ class ToxicAbilitiesTest {
                         assertEquals("Revive is not consumed or allowed to save poison", revives, Progress.revives)
                         assertEquals("Poison pays nothing; earlier earnings stay", 16, field(game, "coinsRun").getInt(game))
                         assertEquals("Poison death is not a risky-box death", greed, Progress.metric("greed"))
-                        reset(antidote = true)
-                        fun green() = Coin(0f, player.py, 0f).apply { toxic = true; toxicAssigned = true }
-                        val firstGreen = green()
-                        track.rows.add(Row(0f, arrayListOf()).apply { coins = arrayListOf(firstGreen) })
-                        collide.invoke(game, .016f)
-                        assertTrue(firstGreen.taken)
-                        assertFalse("The Antidote makes the first green coin harmless", field(game, "dead").getBoolean(game))
-                        assertEquals("A neutralised green coin pays nothing", 0, field(game, "coinsRun").getInt(game))
-                        track.rows.clear(); track.rows.add(Row(0f, arrayListOf()).apply { coins = arrayListOf(green()) })
-                        collide.invoke(game, .016f)
-                        assertTrue("Only the first one per run", field(game, "dead").getBoolean(game))
-                        reset(antidote = true); track.rows.add(Row(0f, arrayListOf()).apply { coins = arrayListOf(green()) })
-                        collide.invoke(game, .016f)
-                        assertFalse("Every run gets a fresh Antidote", field(game, "dead").getBoolean(game))
                         reset(skin = 0)
                         val safe = Coin(0f, .5f, 0f)
                         track.rows.add(Row(-50f, arrayListOf()).apply { coins = arrayListOf(safe) })

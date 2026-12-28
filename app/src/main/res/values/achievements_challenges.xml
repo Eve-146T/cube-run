@@ -11,4 +11,6 @@
     <string name="achievement_goal_full_throttle">Reach 1500 points in a run started with all 10 boosts.</string>
     <string name="achievement_sky_sweeper">Sky Sweeper</string>
     <string name="achievement_goal_sky_sweeper">Collect every coin on a jetpack flight, not counting the landing.</string>
+    <string name="achievement_what_goes_up">What Goes Up</string>
+    <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
 </resources>

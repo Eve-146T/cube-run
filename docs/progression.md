@@ -46,32 +46,6 @@ during cooldown spends no stock; the HUD shows remaining seconds. Pause freezes
 the cooldown, and a new run resets it. Automatic Second Wind protection retains
 its existing behavior.
 
-## Cube upgrades
-
-Some cube abilities have levels (`data.CubeUpgrades`). A ladder sets the base
-value, the step per level, the top level and the price, `basePrice × (level + 1)^1.5`
-rounded to 50 coins. Levels are bought on the ability's card in the wardrobe
-(the gold button with level pips under its description) once the cube is
-owned, and are saved per ability (`ability_level_<key>`).
-
-| Ability (cube) | Level 0 | Per level | Top | Owners before levels | Price base |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Toxic Fortune (Toxic) | +30% coins | +5% | 8 (+70%) | 6 (+60%) | 500 |
-| Midas Little Toe (Gold) | +20% coins | +5% | 6 (+50%) | 4 (+40%) | 500 |
-| Power stretch (Plasma) | +50% power-up time | +10% | 7 (+120%) | 5 (+100%) | 450 |
-| Bubble saver (Bubblegum) | 35% save | +5% | 5 (60%) | 4 (55%) | 300 |
-
-Existing owners must not lose power, so the first launch with levels gives
-every cube already owned the level that matches its old fixed value (the
-"owners before levels" column) once (`ability_levels_granted`). Cubes bought
-later start at level 0; the top level goes past the old value, so everyone
-has something to buy.
-
-A ladder can unlock an extra ability (`CubeUpgrades.Extra`). The Toxic cube's
-Antidote opens after three Toxic Fortune upgrades and costs 4,000: the first
-green coin of every run is harmless. Until then its chip and card show a
-padlock and how many upgrades are still needed.
-
 ## Collected rewards
 
 Road coins, jackpot winnings and shards enter the saved bank as soon as they

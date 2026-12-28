@@ -96,8 +96,6 @@ object Progress {
     }
 
     private val perkLevels = HashMap<String, Int>()
-    private val abilityLevels = HashMap<String, Int>()
-    private val extrasOwned = HashSet<String>()
     private val shardCounts = IntArray(Shards.all.size)
     private val achievementMetrics = HashMap<String, Int>()
     private var shopSpendSerial = 0
@@ -388,10 +386,6 @@ object Progress {
         unbankedRunCoins = 0
         prefs.edit().putInt("achievement_best_score", bestRunScore).putInt("max_bubbles", maxBubbles).apply()
         Achievements.init(prefs)
-        abilityLevels.clear(); extrasOwned.clear()
-        for (l in CubeUpgrades.ladders) abilityLevels[l.key] = prefs.getInt("ability_level_${l.key}", 0).coerceIn(0, l.max)
-        for (e in CubeUpgrades.extras) if (prefs.getBoolean("ability_extra_${e.key}", false)) extrasOwned.add(e.key)
-        grandfatherAbilityLevels()
         if (skin !in Skins.all.indices || !owns(Wardrobe.CUBE, skin)) skin = 0
         if (bubbleSkin !in BubbleSkins.all.indices || !owns(Wardrobe.BUBBLE, bubbleSkin)) bubbleSkin = 0
         if (trail !in Trails.all.indices || !owns(Wardrobe.TRAIL, trail)) trail = 0
@@ -618,51 +612,6 @@ object Progress {
             prefs.edit().putInt("shards_${sk.shardType}", shardCounts[sk.shardType]).apply()
         }
         grant(Wardrobe.CUBE, id)
-        return true
-    }
-
-    // ------------------------------------------------------------- cube upgrades
-
-    /**
-     * Cubes owned before their abilities had levels keep exactly what they gave: once, on the
-     * first launch with ladders, each owned cube's ladder is raised to [CubeUpgrades.Ladder.grandfathered].
-     * Cubes bought later start at level 0.
-     */
-    private fun grandfatherAbilityLevels() {
-        if (prefs.getBoolean(LEVELS_GRANTED, false)) return
-        val edit = prefs.edit().putBoolean(LEVELS_GRANTED, true)
-        for (l in CubeUpgrades.ladders) if (owns(Wardrobe.CUBE, l.skin) && abilityLevel(l) < l.grandfathered) {
-            abilityLevels[l.key] = l.grandfathered
-            edit.putInt("ability_level_${l.key}", l.grandfathered)
-        }
-        edit.apply()
-    }
-    private const val LEVELS_GRANTED = "ability_levels_granted"
-
-    fun abilityLevel(l: CubeUpgrades.Ladder): Int = abilityLevels[l.key] ?: 0
-
-    /** Price of the ladder's next level, or null when it is maxed or its cube is not owned. */
-    fun nextAbilityPrice(l: CubeUpgrades.Ladder): Int? =
-        if (!owns(Wardrobe.CUBE, l.skin) || abilityLevel(l) >= l.max) null else l.price(abilityLevel(l))
-
-    @Synchronized fun buyAbilityLevel(l: CubeUpgrades.Ladder): Boolean {
-        val price = nextAbilityPrice(l) ?: return false
-        if (!spend(price)) return false
-        val level = abilityLevel(l) + 1
-        abilityLevels[l.key] = level
-        prefs.edit().putInt("ability_level_${l.key}", level).apply()
-        return true
-    }
-
-    fun ownsExtra(e: CubeUpgrades.Extra): Boolean = e.key in extrasOwned
-
-    /** The extra is on sale: its cube is owned and enough levels of its ladder are bought. */
-    fun extraAvailable(e: CubeUpgrades.Extra): Boolean = owns(Wardrobe.CUBE, e.skin) && abilityLevel(e.ladder) >= e.after
-
-    @Synchronized fun buyExtra(e: CubeUpgrades.Extra): Boolean {
-        if (ownsExtra(e) || !extraAvailable(e) || !spend(e.price)) return false
-        extrasOwned.add(e.key)
-        prefs.edit().putBoolean("ability_extra_${e.key}", true).apply()
         return true
     }
 

@@ -14,9 +14,6 @@ object Skins {
     const val VOID_ID = 24
     const val ZEN_ID = 25
     const val SMOL_ID = 26
-    const val PLASMA_ID = 5
-    const val GOLD_ID = 6
-    const val BUBBLEGUM_ID = 16
     // colour modes
     const val COMP = 0      // complementary to the world's base hue (the classic look)
     const val FIXED = 1     // one fixed hue
@@ -54,7 +51,6 @@ object Skins {
         BUBBLE_SCORE("Double Score", "Score twice as fast while your bubble is active!"),
         POUND_MAGNET("Pound Magnet", "Ground pounds pull in nearby coins while your bubble is active!"),
         BUBBLE_SLOWMO("Slow Motion", "The world slows down while your bubble is active!"),
-        ANTIDOTE("Antidote", "The first green coin of every run is harmless!"),
     }
 
     class Skin(
@@ -80,21 +76,14 @@ object Skins {
         val opacity: Float = 1f,
     ) {
         val speedMultiplier: Float get() = if (Ability.SPEED in abilities) 1.3f else 1f
-        // Levelled abilities are worth what their cube's ladder says (see CubeUpgrades); the
-        // fallbacks are for cubes without one.
-        val coinMultiplier: Float get() = 1f + when {
-            Ability.TOXIC_FORTUNE in abilities -> CubeUpgrades.value(id, Ability.TOXIC_FORTUNE, .6f)
-            Ability.GOLD_COINS in abilities -> CubeUpgrades.value(id, Ability.GOLD_COINS, .4f)
-            else -> 0f
+        val coinMultiplier: Float get() = when {
+            Ability.TOXIC_FORTUNE in abilities -> 1.6f
+            Ability.GOLD_COINS in abilities -> 1.4f
+            else -> 1f
         }
-        val powerupDurationMultiplier: Float get() =
-            if (Ability.POWER_STRETCH in abilities) 1f + CubeUpgrades.value(id, Ability.POWER_STRETCH, 1f) else 1f
+        val powerupDurationMultiplier: Float get() = if (Ability.POWER_STRETCH in abilities) 2f else 1f
         val bubbleCooldownMultiplier: Float get() = if (Ability.QUICK_BUBBLE in abilities) 0.65f else 1f
-        val bubbleSaveChance: Float get() = when {
-            Ability.BUBBLE_SAVER in abilities -> CubeUpgrades.value(id, Ability.BUBBLE_SAVER, .55f)
-            Ability.SECRET in abilities -> 0.2f
-            else -> 0f
-        }
+        val bubbleSaveChance: Float get() = when { Ability.BUBBLE_SAVER in abilities -> 0.55f; Ability.SECRET in abilities -> 0.2f; else -> 0f }
         val shardOnly: Boolean get() = shardType >= 0
         /** Hue in degrees for the body at [t] seconds given the world's [baseHue]. */
         fun hueAt(t: Float, baseHue: Float): Float = when (mode) {
@@ -119,8 +108,8 @@ object Skins {
         Skin(2, "Lava", 2_500, EMBER, hue = 16f, sat = 0.95f, value = 1f, trail = 2f),
         Skin(3, "Ice", 2_500, FIXED, hue = 196f, sat = 0.32f, value = 1f, glow = 1.4f),
         Skin(4, "Void", 4_000, FIXED, hue = 275f, sat = 0.6f, value = 0.16f, glow = 2.2f),
-        Skin(PLASMA_ID, "Plasma", 5_000, PULSE, hue = 305f, sat = 0.85f, value = 1f, glow = 1.6f, trail = 1.6f, abilities = listOf(Ability.POWER_STRETCH)),
-        Skin(GOLD_ID, "Gold", 6_000, FIXED, hue = 46f, sat = 0.85f, value = 1f, sparkle = true, trail = 1.8f, abilities = listOf(Ability.GOLD_COINS)),
+        Skin(5, "Plasma", 5_000, PULSE, hue = 305f, sat = 0.85f, value = 1f, glow = 1.6f, trail = 1.6f, abilities = listOf(Ability.POWER_STRETCH)),
+        Skin(6, "Gold", 6_000, FIXED, hue = 46f, sat = 0.85f, value = 1f, sparkle = true, trail = 1.8f, abilities = listOf(Ability.GOLD_COINS)),
         Skin(7, "Rainbow", 499, RAINBOW, sat = 0.9f, value = 1f, glow = 1.5f, trail = 2f, sparkle = true),
         Skin(MINT_ID, "Mint", 10_000, FIXED, hue = 150f, sat = 0.45f, value = 1f, abilities = listOf(Ability.DOUBLE_JUMP)),
         Skin(9, "Rose", 2_000, FIXED, hue = 340f, sat = 0.5f, value = 1f, glow = 1.2f),
@@ -131,7 +120,7 @@ object Skins {
         Skin(13, "Ghost", 6_500, FIXED, hue = 210f, sat = 0.015f, value = 1f, glow = 1.5f, trail = 0.6f, abilities = listOf(Ability.PHASE), opacity = .72f),
         Skin(14, "Strobe", 7_000, STROBE, hue = 55f, hue2 = 200f, sat = 0.9f, value = 1f, glow = 1.4f, trail = 1.6f, sparkle = true, abilities = listOf(Ability.CLOSE_SHAVE)),
         Skin(15, "Coal", 3_000, EMBER, hue = 24f, sat = 0.9f, value = 0.35f, glow = 1.6f, abilities = listOf(Ability.COAL)),
-        Skin(BUBBLEGUM_ID, "Bubblegum", 2_200, FIXED, hue = 328f, sat = 0.55f, value = 1f, glow = 1.3f, abilities = listOf(Ability.BUBBLE_SAVER, Ability.QUICK_BUBBLE)),
+        Skin(16, "Bubblegum", 2_200, FIXED, hue = 328f, sat = 0.55f, value = 1f, glow = 1.3f, abilities = listOf(Ability.BUBBLE_SAVER, Ability.QUICK_BUBBLE)),
         Skin(17, "Cloud", 1_800, FIXED, hue = 205f, sat = 0.06f, value = 1f, glow = 1.25f, trail = 0.45f, abilities = listOf(Ability.FLOATY)),
         Skin(18, "Candy", 4_800, WAVE, hue = 325f, hue2 = 200f, sat = 0.6f, value = 1f, glow = 1.4f, trail = 1.3f),
         Skin(19, "Purple Cube", 4, PULSE, hue = 262f, sat = 0.7f, value = 0.6f, glow = 2.4f, sparkle = true, trail = 1.5f),
@@ -305,8 +294,6 @@ object Wardrobe {
             else -> Trails.get(id).abilities
         }
         if (cat == CUBE && id == Skins.COAL_ID && Progress.coalAlchemyRevealed) return base + Skins.Ability.COAL_ALCHEMY
-        // Extra abilities show from the start, locked until bought (see CubeUpgrades).
-        if (cat == CUBE && CubeUpgrades.extras(id).isNotEmpty()) return base + CubeUpgrades.extras(id).map { it.ability }
         val mintItem = (cat == CUBE && id == Skins.MINT_ID) || (cat == BUBBLE && id == BubbleSkins.MINT_ID)
         return if (mintItem && Skins.mintSynergy(Progress.skin, Progress.bubbleSkin)) base + Skins.Ability.MIND_SYNERGY else base
     }

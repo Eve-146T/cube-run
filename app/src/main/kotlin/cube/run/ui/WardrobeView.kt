@@ -170,27 +170,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
                 abilityDisplay.floating.layoutParams = params
             }
         }
-        abilityDisplay.onBuy = ::payForUpgrade
         render()
-    }
-
-    /** An upgrade on the ability card: coins fly from the bank into its button, then the card shows the new level. */
-    private fun payForUpgrade(button: View, buy: () -> Boolean) {
-        if (paying) return
-        val before = Progress.coins
-        if (!buy()) { SoundFx.play("tap", rate = 0.6f); Haptics.tick(); Anim.shake(balance, dpf(8f)); return }
-        paying = true
-        Haptics.click()
-        val ms = PayFx.fly(this, kit, balance, button, n = 5, onDone = {
-            paying = false
-            if (!closing) {
-                SoundFx.play("buy")
-                Stage.previewKicks.incrementAndGet() // the cube flips for its new power
-                abilityDisplay.refresh()
-                kit.labelOf(balance).text = number(Progress.coins)
-            }
-        })
-        Anim.countTo(kit.labelOf(balance), before, Progress.coins, ms, ::number)
     }
 
     override fun animateEntrance() {
@@ -308,7 +288,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
         // Every void discovery keeps its question button, without revealing gameplay details.
         val displayedAbilities = if (Wardrobe.isSecret(cat, index)) listOf(Skins.Ability.SECRET)
             else Wardrobe.abilities(cat, index)
-        abilityDisplay.bind(displayedAbilities, "$cat:$index", if (cat == Wardrobe.CUBE) index else -1)
+        abilityDisplay.bind(displayedAbilities, "$cat:$index")
         dots.removeAllViews()
         for (i in visibleItems()) {
             dots.addView(View(activity).apply {

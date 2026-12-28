@@ -34,18 +34,12 @@ class CosmeticAbilitiesTest {
 
     @Test fun modifiersHaveNeutralDefaultsAndRetainBubbleSaversExistingPower() {
         Skins.all.forEach {
-            fun level(ladder: CubeUpgrades.Ladder) = 1f + ladder.value(Progress.abilityLevel(ladder))
-            assertEquals(if (it.id == 6) level(CubeUpgrades.MIDAS) else if (it.id == 11) level(CubeUpgrades.TOXIC) else 1f, it.coinMultiplier, 0f)
-            assertEquals(if (it.id == 5) level(CubeUpgrades.STRETCH) else 1f, it.powerupDurationMultiplier, 0f)
+            assertEquals(if (it.id == 6) 1.4f else if (it.id == 11) 1.6f else 1f, it.coinMultiplier, 0f)
+            assertEquals(if (it.id == 5) 2f else 1f, it.powerupDurationMultiplier, 0f)
             assertEquals(if (it.id == 16) 0.65f else 1f, it.bubbleCooldownMultiplier, 0f)
         }
         BubbleSkins.all.forEach { assertEquals(if (it.id == 4) 1.3f else 1f, it.durationMultiplier, 0f) }
-        assertEquals(CubeUpgrades.SAVER.value(Progress.abilityLevel(CubeUpgrades.SAVER)), Skins.get(16).bubbleSaveChance, 0f)
-        // Owners from before ability levels keep exactly the power they had.
-        assertEquals(.6f, CubeUpgrades.TOXIC.value(CubeUpgrades.TOXIC.grandfathered), .0001f)
-        assertEquals(.4f, CubeUpgrades.MIDAS.value(CubeUpgrades.MIDAS.grandfathered), .0001f)
-        assertEquals(1f, CubeUpgrades.STRETCH.value(CubeUpgrades.STRETCH.grandfathered), .0001f)
-        assertEquals(.55f, CubeUpgrades.SAVER.value(CubeUpgrades.SAVER.grandfathered), .0001f)
+        assertEquals(0.55f, Skins.get(16).bubbleSaveChance, 0f)
         assertEquals(0.2f, Skins.get(Skins.VOID_ID).bubbleSaveChance, 0f)
     }
 

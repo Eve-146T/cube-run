@@ -150,8 +150,6 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private var zenStreak = 0
     private val zenCeiling = 0.4f     // the auto-climb rests at an unhurried pace
     private var phaseUsed = false
-    /** The Toxic cube's Antidote is still unused this run: the next green coin is harmless. */
-    private var antidoteLeft = false
     private var phasedObstacle: Ob? = null
     private var groundObstacle: Ob? = null
     private var lastTapT = -9f       // for double-tap detection (bubble activation)
@@ -308,7 +306,6 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         trackArt.coalCoins = Skins.Ability.COAL in runSkin.abilities
         lottery = Lottery(rnd, if (Settings.devMode) Lottery.DEV_COIN_CHANCE else Lottery.COIN_CHANCE)
         phaseUsed = false; player.phaseSpent = false; phasedObstacle = null; lastTapT = -9f
-        antidoteLeft = cube.run.data.CubeUpgrades.has(runSkin.id, Skins.Ability.ANTIDOTE)
         runT = 0f
         startGateRunT = -1f
         sideBounces = 0; smoothWall = 0
@@ -641,11 +638,6 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (coin.flight != 0 && coin.flight == sweepFlight && !coin.toxic) sweepTaken++
         if (Skins.Ability.COAL !in runSkin.abilities || coin.gem) session.coinPickedUp()
         if (coin.toxic && Skins.Ability.TOXIC_FORTUNE in runSkin.abilities) {
-            if (antidoteLeft) { // the Antidote: this one fizzles, worth nothing
-                antidoteLeft = false
-                fx.antidote(coin.x, coin.y, cz)
-                return
-            }
             die()
             return
         }

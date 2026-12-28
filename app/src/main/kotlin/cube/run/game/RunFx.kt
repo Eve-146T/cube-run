@@ -10,8 +10,6 @@ import cube.run.game.track.ObType
 import cube.run.game.track.Row
 import kotlin.random.Random
 
-private val ANTIDOTE_GREEN = Color(.45f, 1f, .3f, 1f)
-
 /** Pentatonic steps for the bowl, so consecutive rings always sound kind. */
 private val ZEN_NOTES = floatArrayOf(1f, 1.125f, 1.25f, 1.5f, 1.6875f)
 
@@ -155,16 +153,6 @@ class RunFx(private val game: Gdx3DGame, private val rnd: Random) {
         val top = STARDUST_NOTES.size - 1
         val i = if (pitch <= top) pitch.coerceAtLeast(0) else top - (pitch - top) % 2
         return STARDUST_NOTES[i]
-    }
-
-    /** The Antidote neutralised a green coin: it fizzles out in green and white, with a cleansing chime. */
-    fun antidote(x: Float, y: Float, z: Float) {
-        SoundFx.play("bubble_ready", rate = 0.9f)
-        SoundFx.play("pop", rate = 0.7f, vol = 0.6f)
-        Haptics.click()
-        game.flash(ANTIDOTE_GREEN, 0.16f)
-        game.burst3d(tmp.set(x, y, z), ANTIDOTE_GREEN, n = 16, speed = 4f, size = 0.1f, life = 0.6f, gravity = -3f)
-        game.burst3d(tmp, Color.WHITE, n = 8, speed = 5f, size = 0.07f, life = 0.4f)
     }
 
     /** Coin streak milestone: a chime + a gold flash, no text. */
