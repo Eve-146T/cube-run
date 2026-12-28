@@ -192,10 +192,21 @@ class SettingsView(
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
                 }
             }
+
+            override fun dispatchDraw(canvas: android.graphics.Canvas) {
+                // The page around this list never clips (rising rows need the room), so clip the
+                // viewport here: scrolled cards slip under the title row instead of painting over it.
+                val saved = canvas.save()
+                canvas.clipRect(0, scrollY, width, scrollY + height)
+                super.dispatchDraw(canvas)
+                canvas.restoreToCount(saved)
+            }
         }.apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = OVER_SCROLL_NEVER
-            clipChildren = false; clipToPadding = false
+            // Cards fade away under the title row instead of being cut on a hard line.
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(18f))
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         sync(animate = false)
