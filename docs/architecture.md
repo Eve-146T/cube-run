@@ -209,10 +209,6 @@ minutes of play (the bubble shimmer froze into jerks in the shop). Each
 animated phase is computed on the CPU in double precision, wrapped to whole
 cycles and sent as its own uniform (`BubbleRenderer`, `VoidRenderer`).
 
-The wardrobe's sky takes the colour of the item on show (`game.stage.WardrobeSky`):
-a deep version of its hue, eased round the colour wheel on every swap, with a
-calm slate for colourless items. The results keep the world's tint.
-
 ## Falls
 
 Losing the road in Outer Space (a rift in the glass, or swiping off its edge)

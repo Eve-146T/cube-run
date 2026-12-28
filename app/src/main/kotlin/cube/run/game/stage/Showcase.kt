@@ -20,8 +20,7 @@ import kotlin.math.sin
 
 /**
  * The stage the wardrobe, the shop and the results use: the cube floating
- * in a deep sky (world-tinted on the results, the item's own colour in the
- * wardrobe: [WardrobeSky]) with a ring of sparkles, and — on the results
+ * in a deep, world-tinted sky with a ring of sparkles, and — on the results
  * and in the shop — a sunburst spinning behind it, centred on it. Nothing
  * snaps: the wardrobe's categories morph into each other (the bubble
  * inflates around the cube, the cube glides out onto its trail loop and
@@ -57,9 +56,6 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private val spark = Color()
     private val rayCol = Color()
     private val tmp = Vector3()
-    /** The wardrobe's sky takes the colour of the item on show; the results keep the world's tint. */
-    private val wardrobeSky = WardrobeSky()
-    private var wardrobe = false
     private val tmpCol = Color()
     private val demos = Demos(game, player, bubble)
     private val void = VoidShow(game, player)
@@ -95,16 +91,12 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         demos.reset()
         gift.reset()
         skyTopSave.set(bgTop); skyBottomSave.set(bgBottom)
-        wardrobe = Stage.mode == Stage.SKINS
         if (shop) {
             // The shop's own candy sky, whatever world you came from: grape, the opposite of the
             // butter sheet under it, deepening downwards, with butter rays and sparkles.
             hsvInto(stageTop, SHOP_HUE, 0.62f, 0.80f)
             hsvInto(stageBottom, SHOP_HUE + 6f, 0.80f, 0.46f)
             hsvInto(spark, 46f, 0.45f, 1f)
-        } else if (Stage.mode == Stage.SKINS) {
-            wardrobeSky.snap(game.time, tint)
-            wardrobeSky.update(0f, game.time, tint, stageTop, stageBottom, spark)
         } else {
             hsvInto(stageTop, tint - 20f, 0.65f, 0.42f)
             hsvInto(stageBottom, tint + 20f, 0.75f, 0.10f)
@@ -138,7 +130,6 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         }
         enterT += dt
         shopMix = Stage.shopProgress
-        if (wardrobe) wardrobeSky.update(dt, time, baseHue, stageTop, stageBottom, spark)
         if (shop) {
             val gesture = Stage.shopPlayRequests.getAndSet(0)
             if (gesture != 0 && shopMix == 1f && !demos.running && !gift.active) {
