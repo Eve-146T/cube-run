@@ -184,9 +184,10 @@ inertia. These cosmetic requests cross to the render thread through
 demos, and never change stock or progress. The touch area stays inside the
 showroom so the cards retain their normal scrolling behavior.
 
-Taps while the cube is in the air stack its lift (up to a top speed), so
-tapping fast enough throws it off the top of the screen. When a launched
-cube comes back down it slams into the strip: a boom, a heavy haptic, a
+Every tap restarts the cube's hop, so quick, steady tapping keeps it
+climbing; once the whole cube is above the top edge of the screen it counts
+as launched (about 2.3 units up on a 20:9 phone). When a launched cube
+comes back down it slams into the strip: a boom, a heavy haptic, a
 flash, a short slow motion, a field-of-view punch and a spray of voxel
 debris, then it bounces, spins and settles. The first slam earns the secret
 achievement What Goes Up.

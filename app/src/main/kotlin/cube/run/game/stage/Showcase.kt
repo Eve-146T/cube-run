@@ -144,9 +144,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
                     Stage.SHOP_LEFT -> playVelocity = -1000f
                     Stage.SHOP_RIGHT -> playVelocity = 1000f
                     else -> {
-                        val kick = when (gesture) { Stage.SHOP_UP -> 3.8f; Stage.SHOP_DOWN -> 1.8f; else -> 2.8f }
-                        // In the air, taps stack: keep at it and the cube climbs out of the showroom.
-                        playLiftVelocity = if (playLift > 0.02f) min(MAX_LIFT_SPEED, max(0f, playLiftVelocity) + kick * 1.25f) else kick
+                        playLiftVelocity = when (gesture) { Stage.SHOP_UP -> 3.8f; Stage.SHOP_DOWN -> 1.8f; else -> 2.8f }
                         playVelocity = 240f
                     }
                 }
@@ -161,6 +159,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             val wasUp = playLift > 0f
             playLift = max(0f, playLift + playLiftVelocity * dt - 7f * dt * dt)
             playLiftVelocity = if (playLift > 0f) playLiftVelocity - 14f * dt else 0f
+            // Each tap restarts the hop, so only quick, steady tapping climbs this far: the whole cube above the top edge.
             if (!launched && playLift > 1.5f && offScreen()) launched = true
             if (launched && !whistled && playLiftVelocity < 0f) { whistled = true; SoundFx.play("fall", rate = 1.7f, vol = 0.8f) } // here it comes
             if (wasUp && playLift == 0f && launched) {
@@ -335,7 +334,5 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private companion object {
         /** The shop showroom's grape. */
         const val SHOP_HUE = 262f
-        /** Stacked taps never fling the cube faster than this (units/s): it still comes back. */
-        const val MAX_LIFT_SPEED = 16f
     }
 }
