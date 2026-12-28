@@ -706,6 +706,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         clearHardwareFocus()
         Stage.homeScreen = false
         runStarted = true
+        pausable = true
         runPauseResumes = 0
         removeCallbacks(pollAchievements)
         postDelayed(pollAchievements, 500)
@@ -728,9 +729,19 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
 
     // ------------------------------------------------------------- pause
 
+    /** Off while a crash plays out: no pause card over the wreck. */
+    private var pausable = true
+
+    fun setPausable(on: Boolean) {
+        if (pausable == on) return
+        pausable = on
+        if (!runStarted || runOver != null || pauseSheet != null) return
+        if (on) { pauseChip.visibility = VISIBLE; Anim.popIn(pauseChip, 0, 0.6f) } else pauseChip.visibility = INVISIBLE
+    }
+
     /** Freeze the run under the pause card. No-op unless a run is live. */
     fun pause(animate: Boolean = true) {
-        if (!runStarted || runOver != null || pauseSheet != null) return
+        if (!runStarted || !pausable || runOver != null || pauseSheet != null) return
         clearHardwareFocus()
         Stage.paused = true
         achievementToast.setRunActive(false)
@@ -811,7 +822,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach { removeView(it) }
         runOver = null
         if (!keepPauseCard) pauseSheet = null
-        runStarted = false; runPauseResumes = 0
+        runStarted = false; runPauseResumes = 0; pausable = true
         page?.let { it.visibility = INVISIBLE }; page = null
         achievementToast.reset(); jackpotCounter.reset(); bonusVisited.clear()
         Anim.cancelTree(topBox); topBox.visibility = GONE; pauseChip.visibility = GONE

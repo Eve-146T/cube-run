@@ -178,6 +178,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     // smooth-control gesture state (positional steering within one continuous touch)
     private var smoothAnchorX = 0f
     private var smoothAnchorLane = 1
+    /** Last told to the HUD: the pause chip is hidden while the cube is down. */
+    private var pausable = true
     private var smoothVAccum = 0f
     private var sideBounces = 0
     private var smoothWall = 0
@@ -975,6 +977,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             deathT = min(deathT + dt, 2.5f)
             if (!gameOverShown && (if (voidFall.active) voidFall.done else deathT >= deathAnimTime)) { gameOverShown = true; session.gameOver() }
         }
+        if (dead == pausable) { pausable = !dead; session.setPausable(pausable) }
         val mv = spd * dt
         dist += mv
         if (started && !dead) session.distanceCovered(dist.toInt())

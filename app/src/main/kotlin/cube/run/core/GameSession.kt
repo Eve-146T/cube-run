@@ -50,6 +50,8 @@ interface GameSession {
     fun distanceCovered(metres: Int) {}
     fun runSeconds(seconds: Int) {}
     fun runCrashed(seconds: Float) {}
+    /** False while the cube is down: the crash plays out, nothing to pause. */
+    fun setPausable(on: Boolean) {}
 
     /** Bank the cumulative run total now, without advancing a jackpot presentation on the HUD. */
     fun bankRunCoins(total: Int) {}
