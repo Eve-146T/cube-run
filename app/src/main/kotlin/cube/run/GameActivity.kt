@@ -133,23 +133,24 @@ open class GameActivity : AndroidApplication() {
 
         // Debug builds only: adb shortcuts for testing individual sections and worlds.
         if (BuildConfig.DEBUG) {
-            if (intent.hasExtra("section") || intent.hasExtra("pillworld") || intent.hasExtra("spaceworld") || intent.hasExtra("bonusnow"))
+            if (intent.hasExtra("section") || intent.hasExtra("pillworld") || intent.hasExtra("spaceworld") || intent.hasExtra("loopworld") || intent.hasExtra("bonusnow"))
                 Settings.leavePerformanceCourse()
             // Opt-in APK preset: survives launcher starts and RESTART without adb extras.
             if (BuildConfig.JACKPOT_TEST_WORLD && !Settings.performanceCourse) {
                 Settings.setDevMode(true)
                 Progress.enterDev()
                 Settings.testSection = 56 // MOTHERLODE: an obstacle-free field of coins.
-                Settings.testPillWorld = false; Settings.testSpaceWorld = false
+                Settings.testPillWorld = false; Settings.testLoopWorld = -1
                 Settings.testBonus = -1
                 Settings.testBonusNow = -1
                 Progress.buy(cube.run.data.Wardrobe.CUBE, 1)
                 Progress.equip(cube.run.data.Wardrobe.CUBE, 1)
             }
             if (intent.getBooleanExtra("dev", false) && !Settings.devMode) { Settings.setDevMode(true); Progress.enterDev() }
-            intent.getIntExtra("section", -2).let { if (it >= -1) { Settings.testSection = it; Settings.testPillWorld = false; Settings.testSpaceWorld = false } }
+            intent.getIntExtra("section", -2).let { if (it >= -1) { Settings.testSection = it; Settings.testPillWorld = false; Settings.testLoopWorld = -1 } }
             if (intent.hasExtra("pillworld")) Settings.testPillWorld = intent.getBooleanExtra("pillworld", false)
-            if (intent.hasExtra("spaceworld")) Settings.testSpaceWorld = intent.getBooleanExtra("spaceworld", false)
+            if (intent.hasExtra("spaceworld")) Settings.testLoopWorld = if (intent.getBooleanExtra("spaceworld", false)) cube.run.data.Bonus.SPACE else -1
+            intent.getIntExtra("loopworld", -2).let { if (it >= -1) Settings.testLoopWorld = it }
             intent.getIntExtra("bonus", -2).let { if (it >= -1) Settings.testBonus = it }
             intent.getIntExtra("world", -2).let { if (it >= -1) Settings.testWorld = it }
             intent.getIntExtra("boxes", -1).let { if (it >= 0) Settings.testBoxes = it }
