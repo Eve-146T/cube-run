@@ -92,8 +92,9 @@ No obstacle hue comes within 50° of the road tiles it stands on
 ## Test tools
 
 Dev mode (debug builds only, this launch only): free coins, a pickup every few rows (boxes
-included), and an END RUN button on the pause card so the results and box
-stage can be reached from any run. The section explorer loops one section;
+included), a bubble on a double tap even with none in stock, and an END RUN
+button on the pause card so the results and box stage can be reached from any
+run. The section explorer loops one section;
 on its own it lays no pickups.
 
 ## The start

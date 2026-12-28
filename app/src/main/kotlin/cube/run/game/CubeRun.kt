@@ -788,7 +788,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     /** Try to spend a stocked bubble (double tap). Returns true when one went up. */
     private fun tryBubble(): Boolean {
         if (!live() || !bubble.ready) return false
-        if (!zen && !Progress.useBubble(runSkin.bubbleSaveChance)) { fx.emptyStock(); return false } // Zen bubbles are free
+        // Zen bubbles are free; so is one at an empty stock in developer mode, to test saves on any run.
+        if (!zen && !Progress.useBubble(runSkin.bubbleSaveChance) && !Settings.devMode) { fx.emptyStock(); return false }
         session.setBubbles(Progress.bubbles)
         bubble.activate(player.px, player.py)
         refreshJumpAbility()
