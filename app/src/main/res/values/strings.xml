@@ -28,6 +28,7 @@
     <string name="cd_sections">Section explorer</string>
     <string name="dev_crash_now" translatable="false">Crash now</string>
     <string name="dev_crash_later" translatable="false">Crash in 30 seconds</string>
+    <string name="dev_end_run" translatable="false">END RUN (DEV)</string>
     <string name="cd_back">Back</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_prev">Previous skin</string>
