@@ -97,7 +97,7 @@ button on the pause card so the results and box stage can be reached from any
 run. The section explorer loops one section;
 on its own it lays no pickups.
 
-The section explorer's TEST WORLDS start the run inside the red pill's test road
+The section explorer's TEST WORLDS, a section of their own above the sections, start the run inside the red pill's test road
 or any bonus world (`Settings.testLoopWorld`, `--ei loopworld N` from adb; every
 portal then leads back to it). A new world appears there with its `Bonus.all` entry.
 

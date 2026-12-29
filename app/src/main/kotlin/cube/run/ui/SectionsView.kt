@@ -234,7 +234,7 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
             } while (built < pending.size && System.nanoTime() < deadline)
             if (built < pending.size) { postOnAnimation(this); return }
             for (c in listOf(familyColumn, tierColumn)) {
-                c.body.addView(worlds())
+                c.body.addView(worlds(), 0) // its own section, first: whole worlds before single sections
                 c.scroll.addView(c.body)
                 c.fold()
             }
@@ -516,11 +516,16 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
         }
     }
 
-    /** The test worlds: whole runs on loop rather than one section. */
+    /** The test worlds, a section of their own above the sections: whole runs on loop rather than one section. */
     private fun worlds(): View = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        addView(kit.text(kit.ctx.getString(R.string.text_test_worlds), 12f, Theme.INK_SOFT, 700, Gravity.START).apply {
-            setPadding(dp(6f), dp(22f), dp(6f), dp(8f))
+        setPadding(dp(8f), dp(4f), dp(8f), dp(6f))
+        background = kit.cardDrawable(Theme.lighten(Theme.GRAPE, 0.78f), Theme.GRAPE, 20f)
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(14f)
+        }
+        addView(kit.text(kit.ctx.getString(R.string.text_test_worlds), 16f, Theme.INK, 800, Gravity.START).apply {
+            setPadding(dp(6f), dp(10f), dp(6f), dp(10f))
         })
         fun add(b: View) = addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(4f), 0, dp(4f), dp(10f))
