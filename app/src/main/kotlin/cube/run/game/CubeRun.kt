@@ -320,12 +320,12 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (Settings.devMode && Settings.testBoxes > 0) { boxesRun = Settings.testBoxes; session.setBoxes(boxesRun) } // dev: boxes to open
         track.portalPool = when {
             Settings.performanceCourse -> emptyList()
-            Settings.testSpaceWorld -> listOf(Bonus.SPACE)
+            Settings.testLoopWorld >= 0 -> listOf(Settings.testLoopWorld)
             Settings.testBonus >= 0 -> listOf(Settings.testBonus)
             Settings.devMode -> Bonus.all.map { it.id }
             else -> Bonus.unlocked(Scores.best("cuberun")).map { it.id }
         }
-        track.portalEvery = if (Settings.devMode || Settings.testSpaceWorld) 28 else 110 - 14 * Progress.level(Progress.PORTALS) // dev: portals galore too
+        track.portalEvery = if (Settings.devMode || Settings.testLoopWorld >= 0) 28 else 110 - 14 * Progress.level(Progress.PORTALS) // dev: portals galore too
         powerUps.reset(); redPill.reset()
         if (BuildConfig.DEBUG && BuildConfig.JACKPOT_TEST_WORLD && !Settings.performanceCourse) {
             track.portalPool = emptyList()
@@ -345,7 +345,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         track.tier = curTier
         val oldCount = Lanes.count
         val startBonus = when {
-            Settings.testSpaceWorld -> Bonus.SPACE // section explorer: Outer Space from the first row
+            Settings.testLoopWorld >= 0 -> Settings.testLoopWorld // section explorer: inside the world from the first row
             Settings.devMode -> Settings.testBonusNow
             else -> Bonus.NONE
         }

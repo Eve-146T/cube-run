@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import cube.run.core.Haptics
 import cube.run.core.SoundFx
+import cube.run.data.Bonus
 import cube.run.data.Settings
 import cube.run.game.track.Sect
 import cube.run.game.track.SectionFamily
@@ -233,7 +234,7 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
             } while (built < pending.size && System.nanoTime() < deadline)
             if (built < pending.size) { postOnAnimation(this); return }
             for (c in listOf(familyColumn, tierColumn)) {
-                c.body.addView(worlds())
+                c.body.addView(worlds(), 0) // its own section, first: whole worlds before single sections
                 c.scroll.addView(c.body)
                 c.fold()
             }
@@ -277,21 +278,21 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
     private fun render() { renderStatus(); markChosen() }
 
     private fun renderStatus() {
-        val key = listOf(Settings.testSection, Settings.testPillWorld, Settings.testSpaceWorld, Settings.performanceCourse)
+        val key = listOf(Settings.testSection, Settings.testPillWorld, Settings.testLoopWorld, Settings.performanceCourse)
         if (statusKey == key) return
         statusKey = key
         status.removeAllViews()
         val chosen = Sections.byId(Settings.testSection)
-        if (chosen == null && !Settings.testPillWorld && !Settings.testSpaceWorld) { status.visibility = GONE; return }
+        if (chosen == null && !Settings.testPillWorld && Settings.testLoopWorld < 0) { status.visibility = GONE; return }
         status.visibility = VISIBLE
         val ctx = kit.ctx
         val (title, line) = when {
             Settings.performanceCourse -> ctx.getString(R.string.performance_test_title) to ctx.getString(R.string.performance_test_description)
             Settings.testPillWorld -> ctx.getString(R.string.text_red_pill_test) to ctx.getString(R.string.text_pills_on_loop_clear_middle_lane)
-            Settings.testSpaceWorld -> ctx.getString(R.string.text_testing, ctx.getString(R.string.text_outer_space)) to ctx.getString(R.string.text_space_on_loop)
+            Settings.testLoopWorld >= 0 -> ctx.getString(R.string.text_testing, ctx.gameText(Bonus.get(Settings.testLoopWorld).name)) to ctx.getString(R.string.text_world_on_loop)
             else -> ctx.getString(R.string.text_testing, ctx.gameText(chosen!!.name)) to ctx.getString(R.string.text_the_run_plays_only_this_section_on_loop_no_pickups)
         }
-        if (chosen != null && !Settings.testPillWorld && !Settings.testSpaceWorld && !Settings.performanceCourse)
+        if (chosen != null && !Settings.testPillWorld && Settings.testLoopWorld < 0 && !Settings.performanceCourse)
             status.addView(SectionThumbView(activity, chosen).apply { background = thumbFloor(6f) },
                 LinearLayout.LayoutParams(dp(44f), dp(54f)).apply { marginEnd = dp(10f) })
         status.addView(LinearLayout(activity).apply {
@@ -302,7 +303,7 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
         status.addView(kit.button(kit.ctx.getString(R.string.text_play_normally), Theme.PLAY, UiKit.Size.SMALL) {
             val wasPerformance = Settings.performanceCourse
             Settings.leavePerformanceCourse()
-            Settings.testPillWorld = false; Settings.testSpaceWorld = false
+            Settings.testPillWorld = false; Settings.testLoopWorld = -1
             Settings.testSection = -1
             Settings.testBonus = -1; Settings.testBonusNow = -1
             if (wasPerformance && reloadMenu != null) reloadMenu.invoke() else render()
@@ -482,7 +483,7 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
         setOnClickListener {
             val wasPerformance = Settings.performanceCourse
             Settings.leavePerformanceCourse()
-            Settings.testPillWorld = false; Settings.testSpaceWorld = false
+            Settings.testPillWorld = false; Settings.testLoopWorld = -1
             Settings.testSection = s.id
             SoundFx.play("tap"); Haptics.click()
             if (wasPerformance && reloadMenu != null) reloadMenu.invoke() else close()
@@ -491,7 +492,7 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
 
     /** The chosen section's card wears a mint ring and its ON LOOP tag. */
     private fun markChosen() {
-        val chosen = if (Settings.testPillWorld || Settings.testSpaceWorld) -1 else Settings.testSection
+        val chosen = if (Settings.testPillWorld || Settings.testLoopWorld >= 0) -1 else Settings.testSection
         if (markedSection == chosen) return
         for (id in listOf(markedSection, chosen)) {
             val on = id == chosen
@@ -515,32 +516,46 @@ class SectionsView(activity: Activity, kit: UiKit, private val reloadMenu: (() -
         }
     }
 
-    /** The test worlds: whole runs on loop rather than one section. */
+    /** The test worlds, a section of their own above the sections: whole runs on loop rather than one section. */
     private fun worlds(): View = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        addView(kit.text(kit.ctx.getString(R.string.text_test_worlds), 12f, Theme.INK_SOFT, 700, Gravity.START).apply {
-            setPadding(dp(6f), dp(22f), dp(6f), dp(8f))
+        setPadding(dp(8f), dp(4f), dp(8f), dp(6f))
+        background = kit.cardDrawable(Theme.lighten(Theme.GRAPE, 0.78f), Theme.GRAPE, 20f)
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(14f)
+        }
+        addView(kit.text(kit.ctx.getString(R.string.text_test_worlds), 16f, Theme.INK, 800, Gravity.START).apply {
+            setPadding(dp(6f), dp(10f), dp(6f), dp(10f))
         })
-        fun add(b: View, last: Boolean = false) = addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(dp(4f), 0, dp(4f), if (last) 0 else dp(10f))
+        fun add(b: View) = addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(4f), 0, dp(4f), dp(10f))
         })
         if (cube.run.BuildConfig.DEBUG) add(kit.button(kit.ctx.getString(R.string.performance_test_start), Theme.CYAN, UiKit.Size.SMALL) {
             Settings.selectPerformanceCourse()
             reloadMenu?.invoke() ?: close()
         }.apply { tag = "performance_test_start" })
         add(kit.button(kit.ctx.getString(R.string.text_red_pill), Theme.MINT, UiKit.Size.SMALL) {
-            val wasPerformance = Settings.performanceCourse
-            Settings.leavePerformanceCourse()
-            Settings.testPillWorld = true; Settings.testSpaceWorld = false
-            Settings.testSection = -1; Settings.testBonus = -1; Settings.testBonusNow = -1
-            if (wasPerformance && reloadMenu != null) reloadMenu.invoke() else close()
-        })
-        add(kit.button(kit.ctx.getString(R.string.text_outer_space), Theme.GRAPE, UiKit.Size.SMALL) {
-            val wasPerformance = Settings.performanceCourse
-            Settings.leavePerformanceCourse()
-            Settings.testSpaceWorld = true; Settings.testPillWorld = false
-            Settings.testSection = -1; Settings.testBonus = -1; Settings.testBonusNow = -1
-            if (wasPerformance && reloadMenu != null) reloadMenu.invoke() else close()
-        }.apply { tag = "space_world_test" }, last = true)
+            pick { Settings.testPillWorld = true }
+        }.apply { tag = "pill_world_test" })
+        // Every bonus world, two to a row: the run starts inside it and every portal leads back.
+        for (pair in Bonus.all.chunked(2)) addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for (w in pair) addView(kit.button(kit.ctx.gameText(w.name).uppercase(), Theme.hsv(w.hue, .45f, 1f), UiKit.Size.SMALL) {
+                pick { Settings.testLoopWorld = w.id }
+            }.apply { tag = "loop_world_${w.id}" }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(4f); marginEnd = dp(4f)
+            })
+            if (pair.size == 1) addView(View(activity), LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = dp(4f); marginEnd = dp(4f) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+    }
+
+    /** A test world replaces whatever was on loop. */
+    private fun pick(choose: () -> Unit) {
+        val wasPerformance = Settings.performanceCourse
+        Settings.leavePerformanceCourse()
+        Settings.testPillWorld = false; Settings.testLoopWorld = -1
+        Settings.testSection = -1; Settings.testBonus = -1; Settings.testBonusNow = -1
+        choose()
+        if (wasPerformance && reloadMenu != null) reloadMenu.invoke() else close()
     }
 }
