@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector3
 import cube.run.core.Gdx3DGame
 import cube.run.core.Haptics
+import cube.run.ui.ScreenShake
 import cube.run.core.SoundFx
 import cube.run.core.Stage
 import cube.run.core.hsvInto
@@ -44,6 +45,8 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private var playLiftVelocity = 0f
     /** Tapped clean off the top of the screen: when it comes back down, it lands with a boom. */
     private var launched = false
+    /** How high the cube got since it last stood on the strip: the slam's size. */
+    private var peak = 0f
     private var whistled = false
     /** 1 → 0 after the slam: the field of view punches out and settles. */
     private var slam = 0f
@@ -93,7 +96,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         shopSpin = 0f
         rayAngle = game.time * 14f
         playYaw = 0f; playVelocity = 0f; playLift = 0f; playLiftVelocity = 0f
-        launched = false; whistled = false; slam = 0f
+        launched = false; whistled = false; slam = 0f; peak = 0f
         trailMix = 0f; bubbleMix = 0f; kickV = 0f; kickA = 0f; turn = 0f; pop = 0f; wide = 0f
         demos.reset()
         gift.reset()
@@ -162,11 +165,13 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             val pull = if (launched && playLiftVelocity < 0f) 46f else 14f
             playLiftVelocity = if (playLift > 0f) playLiftVelocity - pull * dt else 0f
             // Each tap restarts the hop, so only quick, steady tapping climbs this far: the whole cube above the top edge.
-            if (!launched && playLift > 1.5f && offScreen()) launched = true
+            if (!launched && playLift > LAUNCH_MIN && offScreen()) launched = true
+            peak = if (playLift > 0f) max(peak, playLift) else 0f
             if (launched && !whistled && playLiftVelocity < 0f) { whistled = true; SoundFx.play("fall", rate = 1.7f, vol = 0.8f) } // here it comes
             if (wasUp && playLift == 0f && launched) {
                 launched = false; whistled = false
-                if (shopMix == 1f) slamDown()
+                if (shopMix == 1f) slamDown(peak)
+                peak = 0f
             }
         }
         slam = max(0f, slam - dt * 3f)
@@ -239,24 +244,28 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
      * A boom, a flash, its colour and gold blown out in chunks, a field-of-view punch and a
      * moment of slow motion, then it bounces up dazed, spinning, and carries on.
      */
-    private fun slamDown() {
-        SoundFx.play("boom", rate = 0.75f, vol = 1f); SoundFx.play("boom", rate = 1.3f, vol = 0.7f)
+    private fun slamDown(height: Float) {
+        // Just over the top edge is a thump; the higher it was thrown, the bigger the blast.
+        val k = ((height - LAUNCH_LIFT) / (BIG_SLAM_LIFT - LAUNCH_LIFT)).coerceIn(0f, 1f)
+        SoundFx.play("boom", rate = 0.95f - 0.2f * k, vol = 0.55f + 0.45f * k); SoundFx.play("boom", rate = 1.3f, vol = 0.3f + 0.4f * k)
         SoundFx.play("pop", rate = 0.5f, vol = 0.8f)
-        Haptics.blast()
-        game.flash(hsvInto(slamCol, 36f, 0.55f, 1f), 0.7f)
-        game.shake(0.45f)
-        game.slowMo(0.04f, 0.06f) // a split-second freeze on impact, then everything flies at full speed
+        Haptics.blast(k)
+        ScreenShake.kick((3f + 11f * k) * com.badlogic.gdx.Gdx.graphics.density, (260 + 280 * k).toLong())
+        game.flash(hsvInto(slamCol, 36f, 0.55f, 1f), 0.25f + 0.45f * k)
+        game.shake(0.12f + 0.33f * k)
+        if (k > 0.3f) game.slowMo(0.04f, 0.02f + 0.05f * k) // a big one freezes a split second, then everything flies
         tmp.set(player.px, player.py - 0.3f, 0f)
-        game.burst3d(tmp, player.trailCol(), n = 36, speed = 11f, size = 0.22f, life = 1.2f)
-        game.burst3d(tmp, gold, n = 26, speed = 9f, size = 0.14f, life = 1f)
-        game.burst3d(tmp, hsvInto(slamCol, 18f, 0.9f, 1f), n = 20, speed = 7f, size = 0.17f, life = 0.8f)
-        game.burst3d(tmp, Color.WHITE, n = 18, speed = 14f, size = 0.09f, life = 0.5f)
+        val n = 0.3f + 0.7f * k
+        game.burst3d(tmp, player.trailCol(), n = (36 * n).toInt(), speed = 6f + 5f * k, size = 0.22f, life = 1.2f)
+        game.burst3d(tmp, gold, n = (26 * n).toInt(), speed = 5f + 4f * k, size = 0.14f, life = 1f)
+        game.burst3d(tmp, hsvInto(slamCol, 18f, 0.9f, 1f), n = (20 * n).toInt(), speed = 4f + 3f * k, size = 0.17f, life = 0.8f)
+        game.burst3d(tmp, Color.WHITE, n = (18 * n).toInt(), speed = 8f + 6f * k, size = 0.09f, life = 0.5f)
         for (i in 0 until 10) { // a ring of dust rolling out along the floor
             val a = i * 0.628f
-            game.burst3d(tmp.set(player.px + 0.7f * cos(a), player.py - 0.5f, 0.7f * sin(a)), spark, n = 3, speed = 5f, size = 0.12f, life = 0.6f, gravity = 2f)
+            game.burst3d(tmp.set(player.px + 0.7f * cos(a), player.py - 0.5f, 0.7f * sin(a)), spark, n = 1 + (2 * k).toInt(), speed = 3f + 2f * k, size = 0.12f, life = 0.6f, gravity = 2f)
         }
-        slam = 1f; pop = 1.6f
-        playLiftVelocity = 4.2f; playVelocity = 1500f // up it bounces, spinning, dazed
+        slam = 0.35f + 0.65f * k; pop = 0.8f + 0.8f * k
+        playLiftVelocity = 2.4f + 1.8f * k; playVelocity = 700f + 800f * k // up it bounces, spinning, dazed
         cube.run.data.Progress.bestMetric("what_goes_up", 1)
     }
 
@@ -337,5 +346,11 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private companion object {
         /** The shop showroom's grape. */
         const val SHOP_HUE = 262f
+        /** Never launched below this lift, whatever the screen. */
+        const val LAUNCH_MIN = 1.5f
+        /** About where a 20:9 phone loses the cube over its top edge: the smallest slam. */
+        const val LAUNCH_LIFT = 2.3f
+        /** A throw this high or higher gets the full blast. */
+        const val BIG_SLAM_LIFT = 8f
     }
 }

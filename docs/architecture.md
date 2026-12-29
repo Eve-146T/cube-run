@@ -188,8 +188,10 @@ Every tap restarts the cube's hop, so quick, steady tapping keeps it
 climbing; once the whole cube is above the top edge of the screen it counts
 as launched (about 2.3 units up on a 20:9 phone). When a launched cube
 comes back down, falling hard, it slams into the strip: a boom, a
-rumbling blast haptic, a flash, a split-second freeze, a camera shake, a
-field-of-view punch and a spray of voxel debris, then it bounces, spins and settles. The first slam earns the secret
+rumbling blast haptic, a flash, the whole screen shaking (`ui.ScreenShake`),
+a field-of-view punch and a spray of voxel debris, all sized by how high
+it was thrown: just over the top edge is a thump, eight units up the full
+blast with a split-second freeze, then it bounces, spins and settles. The first slam earns the secret
 achievement What Goes Up.
 
 ## Rendering notes

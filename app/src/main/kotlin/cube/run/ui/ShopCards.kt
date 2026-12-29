@@ -253,7 +253,8 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
             duration = 60_000; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
             addUpdateListener {
                 if (!holdSnapshot) {
-                    turn = it.animatedValue as Float
+                    // One slow turn on the clock, not from where the animator started: reopening the shop never snaps the rays back.
+                    turn = (android.os.SystemClock.uptimeMillis() % 60_000L) * (360f / 60_000f)
                     if (isShown) Anim.repaint(this@MysteryCard)
                 }
             }

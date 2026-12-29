@@ -321,6 +321,7 @@ open class GameActivity : AndroidApplication() {
         // doesn't need Activity's action-bar initialization; Window still sends
         // onContentChanged and requests insets for the entire game/HUD tree.
         window.setContentView(root)
+        cube.run.ui.ScreenShake.attach(root)
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val decor = window.decorView as android.view.ViewGroup
             // DecorView forces status-bar consumption in split screen even with
