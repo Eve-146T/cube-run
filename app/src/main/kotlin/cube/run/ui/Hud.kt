@@ -46,6 +46,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     }
 
     companion object {
+        private val WARM_PAGES = listOf("settings", "achievements", "wardrobe")
+        private val WARM_WITH_SECTIONS = listOf("settings", "sections", "achievements", "wardrobe")
         /** Intent extra: begin the run on the first frame (RESTART). */
         const val EXTRA_AUTOSTART = "autostart"
         const val EXTRA_IDLE_BOT = "idle_bot"
@@ -102,7 +104,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (!isAttachedToWindow || (page != null && page !is SettingsView) || languageSheet != null || updateNotes != null || runStarted || runOver != null) return
             if (afterUpdateNotesEntrance(this)) return
             if (width == 0 || height == 0) { postOnAnimation(this); return }
-            for (name in listOf("settings", "sections", "achievements", "wardrobe")) {
+            for (name in if (warmSections) WARM_WITH_SECTIONS else WARM_PAGES) {
                 val key = pageCacheKey(name)
                 val old = cachedPages[name]
                 if (old != null && old.view === page) continue
@@ -528,7 +530,17 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         menu.bringToFront() // corner controls return above the sheet instead of flashing out from beneath it
     }
     private fun openWardrobe() = openCached("wardrobe")
-    private fun openSettings() = openCached("settings")
+    private fun openSettings() {
+        // The section explorer opens only from Settings' debug card: warm it once that is in reach,
+        // not during launch, where painting its hundreds of rows held up the menu's first seconds.
+        // It starts after Settings' own entrance has played.
+        if (cube.run.BuildConfig.DEBUG && !warmSections) {
+            warmSections = true
+            removeCallbacks(preparePages); postDelayed(preparePages, 600)
+        }
+        openCached("settings")
+    }
+    private var warmSections = false
 
     /** Debug: the section explorer replaces the settings page (its Back returns to the menu). */
     private fun openSectionsFromSettings() {
