@@ -357,6 +357,7 @@ internal class AchievementCards(
             "icarus", "juggernaut" -> Theme.SKY
             "poltergeist" -> Theme.GRAPE
             "sky_sweeper" -> Theme.GRAPE
+            "head_over_heels" -> Theme.SKY
             "full_throttle" -> DEEP
             "tweaks" -> Theme.MINT
             "shard_hunter", "insomniac", "globetrotter", "shardsmith", "very_silent_treatment", "secret" -> DEEP

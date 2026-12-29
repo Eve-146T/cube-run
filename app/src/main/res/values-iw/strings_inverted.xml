@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_inverted">הפוך</string>
+    <string name="game_inverted_blurb">הכול הפוך. אפילו אתם.</string>
+    <string name="achievement_head_over_heels">על הראש</string>
+    <string name="achievement_goal_head_over_heels">אספו 30 מטבעות הפוכים בריצה אחת.</string>
+</resources>

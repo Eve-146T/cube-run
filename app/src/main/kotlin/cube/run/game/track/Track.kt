@@ -11,6 +11,7 @@ import cube.run.game.Player
 import cube.run.game.space.SpaceCoins
 import cube.run.game.space.SpaceSections
 import cube.run.game.space.SpaceSpacing
+import cube.run.game.inverted.InvertedSections
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -117,6 +118,10 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      */
     var speed = 12.4f
     private var spaceIntro = false   // the first section through the Space portal is its intro
+    private var invertedStage = 0    // the Inverted world's visit: 0 the way in, 1 its trick, then calm
+    private var headstandNext = true // its tricks take turns, the headstand first
+    /** A trick is on in the Inverted world: its gates have opened and not yet closed. */
+    private var trickOn = false
     private var cometStep = 0        // where a comet wake's weave has got to
 
     private fun ml(l: Int) = if (mirror) 2 - l else l
@@ -146,6 +151,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         runScore = 0; jetOffers = 0; boxOffers = 0; bonusBoxProgress = 0; shardOffers = 0; pillOwed = false; pillHoldRows = 0
         bonus = Bonus.NONE; bonusRowsLeft = 0; rowsSincePortal = 0; portalPending = Bonus.NONE
         spaceIntro = false; cometStep = 0
+        invertedStage = 0; headstandNext = true; trickOn = false
         this.coinTrailChance = coinTrailChance
         pillWorld = if (Settings.testPillWorld) PillTestWorld(fx) else null
         pillWorld?.let { it.reset(rows, hue); return }
@@ -263,6 +269,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         bonus = id
         bonusRowsLeft = if (id == Bonus.NONE) 0 else Bonus.get(id).rows
         spaceIntro = id == Bonus.SPACE
+        invertedStage = 0
         wideSafe = curSafe + 1 // same physical lane when the two outer lanes unfold
         wideDirection = if (rnd.nextBoolean()) 1 else -1
         wideRows = 0
@@ -278,12 +285,13 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             Step.isJump(prevKind) -> jumpRecoverGap   // we were airborne — give room to land
             else -> dodgeGap
         }
-        return when {
+        val gap = when {
             code == Step.PORTAL || prevKind == Step.PORTAL || bonus == Bonus.FLOAT -> max(recover, 12f)
             code == Step.EM -> max(recover, breatherGap)
             code == Step.WIDE || bonus == Bonus.HILLS -> max(recover, jumpRecoverGap)
             else -> recover
         }
+        return if (bonus == Bonus.INVERTED && prevKind != -1) InvertedSections.gap(code, prevKind, speed, gap, trickOn) else gap
     }
 
     /** The section explorer alone shows the section bare: no pickups. Dev mode showers them instead. */
@@ -293,6 +301,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private fun pickSection(): Sect {
         Sections.byId(Settings.testSection)?.takeIf { bonus != Bonus.FLOAT || it in Sections.floatPool }?.let { return it }
         if (bonus == Bonus.SPACE) return pickSpaceSection()
+        if (bonus == Bonus.INVERTED) return pickInvertedSection()
         if (Settings.devMode && bonus == Bonus.NONE) return Sections.devPool[devSectIdx++ % Sections.devPool.size]
         if (!introServed) { introServed = true; return Sections.intro }
         sectsSinceBreather++
@@ -304,6 +313,20 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             else -> Sections.lib.filter { it.tier <= tier && it.id != lastSectId }
         }
         if (pool.isEmpty()) pool = if (bonus == Bonus.FLOAT) Sections.floatPool else Sections.lib.filter { it.tier <= tier }
+        var total = 0f; for (s in pool) total += s.weight
+        var r = rnd.nextFloat() * total
+        var chosen = pool[pool.size - 1]
+        for (s in pool) { r -= s.weight; if (r <= 0f) { chosen = s; break } }
+        lastSectId = chosen.id
+        return chosen
+    }
+
+    /** The Inverted world's visit: its way in, one trick, then calm sections until the exit. */
+    private fun pickInvertedSection(): Sect {
+        val stage = invertedStage++
+        if (stage == 0) return InvertedSections.intro
+        if (stage == 1) return (if (headstandNext) InvertedSections.headstand else InvertedSections.lookingGlass).also { headstandNext = !headstandNext }
+        val pool = InvertedSections.calmOpen(tier, lastSectId)
         var total = 0f; for (s in pool) total += s.weight
         var r = rnd.nextFloat() * total
         var chosen = pool[pool.size - 1]
@@ -406,6 +429,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         when {
             code == Step.EM -> { /* open row — a beat of rest */ }
             code == Step.CF -> { /* open row — coins in every lane (layCoins) */ }
+            InvertedSections.isTwist(code) -> trickOn = InvertedSections.opens(code) // open row: a twist gate (row.twist)
             code == Step.JP -> obs.add(fx.wall(hue))
             code == Step.DK -> obs.add(fx.over(hue))
             code == Step.VD -> fx.addTar(0, 2, hue, obs)
@@ -479,6 +503,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         }
         val row = Row(z, obs)
         row.safeLane = curSafe
+        if (InvertedSections.isTwist(code)) row.twist = code
         row.needsLaunch = Step.isTall(code)
         // A void's later slices continue it: one hazard, one row of the stretch, one point.
         val continued = Step.isVoidSlice(code) && prevKind == code
@@ -739,6 +764,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private fun layPickup(row: Row, code: Int) {
         if (cube.run.BuildConfig.DEBUG && cube.run.BuildConfig.JACKPOT_TEST_WORLD) return
         if (noPickups() || Step.isPlatform(code) || Step.isPad(code) || Step.isTall(code) || code == Step.RF || bonus == Bonus.FLOAT) return
+        if (bonus == Bonus.INVERTED && (trickOn || InvertedSections.isTwist(code))) return // a trick is enough to take in
         val galore = Settings.devMode // dev mode: a pickup every few rows, boxes included, so everything can be tried
         if (!galore && (rowsSpawned < pickupMinRows || rowsSincePickup < pickupSpacing)) return
         if (galore && rowsSincePickup < 3) return

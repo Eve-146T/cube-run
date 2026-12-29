@@ -350,6 +350,17 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 c.save(); c.rotate(40f, 31f, 18f); icon(JetIcon(), 13f, -2f, 38f); c.restore()
                 sparkle(6f, 8f, 4.5f)
             }
+            "head_over_heels" -> {
+                // A coin standing on its head, with the turn it took looping over it.
+                paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 5f
+                rect.set(7f, 4f, 41f, 38f)
+                for (pass in 0..1) {
+                    paint.color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
+                    canvas.save(); if (pass == 0) canvas.translate(0f, 2.5f); canvas.drawArc(rect, 200f, 230f, false, paint); canvas.restore()
+                }
+                lipped(Theme.WHITE) { shape(5f, 12f, 14.5f, 13f, 8f, 21f) }
+                canvas.save(); canvas.rotate(180f, 24f, 26f); icon(CoinIcon(), 13f, 15f, 22f); canvas.restore()
+            }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.
                 fun sheet() {

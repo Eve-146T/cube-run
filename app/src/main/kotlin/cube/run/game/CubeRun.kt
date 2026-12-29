@@ -21,6 +21,7 @@ import cube.run.data.Settings
 import cube.run.game.stage.GiftStage
 import cube.run.game.stage.Showcase
 import cube.run.game.space.SpaceWorld
+import cube.run.game.inverted.InvertedWorld
 import cube.run.game.track.Coin
 import cube.run.game.track.ZenDissolve
 import cube.run.game.track.Debris
@@ -101,6 +102,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val scenery = Scenery(this, rnd)
     private val worlds = WorldRunner(this, scenery, rnd)
     private val space = SpaceWorld(this)
+    private val inverted = InvertedWorld(this)
     private var lastPx = 0f          // the cube's x last frame (the space camera banks with its glide)
     private val gift = GiftStage(this)
     private val showcase = Showcase(this, player, bubble)
@@ -257,7 +259,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         coinsRun = 0; coinsRunF = 0.0; boxesRun = 0; coinStreak = 0; coinPitch = 0; lastCoinT = -9f
         powerUps.reset(); redPill.reset(); bubble.reset(); shownBubbleCooldown = 0
         track.rows.clear(); debris.clear(); zenDissolve.clear()
-        space.reset(); worlds.hold = false
+        space.reset(); inverted.reset(); invert = 0f; mirrorX = 1f; worlds.hold = false
         rnd.reset()
         worlds.reset()
         scenery.init(worlds.world)
@@ -352,12 +354,13 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         obstacles.roadHue = roadHue(startBonus)
         track.reset(coinTrailChance = 0.2f, hue = worldHue(), initialBonus = startBonus)
         prepareToxicCoins()
-        space.reset()
+        space.reset(); inverted.reset(); invert = 0f; mirrorX = 1f
         if (!track.isPillTest && startBonus >= 0) { // debug: begin inside a bonus world
             bonus = startBonus
             player.remapLane(oldCount, Lanes.count)
             Terrain.set(bonus == Bonus.HILLS)
             if (bonus == Bonus.SPACE) space.enter(Random.nextInt(), instant = true)
+            if (bonus == Bonus.INVERTED) inverted.enter(instant = true)
             session.setBonus(bonus)
         }
         session.runStarted()
@@ -636,6 +639,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (dead || coin.taken || coin.missed) return
         coin.taken = true
         if (coin.flight != 0 && coin.flight == sweepFlight && !coin.toxic) sweepTaken++
+        if (bonus == Bonus.INVERTED && inverted.flipped) session.worldFeat("head_over_heels", ++inverted.coinsFlipped)
         if (Skins.Ability.COAL !in runSkin.abilities || coin.gem) session.coinPickedUp()
         if (coin.toxic && Skins.Ability.TOXIC_FORTUNE in runSkin.abilities) {
             die()
@@ -821,7 +825,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (!Settings.smoothControl || !live() || jackpot.active || Stage.paused || Stage.mode != Stage.NONE || player.steppedOff) return
         refreshJumpAbility()
         val laneTravel = sw * (0.32f - 0.20f * Settings.smoothSensitivity) // finger px per lane
-        val rawTarget = smoothAnchorLane + ((x - smoothAnchorX) / laneTravel).roundToInt()
+        val turned = bonus == Bonus.INVERTED
+        val rawTarget = smoothAnchorLane + ((x - smoothAnchorX) * (if (turned) inverted.dragX else 1f) / laneTravel).roundToInt()
         val target = rawTarget.coerceIn(0, Lanes.last)
         val fromLane = player.lane
         if (player.moveToLane(target)) session.userLaneSwipe(fromLane, target)
@@ -829,7 +834,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (wall != 0 && wall != smoothWall) sideBounce(wall)
         smoothWall = wall
         val vStep = sw * (0.16f - 0.08f * Settings.smoothSensitivity)
-        if (abs(dy) > abs(dx)) smoothVAccum += dy else smoothVAccum *= 0.6f
+        if (abs(dy) > abs(dx)) smoothVAccum += if (turned && inverted.jumpsOnly) -abs(dy) else dy else smoothVAccum *= 0.6f
         if (smoothVAccum <= -vStep) { smoothVAccum = 0f; player.jump() }
         else if (smoothVAccum >= vStep) { smoothVAccum = 0f; player.downAction() }
     }
@@ -850,7 +855,11 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     override fun smoothSwipeEnabled(): Boolean = Settings.smoothControl
     override fun multiSwipeEnabled(): Boolean = Settings.multiSwipe
 
-    override fun onSwipe(dir: Int) {
+    /** A swipe as the player made it on screen: the Inverted world may turn it round first. */
+    override fun onSwipe(dir: Int) = steer(if (bonus == Bonus.INVERTED) inverted.steer(dir) else dir)
+
+    /** A swipe in the road's own directions (the idle pilot plans in these). */
+    private fun steer(dir: Int) {
         if (session.isOver || dead || jackpot.active || Stage.paused || gift.active || showcase.active) return
         if (!started || Stage.mode != Stage.NONE || player.steppedOff) { return }
         refreshJumpAbility()
@@ -916,6 +925,9 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (Stage.mode == Stage.BOX) {
             if (!gift.active) gift.enter(bgTop, bgBottom)
         } else if (gift.active) gift.exit()
+        if (gift.active || Stage.mode == Stage.SKINS || Stage.mode == Stage.RESULT || Stage.mode == Stage.SHOP) {
+            invert = 0f; mirrorX = 1f // the stages are drawn in their own colours, the right way round
+        }
         if (gift.active) {
             gift.update(dt, time)
             gift.aimCamera(cam)
@@ -949,7 +961,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (idlePilot.active && live()) idlePilot.drive(time - dt, spd, timeScale, track,
             player.pilotBody(powerUps.jet.left),
             if (runT >= 1.5f) cube.run.bot.JetMotion(difficulty.speed() * runSkin.speedMultiplier,
-                jetBoost, if (player.flying) powerUps.jet.left else 0f) else null, ::onSwipe)
+                jetBoost, if (player.flying) powerUps.jet.left else 0f) else null, ::steer)
         if (jackpot.active) { tickJackpot(dt); if (jackpot.active) return }
         if (Stage.endRun) { Stage.endRun = false; if (live()) crash() } // dev tool: END RUN from the pause card
 
@@ -994,7 +1006,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (kaleido > 0.001f) {
             kaleidoHue += dt * 70f
             rig.roll = 7f * kaleido * sin(time * 1.1f)
-        } else rig.roll += (space.bank(glide) - rig.roll) * min(1f, dt * 4f)
+        } else rig.roll += (space.bank(glide) + inverted.roll - rig.roll) * min(1f, dt * 4f)
         rig.wide += ((if (Lanes.count > 3) 1f else 0f) - rig.wide) * min(1f, dt * 2f)
         if (started && !dead && !Settings.devMode) {
             val t = difficulty.tier()
@@ -1085,6 +1097,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         // ---- obstacle rows: move, collide, score; coins: magnet + collect; pickups
         track.scroll(mv, time, dt)
         space.tick(dt, mv, time, alive = !dead)
+        inverted.tick(dt, if (dt > 0f) mv / dt else track.speed, track)
+        invert = inverted.screenInvert; mirrorX = inverted.mirrorX
         worlds.hold = space.inside
         fx.stardust = bonus == Bonus.SPACE
         debris.update(dt, mv)
@@ -1124,6 +1138,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         val pull = if (powerUps.magnet.active) 7.5f else 0f // only a MAGNET pulls; otherwise you have to touch them
         for (row in track.rows) {
             if (row.portal >= 0 && started && !dead && row.z > 0f) crossPortal(row)
+            if (row.twist != 0 && started && !dead && row.z > 0f) { inverted.twist(row.twist); row.twist = 0 }
             if (started && !dead && abs(row.z) < 0.95f) {
                 for (ob in row.obs) {
                     if (ob.type == ObType.PAD) { // a springboard: harmless, launches you when you run onto it
@@ -1205,12 +1220,14 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private fun crossPortal(row: Row) {
         val oldCount = Lanes.count
         val wasSpace = bonus == Bonus.SPACE
+        if (bonus == Bonus.INVERTED) inverted.exit()
         val id = track.crossPortal(row)
         bonus = id
         player.remapLane(oldCount, Lanes.count)
         if (id == Bonus.NONE) player.hover = false
         Terrain.set(id == Bonus.HILLS)
         session.setBonus(id)
+        if (id == Bonus.INVERTED) inverted.enter()
         if (id == Bonus.SPACE || wasSpace) { // into space and out: a warp, not a bang
             if (id == Bonus.SPACE) space.enter(Random.nextInt()) else space.exit()
             fx.warp(if (id == Bonus.SPACE) space.neon else hsvInto(tmpCol, 200f, 0.5f, 1f))
@@ -1229,6 +1246,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     override fun renderHud(shapes: ShapeRenderer, w: Float, h: Float) {
         if (gift.active || showcase.active || dead || Stage.paused || jackpot.active) return
         powerUps.drawBars(shapes, w, h, time, if (bubble.active) bubble.timer else null, redPill.timer)
+        inverted.renderHud(shapes, w, h)
     }
 
     override fun renderWorldBatched() {
@@ -1268,6 +1286,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         zenDissolve.render()
         val wind = if (dead) 0f else ((spd - 13f) / 15f).coerceIn(0f, 1f)
         scenery.biome.veil = redPill.blend
+        inverted.renderGates(track, time)
         renderProbe?.invoke("roadside")
         scenery.render(if (player.flying) 1f else wind, time)
         if (backdrop) space.sky.render(time, if (dead) 0f else ((spd - 8f) / 20f).coerceIn(0f, 1f))

@@ -47,6 +47,8 @@ interface GameSession {
     fun skySwept() {}
     /** A red pill ran its whole course without a crash. */
     fun redPillSurvived() {}
+    /** A bonus world's feat ([value] for counted ones): the achievement metric [id] reached it this run. */
+    fun worldFeat(id: String, value: Int = 1) {}
     fun distanceCovered(metres: Int) {}
     fun runSeconds(seconds: Int) {}
     fun runCrashed(seconds: Float) {}

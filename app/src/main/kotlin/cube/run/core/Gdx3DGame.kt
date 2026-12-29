@@ -153,6 +153,14 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     private var flashColor = Color(1f, 1f, 1f, 0f)
     /** 0..1: the Calm filter, a soft haze over the 3D scene (heavier towards the sky) that mutes its colours. */
     var calmWash = 0f
+    /** 0..1: the Inverted world's colour flip, over the whole 3D scene (see [cube.run.core.gfx.Inversion]). */
+    var invert = 0f
+    /**
+     * The 3D picture's horizontal scale: 1 normally, −1 reflected (the Inverted world's looking
+     * glass), passing through 0 as it folds over. Faces wind the other way while it is negative.
+     */
+    var mirrorX = 1f
+    private val mirrorM = Matrix4()
     private val mistLow = Color(.95f, .94f, .92f, 0f)
     private val mistHigh = Color(.97f, .96f, .95f, 0f)
     private val camSave = Vector3()
@@ -384,6 +392,11 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         cam.viewportWidth = sw.toFloat()
         cam.viewportHeight = sh.toFloat()
         cam.update()
+        val mirrored = mirrorX < 0.999f
+        if (mirrored) {
+            cam.combined.mulLeft(mirrorM.setToScaling(mirrorX, 1f, 1f))
+            if (mirrorX < 0f) Gdx.gl.glFrontFace(GL20.GL_CW)
+        }
 
         val draw0 = System.nanoTime()
         renderProbe?.invoke("backdrop")
@@ -443,7 +456,13 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         renderProbe?.invoke("hud")
 
         if (shaken) cam.position.set(camSave)
+        if (mirrored && mirrorX < 0f) Gdx.gl.glFrontFace(GL20.GL_CCW)
 
+        if (invert > 0.004f) {
+            Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
+            shapes.projectionMatrix = uiMatrix.setToOrtho2D(0f, 0f, sw.toFloat(), sh.toFloat())
+            cube.run.core.gfx.Inversion.draw(shapes, sw.toFloat(), sh.toFloat(), invert)
+        }
         // Flash overlay + screen-space HUD.
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
