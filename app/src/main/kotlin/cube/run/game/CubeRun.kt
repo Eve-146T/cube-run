@@ -102,7 +102,9 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val startWarp = StartWarp()
     private val scenery = Scenery(this, rnd)
     private val worlds = WorldRunner(this, scenery, rnd)
-    private val space = SpaceWorld(this)
+    // Built on the GL thread when the scene first starts: its voxel planets take a good part of
+    // the launch intro's budget if the main thread builds them inside onCreate.
+    internal val space by lazy { SpaceWorld(this) }
     private val inverted = InvertedWorld(this)
     private var lastPx = 0f          // the cube's x last frame (the space camera banks with its glide)
     private val gift = GiftStage(this)

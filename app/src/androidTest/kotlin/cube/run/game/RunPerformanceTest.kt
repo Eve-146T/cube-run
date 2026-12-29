@@ -237,7 +237,7 @@ class RunPerformanceTest {
                             track.forceBonus(Bonus.SPACE)
                             field(Track::class.java, "bonusRowsLeft").setInt(track, 1_000_000)
                             field(CubeRun::class.java, "bonus").setInt(game, Bonus.SPACE)
-                            val space = field(CubeRun::class.java, "space").get(game) as cube.run.game.space.SpaceWorld
+                            val space = (game as CubeRun).space
                             val belt = cube.run.game.space.SpaceTrip(0).weather.first { it.kind == cube.run.game.space.SpaceTrip.BELT || it.kind == cube.run.game.space.SpaceTrip.SHOWER }
                             space.enter(0, instant = true)
                             field(space.javaClass, "travelled").setFloat(space, (belt.from + belt.to) / 2f)

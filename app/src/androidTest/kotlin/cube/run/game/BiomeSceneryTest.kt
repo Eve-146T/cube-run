@@ -446,7 +446,7 @@ class BiomeSceneryTest {
                             (field(game, CubeRun::class.java, "track") as Track).rows.clear()
                             (field(game, CubeRun::class.java, "worlds") as cube.run.game.world.WorldRunner).reset(world.id)
                             scenery.init(world, seed = 146)
-                            val outer = field(game, CubeRun::class.java, "space") as cube.run.game.space.SpaceWorld
+                            val outer = (game as CubeRun).space
                             outer.reset()
                             if (space) { outer.enter(146, instant = true); outer.tick(0.016f, 0f, game.time, true) }
                             repeat(20) { scenery.scroll(5f); scenery.tick(0.25f, 5f) }
@@ -490,7 +490,7 @@ class BiomeSceneryTest {
                             previous = now
                         }
                     }
-                    if (space) gl { game -> (field(game, CubeRun::class.java, "space") as cube.run.game.space.SpaceWorld).reset() }
+                    if (space) gl { game -> ((game as CubeRun).space).reset() }
                     android.util.Log.i("BIOME_POP", "${if (space) "Outer Space" else world.name}: frames with a solid jump, without the fade-in ${jumps[0]}, with it ${jumps[1]} " +
                         "(largest ${pops[0]} / ${pops[1]} px)")
                 }
