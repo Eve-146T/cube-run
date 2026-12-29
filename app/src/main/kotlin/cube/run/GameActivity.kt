@@ -387,7 +387,14 @@ open class GameActivity : AndroidApplication() {
         // already finishing at onPause. One paused first and destroyed later (backgrounded, then
         // reclaimed or recreated) would otherwise stay reachable through them with the whole game.
         graphics?.clearManagedCaches()
-        super.onDestroy()
+        try {
+            super.onDestroy()
+        } catch (e: NullPointerException) {
+            // libGDX starts its keyboard helper from a post in onResume and closes it last in
+            // onDestroy, after Activity.onDestroy. Recreated before that post ran (a language or
+            // display change during launch), the helper has no view yet: nothing is left to close.
+            if (e.stackTrace.none { it.className.contains("KeyboardHeightProvider") }) throw e
+        }
     }
 
     /** Edge to edge with every system bar hidden (they come back with a swipe and hide again). */
