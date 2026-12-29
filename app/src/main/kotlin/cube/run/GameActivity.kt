@@ -301,6 +301,30 @@ open class GameActivity : AndroidApplication() {
         root.addView(gameView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         if (::hud.isInitialized) root.addView(hud, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         openingTouch?.let { root.addView(it, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        // Back into a kept run: the launch picture stays up, exactly as Android drew it,
+        // until the frozen run is on screen beneath it, then melts into it. No black cut, no pop.
+        val thawCover = if (thawing != null) View(this).apply {
+            background = getDrawable(R.drawable.launch_background)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            isClickable = true // nothing under it can be tapped before the run is there
+        } else null
+        thawCover?.let { root.addView(it, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        var thawSplash: View? = null
+        var thawRevealed = false
+        fun revealThaw() {
+            if (thawRevealed || isFinishing || isDestroyed) return
+            thawRevealed = true
+            val fade = 340L
+            val ease = android.view.animation.DecelerateInterpolator(1.6f)
+            thawSplash?.let { splash ->
+                splash.animate().alpha(0f).scaleX(1.12f).scaleY(1.12f).setDuration(fade).setInterpolator(ease)
+                    .withEndAction { if (android.os.Build.VERSION.SDK_INT >= 31) (splash as android.window.SplashScreenView).remove() }.start()
+            }
+            thawSplash = null
+            thawCover?.animate()?.alpha(0f)?.scaleX(1.12f)?.scaleY(1.12f)?.setDuration(fade)?.setInterpolator(ease)
+                ?.withEndAction { root.removeView(thawCover) }?.start()
+            if (::hud.isInitialized) hud.animate().alpha(1f).setStartDelay(fade - 80L).setDuration(240L).start()
+        }
         var splashHandoff = false
         var sceneReady = false
         fun revealScene() {
@@ -319,13 +343,17 @@ open class GameActivity : AndroidApplication() {
                             revealScene()
                         } }
                     }).also { it.install() }
+            } else if (thawCover != null) splashScreen.setOnExitAnimationListener { splash ->
+                // Hold Android's splash too, and fade it with the cover once the run is drawn.
+                if (thawRevealed) splash.remove() else thawSplash = splash
             } else splashScreen.setOnExitAnimationListener { it.remove() }
         }
         game.onSceneFrame = { runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             sceneReady = true
             revealScene()
-            if (thawing != null && ::hud.isInitialized && hud.alpha == 0f) hud.animate().alpha(1f).setDuration(180L).start()
+            // One more frame in hand before the cover lifts: the first ones can still hitch while shaders warm.
+            if (thawCover != null) root.postDelayed({ revealThaw() }, 60L)
             if (launchOpening) root.postDelayed({
                 if (!isFinishing && !isDestroyed && !::hud.isInitialized) {
                     cube.run.core.LaunchTrace.mark("hud begin")
@@ -345,6 +373,7 @@ open class GameActivity : AndroidApplication() {
         // doesn't need Activity's action-bar initialization; Window still sends
         // onContentChanged and requests insets for the entire game/HUD tree.
         window.setContentView(root)
+        if (thawCover != null) root.postDelayed({ revealThaw() }, 5_000L) // the run never drew: show what there is
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val decor = window.decorView as android.view.ViewGroup
             // DecorView forces status-bar consumption in split screen even with
