@@ -197,6 +197,7 @@ class GameHostSession(
         runAlive = seconds
         if (seconds % 10 == 0) Progress.bestMetric("long_con", seconds)
     }
+    override fun setPausable(on: Boolean) { ui { it.setPausable(on) } }
     override fun runCrashed(seconds: Float) {
         if (runHasStarted && !over.get() && seconds < 2f) Progress.addMetric("stage_fright")
     }

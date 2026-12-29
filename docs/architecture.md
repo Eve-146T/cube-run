@@ -33,7 +33,8 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   (`UiKit`, candy buttons/chips, outlined text, segment bars, icons in
   `Icons`), `Anim` (the motion vocabulary), `Page`/`Sheet` (full-screen page
   and floating card bases), `Hud` (in-run HUD + page host), `MainMenu`,
-  `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet`, `RunOverFlow`,
+  `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet` (RESUME, RESTART,
+  MENU; no pausing while a crash plays out, `GameSession.setPausable`), `RunOverFlow`,
   `CelebrationView`, `PayFx` (coins flying from the balance into the button
   you pressed: every purchase pays where you tapped).
 
@@ -58,9 +59,11 @@ a detached shop page after the menu entrance; opening reuses it if prices
 and stock still match, otherwise it builds a fresh page. Preparation never
 changes the 3D stage or captures touches.
 
-Leaving results starts the menu activity immediately. The existing window
-crossfade keeps the results visible until the new menu is ready, without
-waiting for a separate outgoing page animation before launching it.
+Leaving results and MENU reset the live host (`GameActivity.returnToMenu`):
+no new activity, surface or renderer. The results or the pause card stay until
+the GL thread has reset the run and drawn the menu's first scene frame, then
+the menu shows at once, so it never stands over the frozen run. RESTART waits
+for the new run's first frame the same way.
 
 ## Collision
 
@@ -89,8 +92,9 @@ No obstacle hue comes within 50° of the road tiles it stands on
 ## Test tools
 
 Dev mode (debug builds only, this launch only): free coins, a pickup every few rows (boxes
-included), and an END RUN button on the pause card so the results and box
-stage can be reached from any run. The section explorer loops one section;
+included), a bubble on a double tap even with none in stock, and an END RUN
+button on the pause card so the results and box stage can be reached from any
+run. The section explorer loops one section;
 on its own it lays no pickups.
 
 ## The start

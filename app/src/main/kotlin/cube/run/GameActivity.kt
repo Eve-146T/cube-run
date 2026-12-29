@@ -69,15 +69,16 @@ open class GameActivity : AndroidApplication() {
     private var foreground = false
     private var pauseAfterReset = false
 
-    /** Keep the pause card over the live surface until the new run has been submitted. */
-    fun restartFromPause() {
+    /** Keep the pause card over the live surface until the new run has been submitted.
+     * The dev idle bot restarts the same way after a crash, and keeps playing. */
+    fun restartFromPause(idleBot: Boolean = false) {
         if (returningToMenu || isFinishing || isDestroyed) return
         returningToMenu = true
         pauseAfterReset = false
         hud.beginPauseRestart()
         com.badlogic.gdx.Gdx.app.postRunnable {
             hostSession.resetToMenu()
-            game.restartRun()
+            game.restartRun(idleBot)
             game.afterNextSceneFrame {
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
@@ -97,9 +98,13 @@ open class GameActivity : AndroidApplication() {
         com.badlogic.gdx.Gdx.app.postRunnable {
             hostSession.resetToMenu()
             game.resetToMenu()
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
-                returningToMenu = false
+            // Like RESTART: the pause card or the results stay until the menu's scene is drawn,
+            // so the menu never shows over the frozen run before the cut to its world.
+            game.afterNextSceneFrame {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
+                    returningToMenu = false
+                }
             }
         }
     }

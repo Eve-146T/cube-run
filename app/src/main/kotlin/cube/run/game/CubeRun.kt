@@ -178,6 +178,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     // smooth-control gesture state (positional steering within one continuous touch)
     private var smoothAnchorX = 0f
     private var smoothAnchorLane = 1
+    /** Last told to the HUD: the pause chip is hidden while the cube is down. */
+    private var pausable = true
     private var smoothVAccum = 0f
     private var sideBounces = 0
     private var smoothWall = 0
@@ -271,10 +273,11 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     // --------------------------------------------------------------- events
 
     /** Start over without recreating the Android host, surface, or renderer. GL thread only. */
-    fun restartRun() {
+    fun restartRun(idleBot: Boolean = false) {
         resetToMenu()
         Stage.homeScreen = false
         start()
+        if (idleBot && Settings.devMode) idlePilot.start(time)
     }
 
     private fun live() = started && !dead && !session.isOver
@@ -786,7 +789,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     /** Try to spend a stocked bubble (double tap). Returns true when one went up. */
     private fun tryBubble(): Boolean {
         if (!live() || !bubble.ready) return false
-        if (!zen && !Progress.useBubble(runSkin.bubbleSaveChance)) { fx.emptyStock(); return false } // Zen bubbles are free
+        // Zen bubbles are free; so is one at an empty stock in developer mode, to test saves on any run.
+        if (!zen && !Progress.useBubble(runSkin.bubbleSaveChance) && !Settings.devMode) { fx.emptyStock(); return false }
         session.setBubbles(Progress.bubbles)
         bubble.activate(player.px, player.py)
         refreshJumpAbility()
@@ -975,6 +979,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             deathT = min(deathT + dt, 2.5f)
             if (!gameOverShown && (if (voidFall.active) voidFall.done else deathT >= deathAnimTime)) { gameOverShown = true; session.gameOver() }
         }
+        if (dead == pausable) { pausable = !dead; session.setPausable(pausable) }
         val mv = spd * dt
         dist += mv
         if (started && !dead) session.distanceCovered(dist.toInt())

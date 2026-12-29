@@ -256,7 +256,6 @@ object Trails {
     fun get(id: Int): Trail = all.getOrElse(id) { all[0] }
 }
 
-/** The three wardrobe categories, so menus and rewards can talk about "a skin of kind X". */
 /**
  * Shards: three kinds of crystal that only mystery boxes drop (1 to 30 at a
  * time). Collect enough of one kind and its skin unlocks in the wardrobe.
@@ -270,6 +269,7 @@ object Shards {
     fun get(id: Int): Kind = all.getOrElse(id) { all[0] }
 }
 
+/** The three wardrobe categories, so menus and rewards can talk about "a skin of kind X". */
 object Wardrobe {
     const val CUBE = 0
     const val BUBBLE = 1

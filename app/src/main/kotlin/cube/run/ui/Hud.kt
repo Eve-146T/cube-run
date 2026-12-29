@@ -706,6 +706,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         clearHardwareFocus()
         Stage.homeScreen = false
         runStarted = true
+        pausable = true
         runPauseResumes = 0
         removeCallbacks(pollAchievements)
         postDelayed(pollAchievements, 500)
@@ -728,9 +729,19 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
 
     // ------------------------------------------------------------- pause
 
+    /** Off while a crash plays out: no pause card over the wreck. */
+    private var pausable = true
+
+    fun setPausable(on: Boolean) {
+        if (pausable == on) return
+        pausable = on
+        if (!runStarted || runOver != null || pauseSheet != null) return
+        if (on) { pauseChip.visibility = VISIBLE; Anim.popIn(pauseChip, 0, 0.6f) } else pauseChip.visibility = INVISIBLE
+    }
+
     /** Freeze the run under the pause card. No-op unless a run is live. */
     fun pause(animate: Boolean = true) {
-        if (!runStarted || runOver != null || pauseSheet != null) return
+        if (!runStarted || !pausable || runOver != null || pauseSheet != null) return
         clearHardwareFocus()
         Stage.paused = true
         achievementToast.setRunActive(false)
@@ -764,13 +775,13 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     // ------------------------------------------------------------- run over
 
     /** MENU resets the live host. RESTART still launches a new run before finishing this activity. */
-    private fun relaunch(autoStart: Boolean, idleBot: Boolean = false) {
+    private fun relaunch(autoStart: Boolean) {
         if (!autoStart) {
             (activity as GameActivity).returnToMenu()
             return
         }
         SoundFx.play("whoosh", rate = 0.8f)
-        activity.startActivity(Intent(activity, activity.javaClass).putExtra(EXTRA_AUTOSTART, autoStart).putExtra(EXTRA_IDLE_BOT, idleBot))
+        activity.startActivity(Intent(activity, activity.javaClass).putExtra(EXTRA_AUTOSTART, autoStart))
         activity.finish()
     }
 
@@ -811,7 +822,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach { removeView(it) }
         runOver = null
         if (!keepPauseCard) pauseSheet = null
-        runStarted = false; runPauseResumes = 0
+        runStarted = false; runPauseResumes = 0; pausable = true
         page?.let { it.visibility = INVISIBLE }; page = null
         achievementToast.reset(); jackpotCounter.reset(); bonusVisited.clear()
         Anim.cancelTree(topBox); topBox.visibility = GONE; pauseChip.visibility = GONE
@@ -826,8 +837,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         clearHardwareFocus()
         achievementToast.setRunActive(false)
         jackpotCounter.reset()
-        if (Stage.botPlaying && Settings.devMode) {
-            relaunch(autoStart = true, idleBot = true)
+        if (Stage.botPlaying && Settings.devMode) { // the idle bot plays on: straight into the next run on the live host
+            (activity as GameActivity).restartFromPause(idleBot = true)
             return
         }
         if (runOver != null) return

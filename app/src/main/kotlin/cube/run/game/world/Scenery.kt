@@ -26,9 +26,9 @@ object Fog {
         return if (value < 0f) 0f else if (value > 1f) 1f else value
     }
 
-    /** Things come into view: invisible where they are born ([appearFar] and beyond), whole by [appearNear]. */
     /** Off only to measure what the fade-in saves (tests). */
     @JvmField @Volatile var fadeIn = true
+    /** Things come into view: invisible where they are born ([appearFar] and beyond), whole by [appearNear]. */
     const val appearFar = 100f
     const val appearNear = 88f
 
@@ -312,10 +312,10 @@ class Scenery(private val game: Gdx3DGame, private val rnd: Random) {
         }
     }
 
-    /** Roadside pieces stand on the land: when it falls away (Outer Space) they fall with it. */
     /** How much of the post being drawn has come into view (see [Fog.appear]). */
     private var postAlpha = 1f
 
+    /** Roadside pieces stand on the land: when it falls away (Outer Space) they fall with it. */
     private fun postBox(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, col: Color, fog: Float = 0f) =
         game.worldBox(x, y - dropY, z, sx, sy, sz, col, fog, postAlpha)
 

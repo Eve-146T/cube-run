@@ -56,18 +56,35 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     var onSceneFrame: (() -> Unit)? = null
     private var sceneFrameDrawn = false
     @Volatile private var sceneFramesDrawn = 0L
-    private class SceneCallback(val after: Long, val action: () -> Unit)
-    @Volatile private var sceneCallback: SceneCallback? = null
+    /** Waiting scene-frame callbacks, each with the frame count it waits for. Several may wait at
+     * once (a menu return and a caller waiting for the scene); one never replaces another. */
+    private val sceneWaits = ArrayList<Pair<Long, () -> Unit>>(4)
+    @Volatile private var sceneWaiting = false
 
     /** The caller may change the shared opening pose while a GL frame is in flight.
      * Wait past that frame and a newly rendered complete scene, including its swap. */
-    fun afterFreshSceneFrame(action: () -> Unit) {
-        sceneCallback = SceneCallback(sceneFramesDrawn+2, action)
-    }
+    fun afterFreshSceneFrame(action: () -> Unit) = waitForScene(2, action)
 
     /** GL-thread resets happen before drawing, so the next complete scene swap is sufficient. */
-    internal fun afterNextSceneFrame(action: () -> Unit) {
-        sceneCallback = SceneCallback(sceneFramesDrawn+1, action)
+    internal fun afterNextSceneFrame(action: () -> Unit) = waitForScene(1, action)
+
+    private fun waitForScene(frames: Int, action: () -> Unit) {
+        synchronized(sceneWaits) { sceneWaits.add((sceneFramesDrawn + frames) to action); sceneWaiting = true }
+    }
+
+    /** Runs the callbacks whose frame has been drawn. GL thread; allocates nothing when none wait. */
+    private fun runSceneWaits() {
+        if (!sceneWaiting) return
+        var due: (() -> Unit)? = null
+        do {
+            due = null
+            synchronized(sceneWaits) {
+                val i = sceneWaits.indexOfFirst { sceneFramesDrawn >= it.first }
+                if (i >= 0) due = sceneWaits.removeAt(i).second
+                sceneWaiting = sceneWaits.isNotEmpty()
+            }
+            due?.invoke()
+        } while (due != null)
     }
     private var firstFrameDrawn = false
     private var firstFrameReported = false
@@ -294,10 +311,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     // ----------------------------------------------------------------- frame
 
     override fun render() {
-        sceneCallback?.takeIf { sceneFramesDrawn >= it.after }?.let {
-            sceneCallback = null
-            it.action()
-        }
+        runSceneWaits()
         if (sceneFrameDrawn) {
             onSceneFrame?.invoke(); onSceneFrame = null
         }
@@ -644,7 +658,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         disposed = true
         onFirstFrame = null
         onSceneFrame = null
-        sceneCallback = null
+        synchronized(sceneWaits) { sceneWaits.clear(); sceneWaiting = false }
         if (::batch.isInitialized) batch.dispose()
         if (::shapes.isInitialized) shapes.dispose()
         shapeShader?.dispose() // a shader handed to ShapeRenderer stays ours to dispose
