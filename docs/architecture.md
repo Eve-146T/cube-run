@@ -223,7 +223,9 @@ to the view) and never drops below the road: it lets go of the cube quickly,
 so the cube sails on ahead and drops away beneath the glass road (drawn before
 the glass, offset by the `WorldBend` like everything at its depth). Long boxes
 (a rift's frame) are drawn in short pieces, since the bend moves only vertices.
-Coming up just short of a rift's far lip scrambles onto it
+Down in a rift Outer Space lends one air jump to climb back out; above the
+road it grants none (only abilities do). Coming up just short of a rift's
+far lip scrambles onto it
 (`Player.catchLedge`, `RunFx.ledgeCatch`). A tar pit is not a void: touching
 it is an ordinary crash.
 
