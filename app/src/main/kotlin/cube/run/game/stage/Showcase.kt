@@ -158,7 +158,9 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             playVelocity *= keep
             val wasUp = playLift > 0f
             playLift = max(0f, playLift + playLiftVelocity * dt - 7f * dt * dt)
-            playLiftVelocity = if (playLift > 0f) playLiftVelocity - 14f * dt else 0f
+            // A launched cube comes back like a shell, not a feather: it falls hard once it has turned.
+            val pull = if (launched && playLiftVelocity < 0f) 46f else 14f
+            playLiftVelocity = if (playLift > 0f) playLiftVelocity - pull * dt else 0f
             // Each tap restarts the hop, so only quick, steady tapping climbs this far: the whole cube above the top edge.
             if (!launched && playLift > 1.5f && offScreen()) launched = true
             if (launched && !whistled && playLiftVelocity < 0f) { whistled = true; SoundFx.play("fall", rate = 1.7f, vol = 0.8f) } // here it comes
@@ -167,7 +169,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
                 if (shopMix == 1f) slamDown()
             }
         }
-        slam = max(0f, slam - dt * 2.2f)
+        slam = max(0f, slam - dt * 3f)
         val c = cat()
         trailMix += ((if (c == Wardrobe.TRAIL) 1f else 0f) - trailMix) * min(1f, dt * 3.2f)
         bubbleMix += ((if (c == Wardrobe.BUBBLE) 1f else 0f) - bubbleMix) * min(1f, dt * 4.5f)
@@ -240,9 +242,10 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
     private fun slamDown() {
         SoundFx.play("boom", rate = 0.75f, vol = 1f); SoundFx.play("boom", rate = 1.3f, vol = 0.7f)
         SoundFx.play("pop", rate = 0.5f, vol = 0.8f)
-        Haptics.heavy()
-        game.flash(hsvInto(slamCol, 36f, 0.55f, 1f), 0.55f)
-        game.slowMo(0.35f, 0.22f)
+        Haptics.blast()
+        game.flash(hsvInto(slamCol, 36f, 0.55f, 1f), 0.7f)
+        game.shake(0.45f)
+        game.slowMo(0.04f, 0.06f) // a split-second freeze on impact, then everything flies at full speed
         tmp.set(player.px, player.py - 0.3f, 0f)
         game.burst3d(tmp, player.trailCol(), n = 36, speed = 11f, size = 0.22f, life = 1.2f)
         game.burst3d(tmp, gold, n = 26, speed = 9f, size = 0.14f, life = 1f)
@@ -279,7 +282,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
             game.cam.direction.lerp(menuCameraDirection, 1f - shopMix).nor()
             game.cam.up.lerp(menuCameraUp, 1f - shopMix).nor()
             game.cam.fieldOfView += (menuFov - game.cam.fieldOfView) * (1f - shopMix)
-            game.cam.fieldOfView += slam * slam * 9f // the slam punches the shot wide
+            game.cam.fieldOfView += slam * slam * 14f // the slam punches the shot wide
             void.aimCamera(game.cam)
         }
     }

@@ -14,6 +14,7 @@ import android.os.VibratorManager
  * tick   – subtle, for rapid repeated events (movement, counting)
  * click  – standard, for taps/placements
  * heavy  – impactful, for smashes/landings
+ * blast  – an explosion: one hard hit, then a rumble dying away
  * success/fail – game-over flourishes
  * buzz   – custom one-shot
  */
@@ -31,6 +32,9 @@ object Haptics {
     private val heavyEffect = if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
         else VibrationEffect.createOneShot(24, 255)
     private val successEffect = VibrationEffect.createWaveform(longArrayOf(0, 26, 70, 40), intArrayOf(0, 170, 0, 255), -1)
+    // Pulses, not just amplitudes: phones without amplitude control (the Moto G7) still feel the rumble fade.
+    private val blastEffect = VibrationEffect.createWaveform(
+        longArrayOf(0, 90, 25, 70, 35, 50, 45, 35, 55, 20), intArrayOf(0, 255, 0, 220, 0, 170, 0, 120, 0, 80), -1)
     private val failEffect = VibrationEffect.createWaveform(longArrayOf(0, 70, 60, 140), intArrayOf(0, 120, 0, 230), -1)
 
     // Vibrator calls cross Binder and can take several milliseconds on older phones.
@@ -60,6 +64,7 @@ object Haptics {
     fun tick() = submit(tickEffect, 0)
     fun click() = submit(clickEffect, 1)
     fun heavy() = submit(heavyEffect, 2)
+    fun blast() = submit(blastEffect, 3)
 
     fun success() = submit(successEffect, 3)
     fun fail() = submit(failEffect, 3)
