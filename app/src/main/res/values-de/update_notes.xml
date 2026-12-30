@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="update_notes" />
+    <string-array name="update_notes">
+        <item>head_over_heels | Neue Welt: Verkehrt | Ab 500 Punkten kann ein Portal alles auf den Kopf stellen. Weißt du noch, wo oben ist?</item>
+    </string-array>
 </resources>

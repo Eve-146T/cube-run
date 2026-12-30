@@ -10,5 +10,7 @@
 <resources>
     <!-- Notes written for another version are stale: they never pop up. -->
     <string name="update_notes_for" translatable="false">2.9-beta1</string>
-    <string-array name="update_notes" />
+    <string-array name="update_notes">
+        <item>head_over_heels | New world: Inverted | Score 500 and a portal may turn everything inside out. Hold on to which way is up.</item>
+    </string-array>
 </resources>
