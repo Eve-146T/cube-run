@@ -5,6 +5,22 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
 (GL → UI: score, coins, boxes, world, box rewards) and `core.Stage`
 (UI → GL: which stage to show, pause, wardrobe try-ons, open-box requests).
 
+## Modules
+
+- `:core` — the platform-neutral game: everything in `cube.run.game`, `cube.run.core`,
+  `cube.run.data` and the neutral `cube.run.intro` pieces, on plain libGDX. Platform
+  services are seams behind `core.platform`: persistence via `KeyValueStore`s,
+  sample playback via `SoundSink`, rumble via `HapticsDriver`, build flags via
+  `BuildFlags`, crash-report notes via `CrashNotes`.
+- `:app` — the Android host: `GameActivity` + the view-based `ui` package, the
+  splash-screen hand-off, the crash reporter, and the Android implementations of
+  the core seams (`AndroidStores`, `SoundPoolSink`, `AndroidHapticsDriver`).
+- `:desktop` — the Linux desktop host (LWJGL3): keyboard/mouse steering
+  (`DesktopKeys`, the same table as Android's `PhysicalInput`), the minimal text
+  overlay (`DesktopHud`), a file-based `GameSession` (`DesktopSession`) and
+  OpenAL playback (`DesktopSoundSink`). See `desktop/README.md`.
+- `:bot` — the automated pilot (unchanged; `:core` and `:app` depend on it).
+
 ## Packages
 
 - `cube.run` — `App` (service init) and `GameActivity` (libGDX surface + `Hud` on top).

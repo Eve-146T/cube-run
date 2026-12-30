@@ -311,7 +311,7 @@ class WardrobeView(activity: Activity, kit: UiKit, abilityStyle: Int = 0, onClos
 
     private fun equip(category: Int, id: Int) {
         Progress.equip(category, id)
-        if (category == Wardrobe.CUBE) cube.run.intro.LaunchAppearance.remember(activity)
+        if (category == Wardrobe.CUBE) cube.run.intro.rememberLaunchAppearance(activity)
     }
 
     private fun act() {
