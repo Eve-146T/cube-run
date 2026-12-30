@@ -1246,7 +1246,6 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     override fun renderHud(shapes: ShapeRenderer, w: Float, h: Float) {
         if (gift.active || showcase.active || dead || Stage.paused || jackpot.active) return
         powerUps.drawBars(shapes, w, h, time, if (bubble.active) bubble.timer else null, redPill.timer)
-        inverted.renderHud(shapes, w, h)
     }
 
     override fun renderWorldBatched() {

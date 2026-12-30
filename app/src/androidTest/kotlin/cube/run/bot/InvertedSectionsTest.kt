@@ -157,12 +157,12 @@ class InvertedSectionsTest {
         assertEquals(u, t(u, false, true)); assertEquals(d, t(d, false, true))
     }
 
-    /** Ids are save keys: Inverted keeps 7 although main has no 5 or 6, and opens at 850. */
+    /** Ids are save keys: Inverted keeps 7 although main has no 5 or 6, and opens at 500. */
     @Test fun worldIdAndUnlock() {
         assertEquals(Bonus.INVERTED, Bonus.get(Bonus.INVERTED).id)
         assertTrue(Bonus.exists(Bonus.INVERTED)); assertFalse(Bonus.exists(6))
-        assertFalse(Bonus.unlocked(849).any { it.id == Bonus.INVERTED })
-        assertTrue(Bonus.unlocked(850).any { it.id == Bonus.INVERTED })
-        assertEquals(Bonus.INVERTED, Bonus.nextLocked(600)?.id)
+        assertFalse(Bonus.unlocked(499).any { it.id == Bonus.INVERTED })
+        assertTrue(Bonus.unlocked(500).any { it.id == Bonus.INVERTED })
+        assertEquals(Bonus.INVERTED, Bonus.nextLocked(450)?.id)
     }
 }

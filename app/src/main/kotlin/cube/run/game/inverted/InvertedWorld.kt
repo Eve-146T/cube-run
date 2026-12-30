@@ -1,7 +1,6 @@
 package cube.run.game.inverted
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import cube.run.core.Gdx3DGame
 import cube.run.core.Haptics
 import cube.run.core.SoundFx
@@ -18,7 +17,7 @@ import kotlin.math.sin
 /**
  * The Inverted world. Through its portal every colour turns to its opposite over half a
  * second (a final blend pass, [cube.run.core.gfx.Inversion]); after a calm way in, the road
- * plays one trick, announced by a sign at the top of the screen and a gate on the road
+ * plays one trick, announced by a rising tone and a gate on the road
  * [InvertedSections.SIGN_SECONDS] before it lands:
  *
  *  - **Headstand** ([InvertedSections.FLIP]): the camera rolls over and the road runs along
@@ -50,15 +49,11 @@ class InvertedWorld(private val game: Gdx3DGame) {
     /** Coins taken upside down this run (Head Over Heels). */
     var coinsFlipped = 0
 
-    /** The sign of a gate coming up: its code, and how near it is (0 just up … 1 at the cube). */
+    /** The code of a gate coming up, 0 for none. */
     private var incoming = 0
-    private var incomingNear = 0f
-    private var signShown = 0f
-    private var clock = 0f
 
     private val gateA = Color(1f, 0.55f, 0.05f, 1f)   // turns sky blue on the inverted screen
     private val gateB = Color(0.05f, 0.05f, 0.1f, 1f) // turns near white
-    private val sign = Color()
 
     fun enter(instant: Boolean = false) {
         inside = true
@@ -76,7 +71,7 @@ class InvertedWorld(private val game: Gdx3DGame) {
     fun reset() {
         inside = false; invert = 0f
         flipped = false; mirrored = false; flipEase = 0f; mirrorEase = 0f
-        incoming = 0; signShown = 0f; coinsFlipped = 0
+        incoming = 0; coinsFlipped = 0
     }
 
     /** The cube crossed a twist gate. */
@@ -93,9 +88,8 @@ class InvertedWorld(private val game: Gdx3DGame) {
         Haptics.success()
     }
 
-    /** [speed]: how fast the road comes at the cube now, so the sign goes up a fixed time ahead. */
+    /** [speed]: how fast the road comes at the cube now, so the warning sounds a fixed time ahead. */
     fun tick(dt: Float, speed: Float, track: Track) {
-        clock = (clock + dt) % 1000f
         // Half a second: long enough to see it happen, short enough to be a snap.
         invert = if (inside) min(1f, invert + dt / FADE) else max(0f, invert - dt / FADE)
         flipEase = ease(flipEase, flipped, dt)
@@ -111,11 +105,7 @@ class InvertedWorld(private val game: Gdx3DGame) {
             if (r.twist == 0 || r.z > 0f || r.z < -reach) continue
             if (incoming == 0 || r.z > -nearest) { incoming = r.twist; nearest = -r.z }
         }
-        if (incoming != 0) {
-            incomingNear = 1f - nearest / reach
-            if (was == 0) SoundFx.play("rise", rate = 0.7f, vol = 0.35f) // the sign goes up: look
-        }
-        signShown += ((if (incoming != 0) 1f else 0f) - signShown) * min(1f, dt * 8f)
+        if (incoming != 0 && was == 0) SoundFx.play("rise", rate = 0.7f, vol = 0.35f) // a gate is coming: look
     }
 
     /** Eases toward [on] at the pace of the camera's roll (most of the way in about a second). */
@@ -201,54 +191,5 @@ class InvertedWorld(private val game: Gdx3DGame) {
             val dx = dir * (1.2f - abs(k) * 0.4f)
             game.worldBox(x + dx, 2.6f + k * 0.35f, z, 0.34f, 0.34f, 0.34f, col, fog, p)
         }
-    }
-
-    /**
-     * The sign, in screen space over the (inverted) picture: what is coming, pulsing faster
-     * as its gate nears. Drawn after the flip, so it is always in the game's own colours.
-     */
-    fun renderHud(shapes: ShapeRenderer, w: Float, h: Float) {
-        if (signShown < 0.01f || incoming == 0) return
-        val u = min(w, h)
-        val blink = (0.6f + 0.4f * abs(sin(clock * (3f + 6f * incomingNear)))) * signShown
-        val size = u * (0.09f + 0.03f * incomingNear) * (0.6f + 0.4f * signShown)
-        // Over the road ahead, near the horizon: high up the right way round, low down upside down.
-        val y = h * (0.72f - 0.44f * (roll / 180f))
-        sign.set(0f, 0f, 0f, 0.3f * signShown); shapes.color = sign
-        shapes.circle(w / 2f, y, size * 1.55f, 28)
-        when (incoming) {
-            InvertedSections.FLIP, InvertedSections.UNFLIP -> roller(shapes, w / 2f, y, size, blink, if (incoming == InvertedSections.FLIP) 1f else -1f)
-            else -> swap(shapes, w / 2f, y, size, blink)
-        }
-    }
-
-    /** Two arrows, one above the other, pointing opposite ways: left and right trade places. */
-    private fun swap(shapes: ShapeRenderer, cx: Float, cy: Float, s: Float, a: Float) {
-        sign.set(1f, 0.55f, 0.05f, a); shapes.color = sign
-        arrow(shapes, cx, cy + s * 0.55f, s, 1f)
-        sign.set(0.3f, 0.85f, 1f, a); shapes.color = sign
-        arrow(shapes, cx, cy - s * 0.55f, s, -1f)
-    }
-
-    private fun arrow(shapes: ShapeRenderer, cx: Float, cy: Float, s: Float, dir: Float) {
-        shapes.rect(cx - s * 0.6f, cy - s * 0.16f, s * 1.2f, s * 0.32f)
-        if (dir > 0f) shapes.triangle(cx + s * 0.5f, cy + s * 0.45f, cx + s * 0.5f, cy - s * 0.45f, cx + s, cy)
-        else shapes.triangle(cx - s * 0.5f, cy + s * 0.45f, cx - s * 0.5f, cy - s * 0.45f, cx - s, cy)
-    }
-
-    /** A circle of dots turning [dir] (1 over, −1 back), with an arrowhead on it: the world is about to roll. */
-    private fun roller(shapes: ShapeRenderer, cx: Float, cy: Float, s: Float, a: Float, dir: Float) {
-        sign.set(1f, 0.55f, 0.05f, a); shapes.color = sign
-        val turn = dir * clock * 3f
-        for (i in 0 until 9) {
-            val ang = turn + dir * i * 0.6f
-            val d = s * (0.12f + 0.012f * i)
-            shapes.circle(cx + cos(ang) * s, cy + sin(ang) * s, d, 10)
-        }
-        val head = turn + dir * 9 * 0.6f
-        val hx = cx + cos(head) * s; val hy = cy + sin(head) * s
-        val tx = -sin(head) * dir; val ty = cos(head) * dir
-        shapes.triangle(hx + tx * s * 0.45f, hy + ty * s * 0.45f, hx + cos(head) * s * 0.3f, hy + sin(head) * s * 0.3f,
-            hx - cos(head) * s * 0.3f, hy - sin(head) * s * 0.3f)
     }
 }

@@ -24,7 +24,7 @@ object InvertedSections {
     fun isTwist(code: Int) = code in FLIP..UNMIRROR
     fun opens(code: Int) = code == FLIP || code == MIRROR
 
-    /** Seconds of road the sign of a gate is up before the cube reaches it. */
+    /** Seconds of road between a gate's warning tone and the cube reaching it. */
     const val SIGN_SECONDS = 3f
     /** Least seconds between rows: the calm stretches, a trick's rows, before a gate, after one (the view turning), open rows. */
     const val ROW_SECONDS = 0.42f
@@ -38,7 +38,7 @@ object InvertedSections {
     private const val JP = Step.JP; private const val DK = Step.DK; private const val EM = Step.EM
     private const val CF = Step.CF
 
-    /** The way in: open road and lone pillars, about seven seconds to take in the colours before any sign goes up. */
+    /** The way in: open road and lone pillars, about seven seconds to take in the colours before any gate is in sight. */
     val intro = Sect(-40, 0, 1f, "NEGATIVE", intArrayOf(EM, ft(0), EM, ft(2), EM, dg(1), EM, ft(0), EM, ft(2), EM, ft(1)), mirrorable = false)
 
     /** Upside down for about ten seconds: lone pillars, gentle lane changes, a coin field and one wall late on. */

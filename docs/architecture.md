@@ -257,7 +257,7 @@ place lane geometry lives) and tells the game which world it entered:
   the camera 180°, a looking glass folds the picture over into its mirror image
   (`Gdx3DGame.mirrorX` scales the projection; faces wind the other way while it is
   negative). Each trick opens and closes at gates (`Row.twist`) with open road around
-  them, is announced by a sign over the road ahead three seconds before, and holds
+  them, is announced by a rising tone as its gate comes in sight three seconds before, and holds
   about ten seconds. Inside the world rows are spaced in seconds at the current speed
   (`InvertedSections.gap`). Controls follow the screen: the cube goes the way the finger
   goes as it looks; upside down either vertical swipe jumps (a headstand lays no bars).
