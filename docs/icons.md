@@ -28,6 +28,12 @@ How to draw the small pictures: achievement tiles, the "In this update" rows, sh
 - Text in an icon, unless it is the whole point (67), and then in a bold rounded font.
 - Gradients, drop shadows and photoreal shading.
 
+## Saved for later
+
+Liked icons that have no home yet. Reach for these before drawing something new:
+
+- `ui.LotusIcon`: a pink lotus, five petals opening from one point, in the wardrobe's ability style (ink outline). Calm and pretty: a good fit for a patience or calm ability, or an achievement.
+
 ## Reviewing a new icon
 
 Render it on its real tile, beside its neighbours, at the size it ships, before showing it. The art-sheet renderer (`AchievementArtSheetTest`) is a scratch tool: copy it in to render, and never commit it. Try two or three ideas side by side and show the best, with a line on why the others lost.

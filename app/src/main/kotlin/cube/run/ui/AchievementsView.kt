@@ -194,8 +194,11 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         }
         if (hidden.isNotEmpty()) {
             later += { rows.addView(section(activity.getString(R.string.achievement_section_secrets), "${secrets.size - hidden.size} / ${secrets.size}"), sectionParams()) }
-            for ((index, _) in hidden.withIndex()) later += {
-                rows.addView(cards.secretCard(), LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(12f) })
+            for ((index, secret) in hidden.withIndex()) later += {
+                // Dev mode shows what each secret is and asks; players only get its name.
+                val card = if (cube.run.data.Settings.devMode) cards.card(secret, ready.size + medals.size + challenges.size + index, animateFill = !preparing)
+                    else cards.secretCard(secret.definition)
+                rows.addView(card, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(12f) })
             }
         }
         if (done.isNotEmpty()) {
@@ -242,7 +245,8 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         addView(kit.text(activity.getString(R.string.achievement_suggest_body), 15f, Theme.INK_SOFT, 500),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6f) })
         addView(kit.button(activity.getString(R.string.achievement_suggest_button), Theme.SKY) {
-            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SUGGEST_URL)))
+            // A phone without a browser has nothing to open the link: the tap does nothing instead of crashing.
+            runCatching { activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SUGGEST_URL))) }
         }.apply { tag = "achievement_suggest" },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f) })
     }
@@ -313,25 +317,27 @@ class AchievementsView(activity: Activity, kit: UiKit, private val preparing: Bo
         rows.findViewWithTag<android.widget.TextView>(READY_COUNT)?.text = "${states.count { it.claimableTier != null }}"
         val held = scroll.scrollY
         val from = rows.findViewWithTag<View>("achievement_card_${definition.id}")?.height ?: 0
-        rebuild(definition)?.let { settle(it, from) }
+        // Taps stay the list's until the cards below have glided into place: a quick second tap
+        // must not land on the CLAIM that slides under the finger.
+        val card = rebuild(definition)
         scroll.scrollTo(0, held)
-        paying = false
+        if (card == null) paying = false else settle(card, from) { paying = false }
     }
 
     /** The rebuilt [card] eases from the [from] height of the card it replaced to its own, so the cards below glide. */
-    private fun settle(card: View, from: Int) {
-        if (from <= 0 || rows.width == 0) return
+    private fun settle(card: View, from: Int, settled: () -> Unit) {
+        if (from <= 0 || rows.width == 0) return settled()
         card.measure(MeasureSpec.makeMeasureSpec(rows.width - rows.paddingLeft - rows.paddingRight, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val to = card.measuredHeight
-        if (to == from) return
+        if (to == from) return settled()
         val params = card.layoutParams
         params.height = from
         ValueAnimator.ofInt(from, to).apply {
             duration = 260; interpolator = Anim.ease
             addUpdateListener { params.height = it.animatedValue as Int; card.requestLayout(); Anim.repaint(card) }
             addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) { params.height = LinearLayout.LayoutParams.WRAP_CONTENT; card.requestLayout() }
+                override fun onAnimationEnd(animation: android.animation.Animator) { params.height = LinearLayout.LayoutParams.WRAP_CONTENT; card.requestLayout(); settled() }
             })
             Anim.cancelOnDetach(card, this)
             start()

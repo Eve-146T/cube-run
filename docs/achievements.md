@@ -67,8 +67,9 @@ card dips and springs back like a button, with a tap and a tick. Tapping the sam
 quickly adds a wiggle that grows the faster you keep at it.
 
 Secret achievements (`Definition.secret`) stay off the page until earned. A SECRETS section says
-how many are found and shows a locked card for each one still hidden; once earned, a secret
-appears like any other challenge. The first is Very Silent Treatment: a 1,000-point run with
+how many are found and shows a locked card for each one still hidden: its name and the locked
+tile, never what it asks or its own picture (dev mode shows the full card). Once earned, a secret appears like any other
+challenge. The secrets are Neo and Very Silent Treatment, which asks for a 1,000-point run with
 sound, haptics and coin sounds off, no trail, the free cube and bubble, and no starting speed
 (5,000 coins). The in-run unlock toast shows the badge just earned.
 
@@ -102,7 +103,9 @@ Bubble Popper (10/100/500/2,000 spent stocked bubbles), and Near Miss
 (50/500/2,500/10,000 near-miss bonuses). Portal Hopper waits for the portal rework.
 Neo, described only as “???”, is earned when a red pill's effect runs out on its own, without a
 crash while it lasts; it pays 2,000. Red pills only appear once the run's score reaches 600,
-and then only 1 pickup slot in 30 becomes one.
+and then only 1 pickup slot in 30 becomes one. A pill only lands in the default world with no
+portal queued (one that comes up elsewhere waits for the next such slot, so the rate holds), and no
+portal opens until its effect is over, so the green world always plays out on the ordinary road.
 Stage Fright counts terminal crashes within two seconds of crossing the start gate, excluding
 revived crashes. Bankrupt needs a paid transaction that takes a positive balance
 to zero, so an empty new account does not qualify.
@@ -125,6 +128,10 @@ the flight in the walk lane, from take-off down to touchdown (each carries the f
 coin field's other lanes don't count; neither do green Toxic coins. It is judged once the cube
 has landed and the last line coin has been taken or has slipped past. The first lifted coins
 follow the cube's climb so the whole line is reachable.
+
+Head Over Heels (2,000) needs 30 coins taken upside down in one run: in the Inverted world,
+between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through
+`GameSession.worldFeat`). One headstand lays well over 30, a coin field included.
 
 Big Bubble requires 1,000 stocked bubbles at once. Bouncer requires 67 deliberate
 side-wall hits in one run. Holding a smooth drag beyond an edge does not repeatedly
@@ -179,7 +186,9 @@ until the opening, preserving the surprise.
 
 Gift rewards use a centred card capped at 360 dp, with room for its spring animation.
 The bottom action has a fixed-height slot, and long reward names, amounts and icons
-fit together even with enlarged text. The skip prompt is hidden while opening.
+fit together even with enlarged text. There is no skip prompt: the next action (tap to
+open, the next box, the menu) shows only after the screen sits untouched for 5 seconds, and
+the run-over results wait the same way.
 Returning from a purchased box fades to an opaque cover, waits for the gift camera
 to exit and the shop to render, then fades the cover away. Input remains blocked
 through that handoff; returning never charges or grants another reward.

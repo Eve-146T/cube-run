@@ -424,3 +424,17 @@ env -u WAYLAND_DISPLAY java -jar desktop/build/libs/desktop.jar   # XWayland
 - Erfolgs-Metriken laufen automatisch mit (Achievements werten `Progress`
   aus, das der Desktop pflegt); die Android-spezifischen Toasts entfallen.
 - Headstart-Icon-Handling (E9), Gamepad (lag bereit, kein Bedarf gemeldet).
+
+## Upstream-Merge für PR #105
+
+- `origin/main` bis `ec76696` in den PR-Branch `fork/main` gemergt (Merge statt
+  Rebase, damit die PR-Historie erhalten bleibt).
+- Konflikte aufgelöst: Upstream-Scene-Frame-Queue mit öffentlicher Port-API,
+  Inverted World nach `core` verschoben und `Inversion` auf das plattformneutrale
+  `CrashNotes` umgestellt. Der Android-Launch-Fallback liegt in `LaunchRemember`.
+- Abnahme: `desktop:dist`, `app:compileDebugKotlin` und `core:test` grün;
+  Desktop-Jar 20 s Smoke-Test bis zum erwarteten Timeout ohne Ausnahme.
+- Zusatzprüfung: `app:compileDebugAndroidTestKotlin` scheitert weiterhin mit
+  255 bereits vor dem Merge vorhandenen Fehlern (Core-`internal`-Zugriffe und
+  alte `Context`-/Store-Test-Fixtures); Baseline und Merge haben identische
+  Fehlerzahl. Desktop- und Android-Hauptbuild sind davon nicht betroffen.

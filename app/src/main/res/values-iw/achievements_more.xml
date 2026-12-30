@@ -26,7 +26,7 @@
     <string name="achievement_long_con">נשימה ארוכה</string>
     <string name="achievement_insomniac">נדודי שינה</string>
     <string name="achievement_bankrupt">פושט רגל</string>
-    <string name="achievement_exactly_67">בדיוק שישים ושבע</string>
+    <string name="achievement_exactly_67">בדיוק שש שבע</string>
     <string name="achievement_just_browsing">רק מסתכל</string>
     <string name="achievement_two_ez">2EZ</string>
     <string name="achievement_nervous_tic">טיק עצבני</string>
@@ -62,7 +62,6 @@
     <string name="achievement_goal_neo">\???</string>
     <string name="achievement_earned_description">הושגו %1$d מתוך %2$d הישגים</string>
     <string name="achievement_section_secrets">סודות</string>
-    <string name="achievement_secret_title">הישג סודי</string>
     <string name="achievement_secret_hint">המשיכו לשחק כדי למצוא אותו.</string>
     <string name="achievement_trailblazer">חלוץ הדרך</string>
     <string name="achievement_bubble_bath">אמבט בועות</string>

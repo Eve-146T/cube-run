@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="update_notes" />
+    <string-array name="update_notes">
+        <item>head_over_heels | עולם חדש: הפוך | מ־500 נקודות שער יכול להפוך הכול. זוכרים איפה למעלה?</item>
+    </string-array>
 </resources>

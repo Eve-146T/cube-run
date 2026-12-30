@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ability_gold_bubble">Golden Bubble</string>
-    <string name="ability_gold_bubble_detail">Coins worth 60% more while bubble is active!</string>
+    <string name="ability_gold_bubble_detail">Coins are worth 60% more while your bubble is active!</string>
     <string name="game_purple_cube">Purple Cube</string>
     <string name="ability_toxic_fortune">Toxic Fortune</string>
     <string name="ability_toxic_fortune_detail" formatted="false">Coins are worth 60% more, but 1% are green and kill you instantly!</string>
@@ -16,9 +16,9 @@
     <string name="ability_mind_synergy">SECRET ABILITY: MIND SYNERGY</string>
     <string name="ability_mind_synergy_detail">YOUR BUBBLE LASTS 30% LONGER AND YOU CAN TRIPLE JUMP WHILE IT\'S ACTIVE!!!</string>
     <string name="ability_bubble_haul">Bubble Haul</string>
-    <string name="ability_bubble_haul_detail">Bubble pickups give you 2 bubbles!</string>
+    <string name="ability_bubble_haul_detail">Bubble pickups give you 4 bubbles!</string>
     <string name="ability_bubble_dividend">Bubble Dividend</string>
-    <string name="ability_bubble_dividend_detail">Gain 1 free bubble for every 200 coins collected during a run!</string>
+    <string name="ability_bubble_dividend_detail">Gain 1 free bubble for every 60 coins collected during a run!</string>
     <string name="app_name">Cube Run</string>
     <string name="cd_sound">Sound</string>
     <string name="cd_haptics">Vibration</string>
@@ -26,6 +26,9 @@
     <string name="cd_shop">Shop</string>
     <string name="cd_skins">Wardrobe</string>
     <string name="cd_sections">Section explorer</string>
+    <string name="dev_crash_now" translatable="false">Crash now</string>
+    <string name="dev_crash_later" translatable="false">Crash in 30 seconds</string>
+    <string name="dev_end_run" translatable="false">END RUN (DEV)</string>
     <string name="cd_back">Back</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_prev">Previous skin</string>
@@ -41,8 +44,7 @@
     <string name="text_play_normally">PLAY NORMALLY</string>
     <string name="text_test_worlds">TEST WORLDS</string>
     <string name="text_red_pill">RED PILL</string>
-    <string name="text_outer_space">OUTER SPACE</string>
-    <string name="text_space_on_loop">Starts in space. Every portal leads back.</string>
+    <string name="text_world_on_loop">Starts inside. Every portal leads back.</string>
     <string name="text_wardrobe">WARDROBE</string>
     <string name="text_equipped">EQUIPPED</string>
     <string name="text_equip">EQUIP</string>
@@ -61,7 +63,6 @@
     <string name="text_tap_to_continue">TAP TO CONTINUE</string>
     <string name="text_tap_for_the_menu">TAP FOR THE MENU</string>
     <string name="text_tap_to_open">TAP TO OPEN</string>
-    <string name="text_tap_to_skip">TAP TO SKIP</string>
     <string name="text_bubble_shield_upper">BUBBLE SHIELD</string>
     <string name="text_tap_for_the_next_box">TAP FOR THE NEXT BOX</string>
     <string name="text_ability">ABILITY</string>

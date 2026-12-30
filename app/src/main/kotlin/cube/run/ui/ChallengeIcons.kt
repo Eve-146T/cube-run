@@ -191,11 +191,30 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 sparkle(41f, 8f, 5f); sparkle(6f, 40f, 3.8f)
             }
             "coal_miner" -> {
-                lipped(0xFF3C4258.toInt()) { shape(8f, 32f, 16f, 22f, 29f, 20f, 40f, 30f, 36f, 42f, 13f, 43f) }
-                fill(0xFF5B6380.toInt()); shape(16f, 22f, 29f, 20f, 26f, 30f, 14f, 31f)
-                line(13f, 6f, 30f, 25f, 0xFFB07A4A.toInt(), 4.5f)
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = 5f; paint.color = 0xFFD5DCEC.toInt()
-                path.reset(); path.moveTo(5f, 14f); path.quadTo(13f, 3f, 24f, 4f); canvas.drawPath(path, paint)
+                // A chunky pickaxe over a lump of coal.
+                val c = lastCanvas!!
+                rounded(path, 3f, 18f, 37f, 24f, 27f, 36f, 25f, 44f, 33f, 40f, 44f, 22f, 45f)
+                lipped(COAL) { c.drawPath(path, paint) }
+                fill(COAL_TOP); shape(24f, 27f, 36f, 25f, 43f, 32.5f, 30f, 33f)
+                line(8f, 44.5f, 32f, 14.5f, Theme.darken(WOOD, .3f), 5f); line(8f, 42f, 32f, 12f, WOOD, 5f)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 6f
+                for (pass in 0..1) {
+                    paint.color = if (pass == 0) Theme.darken(STEEL, .3f) else STEEL
+                    val dy = if (pass == 0) 2.5f else 0f
+                    path.reset(); path.moveTo(20f, 4f + dy); path.quadTo(36f, 6f + dy, 43f, 21f + dy); c.drawPath(path, paint)
+                }
+                line(24f, 5.5f, 31f, 7f, Theme.alpha(Theme.WHITE, 220), 2.2f)
+            }
+            "bounces" -> {
+                // A ball springing off the wall.
+                val c = lastCanvas!!
+                lipped(Theme.PINK) { round(37f, 3f, 45f, 44f, 3f) }
+                for ((y, x) in listOf(15f to 32f, 23f to 30.5f, 31f to 32f)) line(x, y, x + 2.5f, y + (23f - y) * .15f, Theme.WHITE, 2.8f)
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.4f; paint.color = Theme.alpha(Theme.WHITE, 230)
+                rect.set(4f, 9f, 32f, 37f); c.drawArc(rect, 150f, 55f, false, paint)
+                rect.set(0f, 5f, 36f, 41f); c.drawArc(rect, 160f, 40f, false, paint)
+                disc(18f, 23f, 10f, Theme.BERRY)
+                gloss(18f, 23f, 10f)
             }
             "magpie" -> {
                 icon(CoinIcon(), 4f, 18f, 24f); icon(CoinIcon(), 18f, 20f, 24f); icon(CoinIcon(), 11f, 4f, 26f)
@@ -272,9 +291,11 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = 5f; paint.strokeCap = Paint.Cap.BUTT
                 for (pass in 0..1) {
                     paint.color = if (pass == 0) Theme.darken(Theme.GOLD, .35f) else Theme.lighten(Theme.GOLD, .1f)
-                    rect.set(15f, 5f + (if (pass == 0) 2f else 0f), 33f, 29f + (if (pass == 0) 2f else 0f))
-                    lastCanvas!!.drawArc(rect, 180f, 180f, false, paint)
-                    lastCanvas!!.drawLine(15f, 17f + (if (pass == 0) 2f else 0f), 15f, 22f, paint); lastCanvas!!.drawLine(33f, 17f + (if (pass == 0) 2f else 0f), 33f, 22f, paint)
+                    val dy = if (pass == 0) 2f else 0f
+                    // One stroke for the whole shackle: an arc and separate legs leave a hairline seam where they meet.
+                    rect.set(15f, 5f + dy, 33f, 29f + dy)
+                    val shackle = android.graphics.Path().apply { moveTo(15f, 22f); lineTo(15f, 17f + dy); arcTo(rect, 180f, 180f, false); lineTo(33f, 22f) }
+                    lastCanvas!!.drawPath(shackle, paint)
                 }
                 lipped(Theme.GOLD) { round(9f, 21f, 39f, 44f, 5f) }
                 fill(Theme.alpha(Theme.WHITE, 150)); round(13f, 24f, 28f, 26.5f, 1.2f)
@@ -328,6 +349,17 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 val c = lastCanvas!!
                 c.save(); c.rotate(40f, 31f, 18f); icon(JetIcon(), 13f, -2f, 38f); c.restore()
                 sparkle(6f, 8f, 4.5f)
+            }
+            "head_over_heels" -> {
+                // A coin standing on its head, with the turn it took looping over it.
+                paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 5f
+                rect.set(7f, 4f, 41f, 38f)
+                for (pass in 0..1) {
+                    paint.color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
+                    canvas.save(); if (pass == 0) canvas.translate(0f, 2.5f); canvas.drawArc(rect, 200f, 230f, false, paint); canvas.restore()
+                }
+                lipped(Theme.WHITE) { shape(5f, 12f, 14.5f, 13f, 8f, 21f) }
+                canvas.save(); canvas.rotate(180f, 24f, 26f); icon(CoinIcon(), 13f, 15f, 22f); canvas.restore()
             }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.
@@ -422,6 +454,10 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
 
     private companion object {
         const val PILL_RED = 0xFFFF2E3F.toInt()
+        const val COAL = 0xFF3C4258.toInt()
+        const val COAL_TOP = 0xFF5B6380.toInt()
+        const val WOOD = 0xFFB07A4A.toInt()
+        const val STEEL = 0xFFD5DCEC.toInt()
         /** The Toxic cube's poison green. */
         const val TOXIC = 0xFF5BE33A.toInt()
     }

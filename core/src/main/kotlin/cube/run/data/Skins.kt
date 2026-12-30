@@ -27,25 +27,25 @@ object Skins {
         SECRET("???", ""),
         PHASE("Phase", "Slip through one obstacle each run!"),
         SPEED("Speed", "Your cube runs 30% faster!"),
-        BUBBLE_SAVER("Bubble saver", "35% chance to keep your bubble when you use it!"),
-        GOLD_BUBBLE("Golden Bubble", "Coins worth 60% more while bubble is active!"),
-        GOLD_COINS("Midas Little Toe", "Coins you collect are worth 20% more!"),
+        BUBBLE_SAVER("Bubble saver", "55% chance to keep your bubble when you use it!"),
+        GOLD_BUBBLE("Golden Bubble", "Coins are worth 60% more while your bubble is active!"),
+        GOLD_COINS("Midas Little Toe", "Coins you collect are worth 40% more!"),
         ZAPPY("Zappy", "Teleport between lanes in a flash!"),
-        POWER_STRETCH("Power stretch", "Your power-ups last 25% longer!"),
-        QUICK_BUBBLE("Quick bubble", "Pop another bubble 30% sooner!"),
+        POWER_STRETCH("Power stretch", "Your power-ups last twice as long!"),
+        QUICK_BUBBLE("Quick bubble", "Pop another bubble 35% sooner!"),
         COAL_ALCHEMY("SECRET ABILITY: Under Pressure", "After score 1000, coal starts turning into gems worth 3 coins each. By score 3000, all coal is gems!"),
         COAL("Coal", "Turns every coin into coal. Coal is worthless."),
         LOTTERY("Lottery", "All the coins and Mystery Boxes you collect are spent on playing the Lottery! The jackpot is 250k coins. Each coin of value has a 1 in 100000 chance; each mystery box has a 1.3% chance."),
         FLOATY("Floaty", "Your cube becomes floaty!"),
         DOUBLE_JUMP("Double jump", "Jump twice while your bubble is active!"),
         LONG_BUBBLE("Long bubble", "Your bubble lasts 30% longer!"),
-        BUBBLE_HAUL("Bubble Haul", "Bubble pickups give you 2 bubbles!"),
-        BUBBLE_DIVIDEND("Bubble Dividend", "Gain 1 free bubble for every 200 coins collected during a run!"),
+        BUBBLE_HAUL("Bubble Haul", "Bubble pickups give you 4 bubbles!"),
+        BUBBLE_DIVIDEND("Bubble Dividend", "Gain 1 free bubble for every 60 coins collected during a run!"),
         MIND_SYNERGY("SECRET ABILITY: MIND SYNERGY", "YOUR BUBBLE LASTS 30% LONGER AND YOU CAN TRIPLE JUMP WHILE IT'S ACTIVE!!!"),
         CLOSE_SHAVE("Close Shave", "Near misses give you 3 times the bonus points!"),
         GIGAJUMP("Gigajump", "Jump twice as high while your bubble is active!"),
         TOXIC_FORTUNE("Toxic Fortune", "Coins are worth 60% more, but 1% are green and kill you instantly!"),
-        ZEN("Zen", "Obstacles melt away. Only the Monk challenge progresses. Just roll."),
+        ZEN("Zen", "Obstacles melt away. Just Roll."),
         CALM("Calm", "A soft haze settles over the world and mutes its colours."),
         SMOL("Smol", "Small enough to roll under bars without ducking!"),
         BUBBLE_SCORE("Double Score", "Score twice as fast while your bubble is active!"),
@@ -78,12 +78,12 @@ object Skins {
         val speedMultiplier: Float get() = if (Ability.SPEED in abilities) 1.3f else 1f
         val coinMultiplier: Float get() = when {
             Ability.TOXIC_FORTUNE in abilities -> 1.6f
-            Ability.GOLD_COINS in abilities -> 1.2f
+            Ability.GOLD_COINS in abilities -> 1.4f
             else -> 1f
         }
-        val powerupDurationMultiplier: Float get() = if (Ability.POWER_STRETCH in abilities) 1.25f else 1f
-        val bubbleCooldownMultiplier: Float get() = if (Ability.QUICK_BUBBLE in abilities) 0.7f else 1f
-        val bubbleSaveChance: Float get() = when { Ability.BUBBLE_SAVER in abilities -> 0.35f; Ability.SECRET in abilities -> 0.2f; else -> 0f }
+        val powerupDurationMultiplier: Float get() = if (Ability.POWER_STRETCH in abilities) 2f else 1f
+        val bubbleCooldownMultiplier: Float get() = if (Ability.QUICK_BUBBLE in abilities) 0.65f else 1f
+        val bubbleSaveChance: Float get() = when { Ability.BUBBLE_SAVER in abilities -> 0.55f; Ability.SECRET in abilities -> 0.2f; else -> 0f }
         val shardOnly: Boolean get() = shardType >= 0
         /** Hue in degrees for the body at [t] seconds given the world's [baseHue]. */
         fun hueAt(t: Float, baseHue: Float): Float = when (mode) {
@@ -115,13 +115,13 @@ object Skins {
         Skin(9, "Rose", 2_000, FIXED, hue = 340f, sat = 0.5f, value = 1f, glow = 1.2f),
         Skin(10, "Ocean", 3_500, WAVE, hue = 195f, hue2 = 235f, sat = 0.8f, value = 0.95f, glow = 1.3f,
             abilities = listOf(Ability.BUBBLE_HAUL, Ability.BUBBLE_DIVIDEND)),
-        Skin(TOXIC_ID, "Toxic", 4_500, PULSE, hue = 95f, sat = 0.95f, value = 1f, glow = 1.9f, trail = 1.4f, abilities = listOf(Ability.TOXIC_FORTUNE)),
+        Skin(TOXIC_ID, "Toxic", 5_500, PULSE, hue = 95f, sat = 0.95f, value = 1f, glow = 1.9f, trail = 1.4f, abilities = listOf(Ability.TOXIC_FORTUNE)),
         Skin(12, "Sunset", 5_500, WAVE, hue = 20f, hue2 = 320f, sat = 0.85f, value = 1f, trail = 1.4f),
         Skin(13, "Ghost", 6_500, FIXED, hue = 210f, sat = 0.015f, value = 1f, glow = 1.5f, trail = 0.6f, abilities = listOf(Ability.PHASE), opacity = .72f),
         Skin(14, "Strobe", 7_000, STROBE, hue = 55f, hue2 = 200f, sat = 0.9f, value = 1f, glow = 1.4f, trail = 1.6f, sparkle = true, abilities = listOf(Ability.CLOSE_SHAVE)),
         Skin(15, "Coal", 3_000, EMBER, hue = 24f, sat = 0.9f, value = 0.35f, glow = 1.6f, abilities = listOf(Ability.COAL)),
         Skin(16, "Bubblegum", 2_200, FIXED, hue = 328f, sat = 0.55f, value = 1f, glow = 1.3f, abilities = listOf(Ability.BUBBLE_SAVER, Ability.QUICK_BUBBLE)),
-        Skin(17, "Cloud", 2_200, FIXED, hue = 205f, sat = 0.06f, value = 1f, glow = 1.25f, trail = 0.45f, abilities = listOf(Ability.FLOATY)),
+        Skin(17, "Cloud", 1_800, FIXED, hue = 205f, sat = 0.06f, value = 1f, glow = 1.25f, trail = 0.45f, abilities = listOf(Ability.FLOATY)),
         Skin(18, "Candy", 4_800, WAVE, hue = 325f, hue2 = 200f, sat = 0.6f, value = 1f, glow = 1.4f, trail = 1.3f),
         Skin(19, "Purple Cube", 4, PULSE, hue = 262f, sat = 0.7f, value = 0.6f, glow = 2.4f, sparkle = true, trail = 1.5f),
         // shard-only: collect crystals on the track or find shards in mystery boxes
@@ -187,7 +187,7 @@ object BubbleSkins {
         BubbleSkin(6, "Ice", 2_600, IRIS, hue = 190f, hue2 = 215f, sat = 0.35f, rim = 3.4f, fill = 0.05f, abilities = listOf(Skins.Ability.BUBBLE_SLOWMO)),
         BubbleSkin(7, "Lava", 4_800, ELECTRIC, hue = 12f, hue2 = 42f, sat = 0.95f, rim = 2f, fill = 0.12f),
         BubbleSkin(8, "Neon", 30_000, SOLID, hue = 118f, sat = 0.95f, rim = 2f, abilities = listOf(Skins.Ability.GIGAJUMP)),
-        BubbleSkin(9, "Galaxy", 6_000, IRIS, hue = 250f, hue2 = 340f, sat = 0.85f, rim = 2.8f, fill = 0.1f, sparkle = true, abilities = listOf(Skins.Ability.POUND_MAGNET)),
+        BubbleSkin(9, "Galaxy", 1_500, IRIS, hue = 250f, hue2 = 340f, sat = 0.85f, rim = 2.8f, fill = 0.1f, sparkle = true, abilities = listOf(Skins.Ability.POUND_MAGNET)),
         BubbleSkin(VOID_ID, "Event horizon", 750_000, VOID, hue = 260f, hue2 = 285f, sat = 0.25f, rim = 5f, fill = 0.12f),
     )
 
@@ -242,7 +242,7 @@ object Trails {
         Trail(0, "Classic", 0, BODY),
         Trail(1, "Sparks", 1_500, FIXED, hue = 0f, sat = 0f, size = 0.06f, life = 0.3f, rate = 22f, speed = 3f, gravity = 22f),
         Trail(2, "Flame", 3_000, DUO, hue = 18f, hue2 = 44f, sat = 0.95f, size = 0.13f, life = 0.5f, rate = 20f, count = 2, speed = 1.2f, gravity = -7f),
-        Trail(3, "Rainbow", 5_000, RAINBOW, sat = 0.9f, size = 0.09f, life = 0.5f, rate = 24f, speed = 1.6f, gravity = 6f),
+        Trail(3, "Rainbow", 2_000, RAINBOW, sat = 0.9f, size = 0.09f, life = 0.5f, rate = 24f, speed = 1.6f, gravity = 6f),
         Trail(4, "Frost", 2_600, FIXED, hue = 196f, sat = 0.3f, size = 0.12f, life = 0.8f, rate = 9f, speed = 0.8f, gravity = 2f),
         Trail(5, "Smoke", 2_400, FIXED, hue = 262f, sat = 0.25f, value = 0.55f, size = 0.18f, life = 0.9f, rate = 10f, speed = 0.7f, gravity = -3f),
         Trail(6, "Confetti", 4_500, CONFETTI, sat = 0.85f, size = 0.09f, life = 0.7f, rate = 16f, count = 2, speed = 2.4f, gravity = 9f),
@@ -256,7 +256,6 @@ object Trails {
     fun get(id: Int): Trail = all.getOrElse(id) { all[0] }
 }
 
-/** The three wardrobe categories, so menus and rewards can talk about "a skin of kind X". */
 /**
  * Shards: three kinds of crystal that only mystery boxes drop (1 to 30 at a
  * time). Collect enough of one kind and its skin unlocks in the wardrobe.
@@ -270,6 +269,7 @@ object Shards {
     fun get(id: Int): Kind = all.getOrElse(id) { all[0] }
 }
 
+/** The three wardrobe categories, so menus and rewards can talk about "a skin of kind X". */
 object Wardrobe {
     const val CUBE = 0
     const val BUBBLE = 1

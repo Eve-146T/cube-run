@@ -5,7 +5,7 @@ object BoxLoot {
     /**
      * Pity's stationary streak weights are 4/7, 2/7, 1/7. Reward weights are
      * coins 3/7, skins 4/35, shards 8/35, bubbles 8/35. Coins average 1100;
-     * four bubbles cost 480. Cosmetics use half their shop price, averaged
+     * bubble rewards (8 on average) count at half value, as four bubbles. Cosmetics use half their shop price, averaged
      * by category then item.
      * Shards have no coin price: conservatively value a completed shard cube at
      * half the mean regular cube price, prorated by required shards (17.5 per drop).

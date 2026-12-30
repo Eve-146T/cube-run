@@ -235,12 +235,12 @@ class TrackRenderer(private val game: Gdx3DGame) {
                 game.worldBoxSpin(x, y, cz, 0.66f * s, 0.16f * s, 0.66f * s, yaw * 0.5f, bandCol, fog, p)
                 game.worldBoxSpin(x, y, cz, 0.16f * s, 0.66f * s, 0.66f * s, yaw * 0.5f, bandCol, fog, p)
             }
-            Pickup.MAGNET -> { // a red horseshoe with white tips
-                spinPart(x, cz, -0.26f * s, y + 0.1f, 0.2f * s, 0.62f * s, 0.2f * s, yaw, magnetCol, fog, p)
-                spinPart(x, cz, 0.26f * s, y + 0.1f, 0.2f * s, 0.62f * s, 0.2f * s, yaw, magnetCol, fog, p)
-                game.worldBoxSpin(x, y - 0.2f, cz, 0.72f * s, 0.2f * s, 0.2f * s, yaw, magnetCol, fog, p)
-                spinPart(x, cz, -0.26f * s, y + 0.45f, 0.2f * s, 0.12f * s, 0.2f * s, yaw, Color.WHITE, fog, p)
-                spinPart(x, cz, 0.26f * s, y + 0.45f, 0.2f * s, 0.12f * s, 0.2f * s, yaw, Color.WHITE, fog, p)
+            Pickup.MAGNET -> { // a red horseshoe with white tips: blocks that meet but never overlap, so no faces fight
+                game.worldBoxSpin(x, y - 0.2f * s, cz, 0.72f * s, 0.2f * s, 0.2f * s, yaw, magnetCol, fog, p)                // the bow
+                for (side in -1..1 step 2) {
+                    spinPart(x, cz, side * 0.26f * s, y + 0.11f * s, 0.2f * s, 0.42f * s, 0.2f * s, yaw, magnetCol, fog, p)  // the leg, from the bow up
+                    spinPart(x, cz, side * 0.26f * s, y + 0.4f * s, 0.2f * s, 0.16f * s, 0.2f * s, yaw, Color.WHITE, fog, p) // its tip, on top
+                }
             }
             Pickup.MULT -> { // two stacked pink slabs: "×2"
                 game.worldBoxSpin(x, y - 0.18f, cz, 0.7f * s, 0.22f * s, 0.7f * s, yaw, multCol, fog, p)

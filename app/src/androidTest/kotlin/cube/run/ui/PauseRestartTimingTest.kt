@@ -56,6 +56,14 @@ class PauseRestartTimingTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Hud.EXTRA_AUTOSTART, true)) as GameActivity
         try {
             activity = liveActivity()
+            // Only a live run can pause (none while a crash plays out): obstacles leave the measured runs alone.
+            val unbreakable = CountDownLatch(1)
+            Gdx.app.postRunnable {
+                CubeRun::class.java.getDeclaredField("testCrashObserver").apply { isAccessible = true }
+                    .set(Gdx.app.applicationListener, {})
+                unbreakable.countDown()
+            }
+            assertTrue(unbreakable.await(2, TimeUnit.SECONDS))
             repeat(4) { cycle ->
                 val oldGame = Gdx.app.applicationListener as CubeRun
                 val surface = field<View>(activity, "gameSurface")

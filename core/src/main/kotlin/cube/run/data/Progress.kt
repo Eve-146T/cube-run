@@ -43,7 +43,7 @@ object Progress {
     val PORTALS = Upgrade("perk_portals", "Portal luck", 0f, 1f, max = 5, basePrice = 1500)
     /** Each level fills a fifth of normally skipped box slots (×2 maxed), leaving other pickups unchanged. */
     val LUCKYBOX = Upgrade("perk_luckybox", "Lucky boxes", 1f, 0.2f, max = 5, basePrice = 1500)
-    val FASTERSTART = Upgrade("perk_fasterstart", "Even faster starts", 5f, 1f, max = 5, basePrice = 1500)
+    val FASTERSTART = Upgrade("perk_fasterstart", "Even faster starts", 5f, 1f, max = 5, basePrice = 300)
     val perks = listOf(FASTBUBBLES, COINVALUE, PORTALS, LUCKYBOX, FASTERSTART)
     val maxStartPresses: Int get() = 5 + level(FASTERSTART).coerceIn(0, 5)
 
@@ -684,7 +684,7 @@ object Progress {
             }
             kind == BoxReward.COINS -> BoxReward(BoxReward.COINS,
                 if (random.nextInt(5) == 0) random.nextInt(2000, 3001) else random.nextInt(500, 1001))
-            else -> BoxReward(BoxReward.BUBBLE, random.nextInt(3, 6))
+            else -> BoxReward(BoxReward.BUBBLE, random.nextInt(6, 11))
         }
         boxCoinStreak = if (reward.kind == BoxReward.COINS) boxCoinStreak + 1 else 0
         prefs.edit().putInt("boxes_opened", boxesOpened).putInt("box_coin_streak", boxCoinStreak).apply()

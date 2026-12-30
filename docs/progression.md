@@ -4,15 +4,16 @@ Target: roughly **15–25 hours** for a regular player to max permanent upgrades
 Existing levels and owned items are preserved; new prices apply to future purchases.
 
 Prices are rounded to 50 coins: `base × (level + 1)^1.65`. Duration upgrades use
-base 750, Rich coins uses 2,400, and the other permanent perks use 1,500.
+base 750, Rich coins uses 2,400, Even faster starts uses 300 and the other permanent perks use 1,500.
 
 | Upgrade group | Levels | First level | Final level | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Each of four duration upgrades | 10 | 750 | 33,500 | 143,600 |
 | Rich coins (1× → 3×) | 10 | 2,400 | 107,200 | 459,600 |
 | Each of three other perks | 5 | 1,500 | 21,350 | 51,500 |
+| Even faster starts | 5 | 300 | 4,250 | 10,300 |
 
-All 65 permanent levels cost **1,188,500 coins**. Consumable bubble and Second
+All 70 permanent levels cost **1,198,800 coins**. Consumable bubble and Second
 Wind prices are unchanged. Developer mode's temporary bank is large enough to
 try every upgrade; leaving it restores the real bank.
 
@@ -35,7 +36,7 @@ or shard category is exhausted, it falls back to remaining shards or bubbles.
 The previous branch ordering made the bubble reward range unreachable.
 
 Coin rewards are 500–1,000 (80%) or 2,000–3,000 (20%). Bubble rewards contain
-3–5, and shard rewards contain 2–4. Including the two-coin limit, long-run coin
+6–10 (the box price counts them at half value, as if they were 3–5), and shard rewards contain 2–4. Including the two-coin limit, long-run coin
 rewards occur in about 3/7 of boxes, averaging about 471 coins per box across
 all outcomes (about 189 coins/min at the reference box rate).
 

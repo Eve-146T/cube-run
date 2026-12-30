@@ -416,10 +416,12 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
     /** Waiting at the line: the cube turns slowly on the spot and breathes; every few seconds a small hop. */
     fun idle(dt: Float) {
         idleT += dt
-        idleYaw += 40f * dt
+        // Kept within half a turn: the run start eases this back to 0, so a long wait must not wind it up.
+        idleYaw = wrapDegrees(idleYaw + 40f * dt)
         if (idleT > 3.2f && !air) { idleT = 0f; air = true; vy = 3.6f; quietLanding = true }
     }
     private var quietLanding = false
+    private fun wrapDegrees(a: Float): Float { val w = a % 360f; return if (w > 180f) w - 360f else if (w <= -180f) w + 360f else w }
     /** Eased 0..1: how much of the idle pose (the slow turn) is showing; fades out as the run begins. */
     private var idleMix = 0f
 
@@ -590,7 +592,8 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
      * Pose for the wardrobe / results stage at ([x],[y]): turning slowly,
      * bobbing. Colours keep animating so live skins show what they do.
      */
-    fun showcase(time: Float, baseHue: Float, x: Float = 0f, y: Float = 0.75f, spin: Float = 45f, extraYaw: Float = 0f, scale: Float = 1f) {
+    /** The wardrobe pose: [yaw] is the turn so far in degrees (the caller integrates its speed, so speed changes never jump). */
+    fun showcase(time: Float, baseHue: Float, x: Float = 0f, y: Float = 0.75f, yaw: Float = 0f, extraYaw: Float = 0f, scale: Float = 1f) {
         zappyFx?.clear()
         if (wantedSkin() != curSkinId) applySkin(baseHue, time)
         trail = Trails.get(wantedTrail())
@@ -598,12 +601,12 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
         visualTime = time
         hsvInto(shellCol, skin.hueAt(time, baseHue), skin.sat * 0.9f, 1f)
         val yy = y + 0.06f * sin(time * 2.2f)
-        val yaw = time * spin + extraYaw
+        val turn = yaw + extraYaw
         val sc = 0.9f * scale * bodySize()
-        inst.transform.setToTranslation(x, yy, 0f).rotate(Vector3.Y, yaw).rotate(Vector3.X, 12f).scale(sc, sc, sc)
+        inst.transform.setToTranslation(x, yy, 0f).rotate(Vector3.Y, turn).rotate(Vector3.X, 12f).scale(sc, sc, sc)
         val pulse = glowScale(time) * scale * bodySize()
         shellBlend.opacity = shellOpacity(time)
-        shellInst.transform.setToTranslation(x, yy, 0f).rotate(Vector3.Y, yaw).rotate(Vector3.X, 12f).scale(pulse, pulse, pulse)
+        shellInst.transform.setToTranslation(x, yy, 0f).rotate(Vector3.Y, turn).rotate(Vector3.X, 12f).scale(pulse, pulse, pulse)
         px = x; py = yy
     }
 
@@ -716,7 +719,7 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
         blendFromMenu(0f, menuSpin, time)
         px = menuX; py = menuY
         // Carry the shop's rotation forward into idle instead of snapping to an old saved heading.
-        idleYaw = menuYaw + menuSpin
+        idleYaw = wrapDegrees(menuYaw + menuSpin)
         idleMix = 1f
     }
 

@@ -32,7 +32,7 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "SECRET ABILITY: Under Pressure" -> getString(R.string.ability_coal_alchemy)
     "After score 1000, coal starts turning into gems worth 3 coins each. By score 3000, all coal is gems!" -> getString(R.string.ability_coal_alchemy_detail)
     "Golden Bubble" -> getString(R.string.ability_gold_bubble)
-    "Coins worth 60% more while bubble is active!" -> getString(R.string.ability_gold_bubble_detail)
+    "Coins are worth 60% more while your bubble is active!" -> getString(R.string.ability_gold_bubble_detail)
     "Purple Cube" -> getString(R.string.game_purple_cube)
     "Galaxy" -> getString(R.string.game_galaxy)
     "Inferno" -> getString(R.string.game_inferno)
@@ -64,22 +64,22 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Makes you 30% faster." -> getString(R.string.game_makes_you_30_faster)
     "+30%" -> getString(R.string.game_30)
     "Bubble saver" -> getString(R.string.game_bubble_saver)
-    "35% chance to keep your bubble when you use it!" -> getString(R.string.ability_bubble_saver_detail)
+    "55% chance to keep your bubble when you use it!" -> getString(R.string.ability_bubble_saver_detail)
     "Midas Little Toe" -> getString(R.string.ability_midas)
-    "Coins you collect are worth 20% more!" -> getString(R.string.ability_midas_detail)
+    "Coins you collect are worth 40% more!" -> getString(R.string.ability_midas_detail)
     "Zappy" -> getString(R.string.ability_zappy)
     "Teleport between lanes in a flash!" -> getString(R.string.ability_zappy_detail)
     "Power stretch" -> getString(R.string.ability_power_stretch)
-    "Your power-ups last 25% longer!" -> getString(R.string.ability_power_stretch_detail)
+    "Your power-ups last twice as long!" -> getString(R.string.ability_power_stretch_detail)
     "Quick bubble" -> getString(R.string.ability_quick_bubble)
-    "Pop another bubble 30% sooner!" -> getString(R.string.ability_quick_bubble_detail)
+    "Pop another bubble 35% sooner!" -> getString(R.string.ability_quick_bubble_detail)
     "Turns every coin into coal. Coal is worthless." -> getString(R.string.ability_coal_detail)
     "Lottery" -> getString(R.string.ability_lottery)
     "All the coins and Mystery Boxes you collect are spent on playing the Lottery! The jackpot is 250k coins. Each coin of value has a 1 in 100000 chance; each mystery box has a 1.3% chance." -> getString(R.string.ability_lottery_detail)
     "Zen" -> getString(R.string.game_zen)
     "Calm" -> getString(R.string.ability_calm)
     "A soft haze settles over the world and mutes its colours." -> getString(R.string.ability_calm_detail)
-    "Obstacles melt away. Only the Monk challenge progresses. Just roll." -> getString(R.string.ability_zen_detail)
+    "Obstacles melt away. Just Roll." -> getString(R.string.ability_zen_detail)
     "Floaty" -> getString(R.string.ability_floaty)
     "Your cube becomes floaty!" -> getString(R.string.ability_floaty_detail)
     "Double jump" -> getString(R.string.ability_double_jump)
@@ -94,9 +94,9 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Jump twice while your bubble is active!" -> getString(R.string.ability_double_jump_detail)
     "Long bubble" -> getString(R.string.ability_long_bubble)
     "Bubble Haul" -> getString(R.string.ability_bubble_haul)
-    "Bubble pickups give you 2 bubbles!" -> getString(R.string.ability_bubble_haul_detail)
+    "Bubble pickups give you 4 bubbles!" -> getString(R.string.ability_bubble_haul_detail)
     "Bubble Dividend" -> getString(R.string.ability_bubble_dividend)
-    "Gain 1 free bubble for every 200 coins collected during a run!" -> getString(R.string.ability_bubble_dividend_detail)
+    "Gain 1 free bubble for every 60 coins collected during a run!" -> getString(R.string.ability_bubble_dividend_detail)
     "Your bubble lasts 30% longer!" -> getString(R.string.ability_long_bubble_detail)
     "Smol" -> getString(R.string.ability_smol)
     "Small enough to roll under bars without ducking!" -> getString(R.string.ability_smol_detail)
@@ -128,6 +128,8 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Zero-G" -> getString(R.string.game_zero_g)
     "Kaleidoscope" -> getString(R.string.game_kaleidoscope)
     "Outer Space" -> getString(R.string.game_outer_space)
+    "Inverted" -> getString(R.string.game_inverted)
+    "Everything is the wrong way round. Even you." -> getString(R.string.game_inverted_blurb)
     "Five lanes. Room to breathe, room to lose yourself." -> getString(R.string.game_five_lanes_room_to_breathe_room_to_lose_yourself)
     "The road rises and falls. Hold on." -> getString(R.string.game_the_road_rises_and_falls_hold_on)
     "The lanes drift apart and you float between them." -> getString(R.string.game_the_lanes_drift_apart_and_you_float_between_them)
@@ -274,6 +276,7 @@ fun Context.achievementTitle(id: String): String = getString(when (id) {
     "bubble_bath" -> R.string.achievement_bubble_bath
     "icarus" -> R.string.achievement_icarus
     "sky_sweeper" -> R.string.achievement_sky_sweeper
+    "head_over_heels" -> R.string.achievement_head_over_heels
     "poltergeist" -> R.string.achievement_poltergeist
     "juggernaut" -> R.string.achievement_juggernaut
     "full_throttle" -> R.string.achievement_full_throttle
@@ -325,6 +328,7 @@ fun Context.achievementGoal(id: String): String = getString(when (id) {
     "bubble_bath" -> R.string.achievement_goal_bubble_bath
     "icarus" -> R.string.achievement_goal_icarus
     "sky_sweeper" -> R.string.achievement_goal_sky_sweeper
+    "head_over_heels" -> R.string.achievement_goal_head_over_heels
     "poltergeist" -> R.string.achievement_goal_poltergeist
     "juggernaut" -> R.string.achievement_goal_juggernaut
     "full_throttle" -> R.string.achievement_goal_full_throttle

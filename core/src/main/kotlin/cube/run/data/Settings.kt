@@ -82,14 +82,13 @@ object Settings {
     /** Debug: when ≥ 0 every portal opens to this bonus world. Process-scoped. */
     @Volatile var testBonus: Int = -1
 
-    /** Debug: when ≥ 0 the run starts in this world. Process-scoped. */
     /** Debug: start the run already inside this bonus world (dev mode only; -1 = off). */
     @Volatile var testBonusNow = -1
     /** Debug: mystery boxes the next run starts with (dev mode only), so the box stage is one END RUN away. */
     @Volatile var testBoxes = 0
     @Volatile var testPillWorld = false
-    /** Section explorer: the run starts inside Outer Space and every portal leads back there. Process-scoped. */
-    @Volatile var testSpaceWorld = false
+    /** Section explorer: the run starts inside this bonus world and every portal leads back there (-1 = off). Process-scoped. */
+    @Volatile var testLoopWorld = -1
     @Volatile var testWorld: Int = -1
     /** Debug: seconds on the ground before dev mode hands out another jetpack (-1 = off). Process-scoped. */
     @Volatile var testJetEvery = -1f
@@ -108,7 +107,7 @@ object Settings {
         }
         performanceCourseSelected = true
         setDevMode(true); Progress.enterDev()
-        testSection = 56; testWorld = 2; testPillWorld = false; testSpaceWorld = false
+        testSection = 56; testWorld = 2; testPillWorld = false; testLoopWorld = -1
         testBonus = -1; testBonusNow = -1; testBoxes = 0
     }
 

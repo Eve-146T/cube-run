@@ -20,6 +20,11 @@ import com.badlogic.gdx.utils.Disposable
  * and drifts with time like a real soap film, with a small specular
  * highlight. One custom shader, one mesh, drawn blended after the opaque
  * world. [style] picks the colour rule (see data.BubbleSkins).
+ *
+ * Time never reaches the GPU raw: the fragment shader runs at mediump, which
+ * is a 16-bit float on many phones, so `u_time` would step a few times a
+ * second after a few minutes of play. Every animated phase is wrapped to one
+ * whole cycle here, in double precision, before it is sent.
  */
 class BubbleRenderer(mb: ModelBuilder) : Disposable {
 
@@ -51,7 +56,10 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
             #ifdef GL_ES
             precision mediump float;
             #endif
-            uniform float u_time;
+            uniform float u_band;    // the film's drift, 0..2π
+            uniform float u_flow;    // electric shimmer, 0..2π
+            uniform float u_spin;    // rainbow turn, 0..1
+            uniform float u_arc;     // void lens sweep, 0..2π
             uniform float u_hueA;
             uniform float u_hueB;
             uniform float u_sat;
@@ -71,8 +79,8 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
                 if (style > 3.5) {
                     // Keep the void lens inside film so wardrobe style transitions blend both ends.
                     float ndv = abs(dot(n, normalize(v_view)));
-                    float angle = atan(n.y, n.x);
-                    float arc = smoothstep(-0.25, 0.6, sin(angle * 2.0 - u_time * 0.7));
+                    float angle = atan(n.y, n.x + 1e-4); // atan(0, 0) is undefined on some GPUs
+                    float arc = smoothstep(-0.25, 0.6, sin(angle * 2.0 - u_arc));
                     float edge = pow(1.0 - ndv, 5.0);
                     float inner = exp(-abs(ndv - 0.3) * 65.0) * 0.16;
                     vec3 cold = vec3(0.68, 0.59, 0.86);
@@ -82,8 +90,8 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
                     return vec4(mix(dark, cold, light), clamp(opacity, 0.0, 0.95));
                 }
                 float hue = mix(u_hueA, u_hueB, band) / 360.0;
-                if (style > 1.5 && style < 2.5) hue = fract(u_time * .045 + band * .35 + n.x * .15);
-                float flow = .5 + .5 * sin(n.y * 5.0 + n.x * 3.0 + u_time * 2.2);
+                if (style > 1.5 && style < 2.5) hue = fract(u_spin + band * .35 + n.x * .15);
+                float flow = .5 + .5 * sin(n.y * 5.0 + n.x * 3.0 + u_flow);
                 float glow = style > 2.5 ? .80 + .20 * flow * flow : 1.0;
                 vec3 col = hsv(fract(hue), u_sat, 1.0);
                 float a = (rim * .88 + u_fill + spec * .55) * u_alpha * glow;
@@ -94,7 +102,7 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
                 vec3 v = normalize(v_view);
                 float ndv = abs(dot(n, v));
                 float rim = pow(1.0 - ndv, u_rim);
-                float band = 0.5 + 0.5 * sin(n.y * 3.0 + n.x * 2.2 + n.z * 1.3 + u_time * .65);
+                float band = 0.5 + 0.5 * sin(n.y * 3.0 + n.x * 2.2 + n.z * 1.3 + u_band);
                 vec3 l = normalize(vec3(-0.45, 0.85, 0.6));
                 vec3 h = normalize(l + v);
                 float spec = pow(max(dot(n, h), 0.0), 60.0);
@@ -126,7 +134,11 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
         WorldBend.apply(shader)
         shader.setUniformMatrix("u_worldTrans", world)
         shader.setUniformf("u_camPos", cam.position.x, cam.position.y, cam.position.z)
-        shader.setUniformf("u_time", time)
+        val t = time.toDouble()
+        shader.setUniformf("u_band", cycle(t * .65))
+        shader.setUniformf("u_flow", cycle(t * 2.2))
+        shader.setUniformf("u_spin", ((t * .045) % 1.0).toFloat())
+        shader.setUniformf("u_arc", cycle(t * .7))
         shader.setUniformf("u_hueA", hueA)
         shader.setUniformf("u_hueB", hueB)
         shader.setUniformf("u_sat", sat)
@@ -142,6 +154,9 @@ class BubbleRenderer(mb: ModelBuilder) : Disposable {
         Gdx.gl.glDisable(GL20.GL_BLEND)
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
     }
+
+    /** [phase] radians, wrapped to one turn so a 16-bit float keeps every step of it. */
+    private fun cycle(phase: Double): Float = (phase % (2.0 * Math.PI)).toFloat()
 
     override fun dispose() {
         shader.dispose()

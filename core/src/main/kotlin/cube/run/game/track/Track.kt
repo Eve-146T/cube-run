@@ -11,6 +11,7 @@ import cube.run.game.Player
 import cube.run.game.space.SpaceCoins
 import cube.run.game.space.SpaceSections
 import cube.run.game.space.SpaceSpacing
+import cube.run.game.inverted.InvertedSections
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -75,6 +76,10 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private val pickupBag = ArrayDeque<Int>() // every kind appears before the bag repeats
     private var runScore = 0
     private var shardOffers = 0
+    /** A red pill came up where it could not play out (a bonus world, a portal queued): it waits for the next good slot. */
+    private var pillOwed = false
+    /** Rows left in which no portal may open, so a red pill on the road always runs its course in the default world. */
+    private var pillHoldRows = 0
     private var jetOffers = 0
     private var boxOffers = 0
     private var bonusBoxProgress = 0
@@ -113,6 +118,10 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      */
     var speed = 12.4f
     private var spaceIntro = false   // the first section through the Space portal is its intro
+    private var invertedStage = 0    // the Inverted world's visit: 0 the way in, 1 its trick, then calm
+    private var headstandNext = true // its tricks take turns, the headstand first
+    /** A trick is on in the Inverted world: its gates have opened and not yet closed. */
+    private var trickOn = false
     private var cometStep = 0        // where a comet wake's weave has got to
 
     private fun ml(l: Int) = if (mirror) 2 - l else l
@@ -122,6 +131,8 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         private val COMET_WEAVE = intArrayOf(1, 1, 2, 2, 1, 1, 0, 0)
         /** Coins this close to a pickup along the road are left out (lines are laid 1.5–1.7 apart). */
         const val PICKUP_AIR = 1.8f
+        /** Covers a Power-stretched red pill (24 s) at full speed, plus the rows already out in the haze. */
+        const val PILL_HOLD_ROWS = 100
         /** A coin's reach for obstacle clearance (its face is a little larger; edges may touch). */
         const val COIN_R = 0.3f
         /** How high a piston pumps and a stomper's block reaches over its cycle (see [scroll]). */
@@ -137,9 +148,10 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         curSafe = 1; prevKind = -1; rowsSpawned = 0
         coinRowsLeft = 0; prevPlatLane = -1
         rowsSincePickup = 0; pickupSpacing = 12; pickupBag.clear(); airCoins = false; landing = null
-        runScore = 0; jetOffers = 0; boxOffers = 0; bonusBoxProgress = 0; shardOffers = 0
+        runScore = 0; jetOffers = 0; boxOffers = 0; bonusBoxProgress = 0; shardOffers = 0; pillOwed = false; pillHoldRows = 0
         bonus = Bonus.NONE; bonusRowsLeft = 0; rowsSincePortal = 0; portalPending = Bonus.NONE
         spaceIntro = false; cometStep = 0
+        invertedStage = 0; headstandNext = true; trickOn = false
         this.coinTrailChance = coinTrailChance
         pillWorld = if (Settings.testPillWorld) PillTestWorld(fx) else null
         pillWorld?.let { it.reset(rows, hue); return }
@@ -257,6 +269,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         bonus = id
         bonusRowsLeft = if (id == Bonus.NONE) 0 else Bonus.get(id).rows
         spaceIntro = id == Bonus.SPACE
+        invertedStage = 0
         wideSafe = curSafe + 1 // same physical lane when the two outer lanes unfold
         wideDirection = if (rnd.nextBoolean()) 1 else -1
         wideRows = 0
@@ -272,12 +285,13 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             Step.isJump(prevKind) -> jumpRecoverGap   // we were airborne — give room to land
             else -> dodgeGap
         }
-        return when {
+        val gap = when {
             code == Step.PORTAL || prevKind == Step.PORTAL || bonus == Bonus.FLOAT -> max(recover, 12f)
             code == Step.EM -> max(recover, breatherGap)
             code == Step.WIDE || bonus == Bonus.HILLS -> max(recover, jumpRecoverGap)
             else -> recover
         }
+        return if (bonus == Bonus.INVERTED && prevKind != -1) InvertedSections.gap(code, prevKind, speed, gap, trickOn) else gap
     }
 
     /** The section explorer alone shows the section bare: no pickups. Dev mode showers them instead. */
@@ -287,6 +301,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private fun pickSection(): Sect {
         Sections.byId(Settings.testSection)?.takeIf { bonus != Bonus.FLOAT || it in Sections.floatPool }?.let { return it }
         if (bonus == Bonus.SPACE) return pickSpaceSection()
+        if (bonus == Bonus.INVERTED) return pickInvertedSection()
         if (Settings.devMode && bonus == Bonus.NONE) return Sections.devPool[devSectIdx++ % Sections.devPool.size]
         if (!introServed) { introServed = true; return Sections.intro }
         sectsSinceBreather++
@@ -298,6 +313,20 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             else -> Sections.lib.filter { it.tier <= tier && it.id != lastSectId }
         }
         if (pool.isEmpty()) pool = if (bonus == Bonus.FLOAT) Sections.floatPool else Sections.lib.filter { it.tier <= tier }
+        var total = 0f; for (s in pool) total += s.weight
+        var r = rnd.nextFloat() * total
+        var chosen = pool[pool.size - 1]
+        for (s in pool) { r -= s.weight; if (r <= 0f) { chosen = s; break } }
+        lastSectId = chosen.id
+        return chosen
+    }
+
+    /** The Inverted world's visit: its way in, one trick, then calm sections until the exit. */
+    private fun pickInvertedSection(): Sect {
+        val stage = invertedStage++
+        if (stage == 0) return InvertedSections.intro
+        if (stage == 1) return (if (headstandNext) InvertedSections.headstand else InvertedSections.lookingGlass).also { headstandNext = !headstandNext }
+        val pool = InvertedSections.calmOpen(tier, lastSectId)
         var total = 0f; for (s in pool) total += s.weight
         var r = rnd.nextFloat() * total
         var chosen = pool[pool.size - 1]
@@ -320,7 +349,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private fun loadNextSection() {
         // a portal is due: one row of it, then the world changes for the rows behind it
         if (bonus == Bonus.NONE && portalPending == Bonus.NONE && portalPool.isNotEmpty() && !noPickups() &&
-            rowsSpawned > 40 && rowsSincePortal >= portalEvery) {
+            rowsSpawned > 40 && rowsSincePortal >= portalEvery && pillHoldRows <= 0) {
             portalPending = portalPool[rnd.nextInt(portalPool.size)]
             pendingSteps.add(Step.PORTAL)
             return
@@ -400,6 +429,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         when {
             code == Step.EM -> { /* open row — a beat of rest */ }
             code == Step.CF -> { /* open row — coins in every lane (layCoins) */ }
+            InvertedSections.isTwist(code) -> trickOn = InvertedSections.opens(code) // open row: a twist gate (row.twist)
             code == Step.JP -> obs.add(fx.wall(hue))
             code == Step.DK -> obs.add(fx.over(hue))
             code == Step.VD -> fx.addTar(0, 2, hue, obs)
@@ -473,6 +503,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         }
         val row = Row(z, obs)
         row.safeLane = curSafe
+        if (InvertedSections.isTwist(code)) row.twist = code
         row.needsLaunch = Step.isTall(code)
         // A void's later slices continue it: one hazard, one row of the stretch, one point.
         val continued = Step.isVoidSlice(code) && prevKind == code
@@ -487,6 +518,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         rowsSpawned++
         rowsSincePickup++
         rowsSincePortal++
+        if (pillHoldRows > 0) pillHoldRows--
         if (bonus != Bonus.NONE && !continued) bonusRowsLeft--
         prevKind = code
     }
@@ -523,7 +555,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      * The nearest height to [y] where a coin at [x] and world [z] is clear of every
      * obstacle: [y] itself when nothing is there, else just over the obstacle (or
      * under an overhead bar, if that is nearer). A moving obstacle counts
-     * everywhere it moves. Magnet-pulled coins hop over walls with it.
+     * everywhere it moves.
      */
     fun coinClearY(x: Float, y: Float, z: Float): Float {
         var out = y
@@ -725,11 +757,14 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
      * Regular pickups on the walk lane. A shuffled bag prevents any one kind
      * from disappearing for a whole run; Lucky boxes fills normally skipped box slots.
      * Red Pill slots only materialize from a score of 600, then 1 in 30 times, in every ordinary run
-     * including developer mode.
+     * including developer mode. A pill only lands in the default world with no portal queued (one
+     * that comes up elsewhere waits for the next such slot, so the rate stays the same), and then
+     * holds portals back until its effect is over.
      */
     private fun layPickup(row: Row, code: Int) {
         if (cube.run.core.BuildFlags.debug && cube.run.core.BuildFlags.jackpotTestWorld) return
         if (noPickups() || Step.isPlatform(code) || Step.isPad(code) || Step.isTall(code) || code == Step.RF || bonus == Bonus.FLOAT) return
+        if (bonus == Bonus.INVERTED && (trickOn || InvertedSections.isTwist(code))) return // a trick is enough to take in
         val galore = Settings.devMode // dev mode: a pickup every few rows, boxes included, so everything can be tried
         if (!galore && (rowsSpawned < pickupMinRows || rowsSincePickup < pickupSpacing)) return
         if (galore && rowsSincePickup < 3) return
@@ -737,12 +772,15 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             val kinds = arrayListOf(Pickup.MAGNET, Pickup.MULT, Pickup.JET, Pickup.BUBBLE, Pickup.BOX, Pickup.RED_PILL, Pickup.SHARD_EMBER)
             pickupBag.addAll(kinds.shuffled(rnd))
         }
+        if (pillOwed && pillFits()) { layPill(row); return }
         val kind = pickupBag.removeFirst()
         // Empty slots still consume the normal spacing: neither gated nor
         // skipped rare pickups turn into extra magnets, multipliers or bubbles.
         val zen = Progress.zenRun || Progress.skin == Skins.ZEN_ID
         row.pickup = if (zen && (kind == Pickup.BOX || Pickup.shardType(kind) >= 0)) Pickup.NONE else when (kind) {
-            Pickup.RED_PILL -> if (runScore >= 600 && rnd.nextInt(30) == 0) kind else Pickup.NONE
+            Pickup.RED_PILL -> if (runScore >= 600 && rnd.nextInt(30) == 0) {
+                if (pillFits()) { layPill(row); return } else { pillOwed = true; Pickup.NONE }
+            } else Pickup.NONE
             Pickup.SHARD_EMBER -> if ((galore || runScore >= 100) && ++shardOffers % 2 == 0) Pickup.SHARD_EMBER + rnd.nextInt(3) else Pickup.NONE
             Pickup.JET -> if ((galore || runScore >= 100) && ++jetOffers % 2 == 0) kind else Pickup.NONE
             Pickup.BOX -> {
@@ -760,6 +798,17 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             }
             else -> kind
         }
+        rowsSincePickup = 0
+        pickupSpacing = rnd.nextInt(10, 19)
+        row.pickupX = row.safeX()
+    }
+
+    private fun pillFits() = bonus == Bonus.NONE && portalPending == Bonus.NONE
+
+    private fun layPill(row: Row) {
+        row.pickup = Pickup.RED_PILL
+        pillOwed = false
+        pillHoldRows = PILL_HOLD_ROWS
         rowsSincePickup = 0
         pickupSpacing = rnd.nextInt(10, 19)
         row.pickupX = row.safeX()

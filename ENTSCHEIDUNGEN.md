@@ -106,3 +106,12 @@ Pause/Resume im Frame-Takt (Livelock — `when` über reine Zeit-Schwellen
 feuert jeden Frame erneut); Herzschlag-Debug (State pro Sekunde im Log)
 fand es. Skript-Schritte sind jetzt einmalig (`scriptStep`), plus
 Sicherheits-Exit bei 26 s.
+
+## Upstream-Merge für PR #105
+
+**Entscheidung:** Merge statt Rebase, damit die vorhandenen PR-Commits erhalten
+bleiben. Bei Überschneidungen bleibt die Port-Version maßgeblich; neue
+Upstream-Funktionen werden in die Port-Struktur übertragen. Die Inverted World
+liegt daher in `core`, während Android-only Launch- und UI-Code im `app` bleibt.
+Plattform-spezifische Upstream-Imports werden durch die vorhandenen Core-Seams
+(`CrashNotes`, Stores, Sound/Haptik) ersetzt.

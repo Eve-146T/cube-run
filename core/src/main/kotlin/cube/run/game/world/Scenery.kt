@@ -26,9 +26,9 @@ object Fog {
         return if (value < 0f) 0f else if (value > 1f) 1f else value
     }
 
-    /** Things come into view: invisible where they are born ([appearFar] and beyond), whole by [appearNear]. */
     /** Off only to measure what the fade-in saves (tests). */
     @JvmField @Volatile var fadeIn = true
+    /** Things come into view: invisible where they are born ([appearFar] and beyond), whole by [appearNear]. */
     const val appearFar = 100f
     const val appearNear = 88f
 
@@ -82,6 +82,8 @@ class Scenery(private val game: Gdx3DGame, private val rnd: Random) {
     private val white = Color(1f, 1f, 1f, 1f)
     private val edgeCol = Color()
     private val dark = Color(0.10f, 0.08f, 0.18f, 1f)
+    private val gateDark = Color()
+    private val bulbCol = Color()
     private var world: Worlds.World = Worlds.get(0)
     /** Outer Space (null outside a run's reach): the land falls away under it, the road takes its colours. */
     var space: cube.run.game.space.SpaceWorld? = null
@@ -310,10 +312,10 @@ class Scenery(private val game: Gdx3DGame, private val rnd: Random) {
         }
     }
 
-    /** Roadside pieces stand on the land: when it falls away (Outer Space) they fall with it. */
     /** How much of the post being drawn has come into view (see [Fog.appear]). */
     private var postAlpha = 1f
 
+    /** Roadside pieces stand on the land: when it falls away (Outer Space) they fall with it. */
     private fun postBox(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, col: Color, fog: Float = 0f) =
         game.worldBox(x, y - dropY, z, sx, sy, sz, col, fog, postAlpha)
 
@@ -389,31 +391,61 @@ class Scenery(private val game: Gdx3DGame, private val rnd: Random) {
         }
     }
 
-    /** Two tall pylons and a beam across the road, in the coming world's colour. The start gate adds bunting and flags. */
+    /** Two tall pylons and a beam across the road, in the coming world's colour. */
     private fun renderGate(g: Gate, time: Float) {
         val fog = Fog.at(g.z)
         val a = Fog.appear(g.z) // a world's gate comes up out of the distance
+        if (g.start) return renderStartGate(g, time, fog, a)
         val x = Lanes.halfRoadDrawn + 1.1f
-        val h = if (g.start) 5.4f else 4.0f // the start gate stands taller: the camera passes clean under its bunting
+        val h = 4.0f
         game.worldBox(-x, h / 2f, g.z, 0.5f, h, 0.5f, g.col, fog, a)
         game.worldBox(x, h / 2f, g.z, 0.5f, h, 0.5f, g.col, fog, a)
         game.worldBox(0f, h + 0.15f, g.z, x * 2f + 0.5f, 0.4f, 0.5f, g.col, fog, a)
         game.worldBox(0f, h + 0.55f, g.z, 1.4f, 0.4f, 0.5f, white, fog, a)
-        if (g.start) { // a chequered start banner under the beam, a chequered line on the road, a spinning star on each pylon
-            val n = 12
-            val cw = (2 * x - 0.6f) / n
-            for (i in 0 until n) {
-                val bx = -x + 0.3f + cw * (i + 0.5f)
-                game.worldBox(bx, h - 0.22f, g.z, cw, 0.36f, 0.2f, if (i % 2 == 0) white else dark, fog, a)
-            }
-            val m = 8
-            val lw = (Lanes.halfRoadDrawn * 2f) / m
-            for (i in 0 until m) for (k in 0 until 2) {
-                game.worldBox(-Lanes.halfRoadDrawn + lw * (i + 0.5f), 0.0f, g.z + (k - 0.5f) * 0.55f, lw, 0.03f, 0.55f, if ((i + k) % 2 == 0) white else dark, fog, a)
-            }
-            hsvInto(edgeCol, 50f, 0.8f, 1f)
-            game.worldBoxSpin(-x, h + 0.55f, g.z, 0.55f, 0.55f, 0.55f, time * 140f, edgeCol, fog, a)
-            game.worldBoxSpin(x, h + 0.55f, g.z, 0.55f, 0.55f, 0.55f, -time * 140f, edgeCol, fog, a)
+    }
+
+    /**
+     * The start gate, a chunky candy arch: candy-cane pylons on fat plinths, a thick beam with a
+     * row of chasing bulbs, a two-row chequered flag hanging under it, a gold block spinning on
+     * each pylon, and a raised chequered line on the road. It stands taller than a world's gate,
+     * so the camera passes clean under the flag.
+     */
+    private fun renderStartGate(g: Gate, time: Float, fog: Float, a: Float) {
+        val x = Lanes.halfRoadDrawn + 1.2f
+        val h = 5.4f
+        val z = g.z
+        gateDark.set(g.col).mul(0.62f, 0.62f, 0.62f, 1f)
+        for (side in -1..1 step 2) {
+            val px = side * x
+            game.worldBox(px, 0.3f, z, 1.0f, 0.6f, 1.0f, gateDark, fog, a)                 // the plinth
+            val n = 6; val seg = (h - 0.6f) / n
+            for (i in 0 until n) game.worldBox(px, 0.6f + seg * (i + 0.5f), z, 0.62f, seg, 0.62f, if (i % 2 == 0) white else g.col, fog, a)
+            hsvInto(edgeCol, 48f, 0.85f, 1f)
+            game.worldBoxSpin(px, h + 1.0f + 0.12f * sin(time * 3f + side), z, 0.62f, 0.62f, 0.62f, side * time * 140f, edgeCol, fog, a)
+        }
+        val beamW = x * 2f + 0.62f
+        game.worldBox(0f, h + 0.3f, z, beamW, 0.6f, 0.7f, g.col, fog, a)                    // the beam
+        game.worldBox(0f, h + 0.66f, z, beamW - 0.3f, 0.12f, 0.5f, white, fog, a)          // its frosting
+        // Bulbs along the beam's face, a light chasing through them.
+        val bulbs = 9
+        for (i in 0 until bulbs) {
+            val bx = -x + 0.5f + (2f * x - 1f) * i / (bulbs - 1)
+            val lit = Math.floorMod((time * 6f).toInt() - i, 3) == 0
+            hsvInto(bulbCol, (i * 40f + 20f) % 360f, if (lit) 0.25f else 0.75f, 1f)
+            game.worldBox(bx, h + 0.3f, z + 0.38f, 0.3f, 0.3f, 0.08f, bulbCol, fog, a)
+        }
+        // The chequered flag: two rows under the beam.
+        val cols = 12
+        val cw = (2f * x - 0.62f) / cols
+        for (row in 0 until 2) for (i in 0 until cols) {
+            val bx = -x + 0.31f + cw * (i + 0.5f)
+            game.worldBox(bx, h - 0.17f - row * 0.34f, z, cw, 0.34f, 0.16f, if ((i + row) % 2 == 0) white else dark, fog, a)
+        }
+        // The line on the road: two rows of chunky checks standing a little proud of the tiles.
+        val m = 8
+        val lw = Lanes.halfRoadDrawn * 2f / m
+        for (row in 0 until 2) for (i in 0 until m) {
+            game.worldBox(-Lanes.halfRoadDrawn + lw * (i + 0.5f), 0.02f, z + (row - 0.5f) * 0.9f, lw, 0.06f, 0.9f, if ((i + row) % 2 == 0) white else dark, fog, a)
         }
     }
 }

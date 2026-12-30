@@ -56,18 +56,35 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     var onSceneFrame: (() -> Unit)? = null
     private var sceneFrameDrawn = false
     @Volatile private var sceneFramesDrawn = 0L
-    private class SceneCallback(val after: Long, val action: () -> Unit)
-    @Volatile private var sceneCallback: SceneCallback? = null
+    /** Waiting scene-frame callbacks, each with the frame count it waits for. Several may wait at
+     * once (a menu return and a caller waiting for the scene); one never replaces another. */
+    private val sceneWaits = ArrayList<Pair<Long, () -> Unit>>(4)
+    @Volatile private var sceneWaiting = false
 
     /** The caller may change the shared opening pose while a GL frame is in flight.
      * Wait past that frame and a newly rendered complete scene, including its swap. */
-    fun afterFreshSceneFrame(action: () -> Unit) {
-        sceneCallback = SceneCallback(sceneFramesDrawn+2, action)
-    }
+    fun afterFreshSceneFrame(action: () -> Unit) = waitForScene(2, action)
 
     /** GL-thread resets happen before drawing, so the next complete scene swap is sufficient. */
-    fun afterNextSceneFrame(action: () -> Unit) {
-        sceneCallback = SceneCallback(sceneFramesDrawn+1, action)
+    fun afterNextSceneFrame(action: () -> Unit) = waitForScene(1, action)
+
+    private fun waitForScene(frames: Int, action: () -> Unit) {
+        synchronized(sceneWaits) { sceneWaits.add((sceneFramesDrawn + frames) to action); sceneWaiting = true }
+    }
+
+    /** Runs the callbacks whose frame has been drawn. GL thread; allocates nothing when none wait. */
+    private fun runSceneWaits() {
+        if (!sceneWaiting) return
+        var due: (() -> Unit)? = null
+        do {
+            due = null
+            synchronized(sceneWaits) {
+                val i = sceneWaits.indexOfFirst { sceneFramesDrawn >= it.first }
+                if (i >= 0) due = sceneWaits.removeAt(i).second
+                sceneWaiting = sceneWaits.isNotEmpty()
+            }
+            due?.invoke()
+        } while (due != null)
     }
     private var firstFrameDrawn = false
     private var firstFrameReported = false
@@ -136,6 +153,14 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     private var flashColor = Color(1f, 1f, 1f, 0f)
     /** 0..1: the Calm filter, a soft haze over the 3D scene (heavier towards the sky) that mutes its colours. */
     var calmWash = 0f
+    /** 0..1: the Inverted world's colour flip, over the whole 3D scene (see [cube.run.core.gfx.Inversion]). */
+    var invert = 0f
+    /**
+     * The 3D picture's horizontal scale: 1 normally, −1 reflected (the Inverted world's looking
+     * glass), passing through 0 as it folds over. Faces wind the other way while it is negative.
+     */
+    var mirrorX = 1f
+    private val mirrorM = Matrix4()
     private val mistLow = Color(.95f, .94f, .92f, 0f)
     private val mistHigh = Color(.97f, .96f, .95f, 0f)
     private val camSave = Vector3()
@@ -294,10 +319,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     // ----------------------------------------------------------------- frame
 
     override fun render() {
-        sceneCallback?.takeIf { sceneFramesDrawn >= it.after }?.let {
-            sceneCallback = null
-            it.action()
-        }
+        runSceneWaits()
         if (sceneFrameDrawn) {
             onSceneFrame?.invoke(); onSceneFrame = null
         }
@@ -370,6 +392,11 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         cam.viewportWidth = sw.toFloat()
         cam.viewportHeight = sh.toFloat()
         cam.update()
+        val mirrored = mirrorX < 0.999f
+        if (mirrored) {
+            cam.combined.mulLeft(mirrorM.setToScaling(mirrorX, 1f, 1f))
+            if (mirrorX < 0f) Gdx.gl.glFrontFace(GL20.GL_CW)
+        }
 
         val draw0 = System.nanoTime()
         renderProbe?.invoke("backdrop")
@@ -429,7 +456,13 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         renderProbe?.invoke("hud")
 
         if (shaken) cam.position.set(camSave)
+        if (mirrored && mirrorX < 0f) Gdx.gl.glFrontFace(GL20.GL_CCW)
 
+        if (invert > 0.004f) {
+            Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
+            shapes.projectionMatrix = uiMatrix.setToOrtho2D(0f, 0f, sw.toFloat(), sh.toFloat())
+            cube.run.core.gfx.Inversion.draw(shapes, sw.toFloat(), sh.toFloat(), invert)
+        }
         // Flash overlay + screen-space HUD.
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
@@ -644,7 +677,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         disposed = true
         onFirstFrame = null
         onSceneFrame = null
-        sceneCallback = null
+        synchronized(sceneWaits) { sceneWaits.clear(); sceneWaiting = false }
         if (::batch.isInitialized) batch.dispose()
         if (::shapes.isInitialized) shapes.dispose()
         shapeShader?.dispose() // a shader handed to ShapeRenderer stays ours to dispose
