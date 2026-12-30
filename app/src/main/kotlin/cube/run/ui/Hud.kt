@@ -834,7 +834,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     private fun resetRunChrome(keepPauseCard: Boolean = false) {
         clearHardwareFocus()
         removeCallbacks(pollAchievements)
-        listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach { removeView(it) }
+        listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach(::dissolve)
         runOver = null
         if (!keepPauseCard) pauseSheet = null
         runStarted = false; runPauseResumes = 0; pausable = true
@@ -846,6 +846,18 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         kit.labelOf(boxes).text = "×0"; boxes.visibility = GONE
         setBest(cube.run.data.Scores.best("cuberun"))
         setBubbleCooldown(0); setBubbles(Progress.bubbles)
+    }
+
+    /**
+     * The results and the pause card stay until the scene behind them has changed, and that
+     * scene reaches the screen a frame or two before the HUD's next frame does. Removed outright,
+     * they flashed over the new scene; fading out, they hand over to it. Taps pass through.
+     */
+    private fun dissolve(v: View) {
+        (v as? Sheet)?.inert = true
+        (v as? RunOverFlow)?.inert = true
+        v.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        v.move().alpha(0f).setDuration(160).withEndAction { removeView(v) }.start()
     }
 
     fun showRunOver(score: Int, best: Int, isNewBest: Boolean, coins: Int, boxes: Int, shards: IntArray = IntArray(3)) {

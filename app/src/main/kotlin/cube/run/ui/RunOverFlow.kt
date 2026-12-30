@@ -88,7 +88,11 @@ class RunOverFlow(
         postDelayed(revealHints, (lastTouch + HINT_IDLE_MS - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
     }
 
+    /** Fading out over the menu: touches go to the menu. */
+    internal var inert = false
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (inert) return false
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) quietHints()
         return super.dispatchTouchEvent(ev)
     }

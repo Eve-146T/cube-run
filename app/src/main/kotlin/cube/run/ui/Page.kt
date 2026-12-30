@@ -304,6 +304,10 @@ abstract class Sheet(
     }
     private var closing = false
     private var cachedNavigation = false
+    /** Fading out after it has been replaced: touches go to whatever is underneath. */
+    internal var inert = false
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = !inert && super.dispatchTouchEvent(ev)
     protected val cardScroll = android.widget.ScrollView(activity).apply {
         isFillViewport = false
         clipChildren = false; clipToPadding = false
