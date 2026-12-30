@@ -190,7 +190,6 @@ class RunOverFlow(
         Stage.resultHue = rayHue()
         Stage.resultRecord = isNewBest
         Stage.focusFraction = Float.NaN; Stage.focusSpan = 0f // short panes set it once the column is laid out
-        Stage.mode = Stage.RESULT // the engine poses your cube up top, the sunburst behind it
         val host = FrameLayout(activity).apply {
             isClickable = true
             clipChildren = false; clipToPadding = false
@@ -349,6 +348,9 @@ class RunOverFlow(
             }
         }
         swap(host)
+        // Only now, with the page built: the engine cuts to the stage at once, and the run's HUD
+        // stood over your cube up there for as long as building this took.
+        Stage.mode = Stage.RESULT // the engine poses your cube up top, the sunburst behind it
         record?.let { r -> Anim.popIn(r, 100, 0.3f, 480) { anims.add(Anim.heartbeat(r, 1.05f, 900)) } }
         Anim.popIn(scoreText, 160, 0.3f, 460)
         Anim.riseIn(card, 420, dpf(30f))

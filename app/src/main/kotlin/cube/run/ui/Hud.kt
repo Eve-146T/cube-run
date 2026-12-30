@@ -869,7 +869,9 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             return
         }
         if (runOver != null) return
-        topBox.move().alpha(0f).setDuration(200).withEndAction { topBox.visibility = GONE }.start()
+        // The engine cuts to the results stage: the run's score and haul go with that cut
+        // instead of fading out over the cube.
+        Anim.cancelTree(topBox); topBox.visibility = GONE
         pauseChip.visibility = GONE
         setBoost(false, 0, 5)
         val flow = RunOverFlow(activity, kit, score, best, isNewBest, coins, boxes, world, bonusVisited,
