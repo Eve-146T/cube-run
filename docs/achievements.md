@@ -129,6 +129,10 @@ coin field's other lanes don't count; neither do green Toxic coins. It is judged
 has landed and the last line coin has been taken or has slipped past. The first lifted coins
 follow the cube's climb so the whole line is reachable.
 
+Head Over Heels (2,000) needs 30 coins taken upside down in one run: in the Inverted world,
+between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through
+`GameSession.worldFeat`). One headstand lays well over 30, a coin field included.
+
 Big Bubble requires 1,000 stocked bubbles at once. Bouncer requires 67 deliberate
 side-wall hits in one run. Holding a smooth drag beyond an edge does not repeatedly
 count as a hit. Mystery boxes do not count as power-ups; bubble, magnet, score

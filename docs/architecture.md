@@ -248,6 +248,20 @@ place lane geometry lives) and tells the game which world it entered:
 - Zero-G: the lanes ease apart and the cube hovers (`Player.hover`),
   drifting lazily between them; only pillar sections are served.
 - Kaleidoscope: the palette cycles, the camera sways, coins pay double.
+- Inverted (`game.inverted`, id 7: ids are save keys, so `Bonus.get` looks worlds up by
+  id, not by position): the whole 3D scene inverts over half a second
+  (`core.gfx.Inversion`, one full-screen quad with constant-colour blending; a driver
+  error falls back to a hard flip at the midpoint). A visit is paced so every change
+  sits (`InvertedSections`): about seven seconds of calm road, then one trick, then
+  calm road to the exit. The tricks take turns, the headstand first: a headstand rolls
+  the camera 180°, a looking glass folds the picture over into its mirror image
+  (`Gdx3DGame.mirrorX` scales the projection; faces wind the other way while it is
+  negative). Each trick opens and closes at gates (`Row.twist`) with open road around
+  them, is announced by a rising tone as its gate comes in sight three seconds before, and holds
+  about ten seconds. Inside the world rows are spaced in seconds at the current speed
+  (`InvertedSections.gap`). Controls follow the screen: the cube goes the way the finger
+  goes as it looks; upside down either vertical swipe jumps (a headstand lays no bars).
+  The idle pilot steers in the road's own directions (`CubeRun.steer`).
 
 An exit portal after ~46 rows brings the normal road back. The results
 page lists the portals visited and any newly unlocked.

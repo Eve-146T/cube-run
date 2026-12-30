@@ -184,6 +184,7 @@ class GameHostSession(
     override fun fullKitHeld() { if (runHasStarted && !over.get()) Progress.bestMetric("full_kit", 1) }
     override fun skySwept() { if (runHasStarted && !over.get()) Progress.bestMetric("sky_sweeper", 1) }
     override fun redPillSurvived() { if (runHasStarted && !over.get()) Progress.bestMetric("neo", 1) }
+    override fun worldFeat(id: String, value: Int) { if (runHasStarted && !over.get()) Progress.bestMetric(id, value) }
     override fun distanceCovered(metres: Int) {
         if (!runHasStarted || over.get() || metres <= lastDistance) return
         observedDistance = metres
@@ -238,7 +239,7 @@ class GameHostSession(
     }
 
     override fun setBonus(id: Int) {
-        if (runHasStarted && !over.get() && id in cube.run.data.Bonus.all.indices) {
+        if (runHasStarted && !over.get() && cube.run.data.Bonus.exists(id)) {
             bonusMask = bonusMask or (1 shl id)
             Progress.bestMetric("scenic_route", bonusMask)
             Progress.markMetricBit("globetrotter", id)

@@ -137,6 +137,8 @@ class Row(var z: Float, val obs: ArrayList<Ob>, initialLaneWidth: Float = Lanes.
     /** A portal row: crossing it enters this bonus world (data.Bonus id), or leaves one when [portalExit]. */
     var portal = -1
     var portalExit = false
+    /** An Inverted world twist gate (game.inverted.InvertedSections), 0 for none: crossing it changes the view. */
+    var twist = 0
     /**
      * How much of the row has come into view (0…1, see [cube.run.game.world.Fog.appear]):
      * 0 where it is born far out in the haze, whole well before it is clear. Rendering
