@@ -231,9 +231,12 @@ class SettingsView(
         column.requestLayout()
     }
 
-    /** Prepaint text once; a moving switch only dirties its small card texture. */
-    internal fun warmControls() {
-        cards.forEach { it.setLayerType(LAYER_TYPE_HARDWARE, null); it.buildLayer() }
+    private var warmedCards = 0
+
+    /** Prepaint text once, a card per call (true when done): a moving switch only dirties its small card texture. */
+    internal fun warmControls(): Boolean {
+        cards.getOrNull(warmedCards)?.let { warmedCards++; it.setLayerType(LAYER_TYPE_HARDWARE, null); it.buildLayer() }
+        return warmedCards >= cards.size
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

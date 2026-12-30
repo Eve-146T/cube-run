@@ -104,6 +104,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (!isAttachedToWindow || (page != null && page !is SettingsView) || languageSheet != null || updateNotes != null || runStarted || runOver != null) return
             if (afterUpdateNotesEntrance(this)) return
             if (width == 0 || height == 0) { postOnAnimation(this); return }
+            // One warm-up step per frame in all: the shop goes first, the pages wait for it.
+            if (shopPreparing()) { postOnAnimation(this); return }
             for (name in if (warmSections) WARM_WITH_SECTIONS else WARM_PAGES) {
                 val key = pageCacheKey(name)
                 val old = cachedPages[name]
@@ -127,7 +129,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                     }
                     if (old.view is SectionsView && !old.view.preparePainting()) { postOnAnimation(this); return }
                     // Interactive settings redraw small controls, not a full-screen texture.
-                    if (old.view is SettingsView) old.view.warmControls()
+                    if (old.view is SettingsView) { if (!old.view.warmControls()) { postOnAnimation(this); return } }
                     else {
                         old.view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                         old.view.buildLayer()
@@ -154,18 +156,19 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                 val reused = closedShop?.takeIf { it.isCurrent() }
                 closedShop = null
                 preparedShop = (reused ?: newShop()).also(::attachPrepared)
-            }
+                postOnAnimation(this)
+            } else if (preparedShop?.warmNavigation() == false) postOnAnimation(this)
         }
     }
+    private fun shopPreparing() = page == null && preparedShop?.let { !it.isCurrent() || !it.warm } ?: true
 
-    /** Park a shop hidden behind the menu, laid out and painted for an animated entrance. */
+    /** Park a shop hidden behind the menu, laid out for an animated entrance ([prepareShop] paints it a card per frame). */
     private fun attachPrepared(shop: ShopView) {
         shop.prepareAnimatedNavigation()
         addView(shop, 0, LayoutParams(-1, -1))
         rootWindowInsets?.let { shop.dispatchApplyWindowInsets(it) }
         shop.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
         shop.layout(0, 0, width, height)
-        shop.warmNavigation()
     }
     private var languageSheet: LanguageSheet? = null
     private var updateNotes: UpdateNotesSheet? = null
@@ -815,7 +818,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     }
 
     fun finishPauseRestart() {
-        pauseSheet?.let { removeView(it) }; pauseSheet = null
+        pauseSheet?.let(::dissolve); pauseSheet = null
         restartBlocker?.let { removeView(it) }; restartBlocker = null
         hideOptions(animate = false)
     }
