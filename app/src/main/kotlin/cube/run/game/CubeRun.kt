@@ -569,6 +569,8 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         session.awaitResumeTap()
         keep() // the thawed run is the checkpoint now
     }
+        // The engine's picture settings follow the Inverted world each tick, and a frozen run does not tick yet.
+        invert = inverted.screenInvert; mirrorX = inverted.mirrorX
 
     /** The image's [Stage] is the host's: thawed only once the GL surface draws (see [render]). */
     override fun render() {
