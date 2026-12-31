@@ -69,7 +69,8 @@ quickly adds a wiggle that grows the faster you keep at it.
 Secret achievements (`Definition.secret`) stay off the page until earned. A SECRETS section says
 how many are found and shows a locked card for each one still hidden: its name and the locked
 tile, never what it asks or its own picture (dev mode shows the full card). Once earned, a secret appears like any other
-challenge. The secrets are Neo and Very Silent Treatment, which asks for a 1,000-point run with
+challenge. The secrets are Neo, What Goes Up (tap the shop's cube until it flies off the
+screen and slams back down; 1,500 coins) and Very Silent Treatment, which asks for a 1,000-point run with
 sound, haptics and coin sounds off, no trail, the free cube and bubble, and no starting speed
 (5,000 coins). The in-run unlock toast shows the badge just earned.
 

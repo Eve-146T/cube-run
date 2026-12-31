@@ -248,12 +248,17 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
         private val box = RectF()
         private val star = Path()
         var holdSnapshot = false
-        private var turn = 0f
-        private val spin = ValueAnimator.ofFloat(0f, 360f).apply {
-            duration = 60_000; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
-            addUpdateListener {
-                if (!holdSnapshot) {
-                    turn = it.animatedValue as Float
+        private val spin = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1000; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator()
+            var last = -1L
+            addUpdateListener { a ->
+                val now = a.currentPlayTime
+                val dt = if (last < 0L) 0L else (now - last).coerceIn(0L, 100L)
+                last = now
+                // While the shop slides on a snapshot the rays stand still, and they carry on from that same
+                // angle afterwards: never a jump at the end of the slide, never back to the start on a new visit.
+                if (!holdSnapshot && dt > 0L) {
+                    raysTurn = (raysTurn + dt * (360f / 60_000f)) % 360f
                     if (isShown) Anim.repaint(this@MysteryCard)
                 }
             }
@@ -297,7 +302,7 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
             canvas.save()
             canvas.clipPath(face)
             canvas.translate(focus, paddingTop + kit.dpf(HERO) / 2f)
-            canvas.rotate(turn)
+            canvas.rotate(raysTurn)
             paint.color = Theme.alpha(Theme.WHITE, 24); canvas.drawPath(rays, paint)
             canvas.restore()
             // In the far corner from the question mark.
@@ -315,6 +320,8 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
     }
 
     companion object {
+        /** The mystery card's rays: one slow turn a minute, kept across visits (the card is rebuilt each time). */
+        private var raysTurn = 0f
         /** The flat butter behind the cards: the shop button's yellow, light enough for white cards to stand out. */
         val BACKDROP = 0xFFFFD98A.toInt()
         /** The solid edge under every white card. */

@@ -112,6 +112,14 @@ squashes the cube, sprays dust behind it, and eases the speed and the chase
 camera in over a second and a half; passing under the gate is a bang, a
 flash and candy raining off the beam. No coins are laid before the run.
 
+Starting speed bought with the boost arrows throws the start into a warp
+(`game.StartWarp`, drawn in the HUD's 2D pass): star streaks rush out from
+the horizon with magenta and cyan fringes, the screen edges glow, a shock
+ring spreads at launch and the chase field of view opens up, with a whoosh.
+Every boost press kicks it again, and it grows with the share of the presses
+used (fire up to five presses, ice beyond). It keeps its streaks in
+preallocated arrays and draws plain shapes, so it allocates nothing per frame.
+
 ## Screen shake
 
 Nothing shakes the screen. Crashes, smashes, the second wind, the gift box,
@@ -183,6 +191,16 @@ inertia. These cosmetic requests cross to the render thread through
 `Stage.shopPlayRequests`; they are ignored during navigation and purchase
 demos, and never change stock or progress. The touch area stays inside the
 showroom so the cards retain their normal scrolling behavior.
+
+Every tap restarts the cube's hop, so quick, steady tapping keeps it
+climbing; once the whole cube is above the top edge of the screen it counts
+as launched (about 2.3 units up on a 20:9 phone). When a launched cube
+comes back down, falling hard, it slams into the strip: a boom, a
+rumbling blast haptic, a flash, the whole screen shaking (`ui.ScreenShake`),
+a field-of-view punch and a spray of voxel debris, all sized by how high
+it was thrown: just over the top edge is a thump, eight units up the full
+blast with a split-second freeze, then it bounces, spins and settles. The first slam earns the secret
+achievement What Goes Up.
 
 ## Rendering notes
 

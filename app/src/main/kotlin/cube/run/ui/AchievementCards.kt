@@ -347,6 +347,7 @@ internal class AchievementCards(
             "bubbles", "untouchable", "scenic_route", "two_ez", "bubble_popper", "powerups", "boxes", "greedy" -> Theme.GRAPE
             "cubes", "cookie", "exactly_67" -> Theme.PINK
             "long_hauler" -> Theme.ORANGE
+            "what_goes_up" -> Theme.SKY
             "center", "bankrupt", "monk", "neo", "near_miss", "greed" -> Theme.MINT
             "coins", "homeress", "magpie", "house_loses", "nervous_tic" -> Theme.BERRY
             "gambliphobic" -> Theme.LIME

@@ -99,6 +99,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val redPill = RedPill()
     private val difficulty = Difficulty()
     private val fire = FireBoost(this, difficulty)
+    private val startWarp = StartWarp()
     private val scenery = Scenery(this, rnd)
     private val worlds = WorldRunner(this, scenery, rnd)
     private val space = SpaceWorld(this)
@@ -340,6 +341,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         difficulty.reset()
         // Reset first: resetting after the preset erased its boost before the first frame.
         fire.reset()
+        startWarp.reset()
+        if (fire.presses > 0) startWarp.boost(fire.presses, fire.mostPresses, launch = true) // pre-pressed: launch straight into the warp
         launchSpeed = if (Settings.effectiveStartSpeed > 0) difficulty.speed() * runSkin.speedMultiplier else 4.5f
         spd = launchSpeed
         track.speed = difficulty.speed() * runSkin.speedMultiplier
@@ -965,6 +968,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (jackpot.active) { tickJackpot(dt); if (jackpot.active) return }
         if (Stage.endRun) { Stage.endRun = false; if (live()) crash() } // dev tool: END RUN from the pause card
 
+        startWarp.update(dt)
+        rig.warp = startWarp.fov
         // the Calm filter settles in with the run and lifts again for the menus
         val calmTarget = if (started && !dead && Skins.Ability.CALM in runSkin.abilities) 1f else 0f
         calmWash += (calmTarget - calmWash) * min(1f, dt * 0.8f)
@@ -978,7 +983,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             rig.intro = introAtStart + (1f - introAtStart) * ease
             spd = launchSpeed + (difficulty.speed() * runSkin.speedMultiplier * (1f + JetFlight.SPEED_UP * jetBoost) - launchSpeed) * ease
             spd *= 1f - (1f - bubbleSlowSpeed) * bubbleSlow
-            if (fire.tick(dt, player.px, player.py) > 0) rig.punch(0.45f)
+            if (fire.tick(dt, player.px, player.py) > 0) { rig.punch(0.45f); startWarp.boost(fire.presses, fire.mostPresses) }
             difficulty.ramp(dt)
         } else if (!started) {
             spd = 0f // nothing moves before the run: the cube waits at the line
@@ -1245,6 +1250,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
 
     override fun renderHud(shapes: ShapeRenderer, w: Float, h: Float) {
         if (gift.active || showcase.active || dead || Stage.paused || jackpot.active) return
+        startWarp.render(shapes, cam, w, h)
         powerUps.drawBars(shapes, w, h, time, if (bubble.active) bubble.timer else null, redPill.timer)
     }
 
