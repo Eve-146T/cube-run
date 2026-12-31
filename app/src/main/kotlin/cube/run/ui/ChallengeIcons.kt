@@ -392,7 +392,6 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 val eye = Theme.darken(TOXIC, .6f)
                 for (x in listOf(19f, 29f)) { line(x - 2.8f, 28.2f, x + 2.8f, 33.8f, eye, 2.8f); line(x + 2.8f, 28.2f, x - 2.8f, 33.8f, eye, 2.8f) }
                 line(21f, 39f, 27f, 39f, eye, 2.8f)
-                sparkle(41f, 8f, 4.5f)
             }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.
