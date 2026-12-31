@@ -316,10 +316,21 @@ open class GameActivity : AndroidApplication() {
         openingTouch?.let { root.addView(it, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         // Back into a kept run: the launch picture stays up, exactly as Android drew it,
         // until the frozen run is on screen beneath it, then melts into it. No black cut, no pop.
+        // The splash's own cube where its turn ended (launch_background's cube is always the classic rose one):
+        // anything else changes colour under Android's splash as it is handed over.
+        fun splashPicture(): android.graphics.drawable.Drawable {
+            if (splashStyle == 0) return getDrawable(R.drawable.launch_background)!!
+            val themed = android.view.ContextThemeWrapper(this, splashStyle)
+            val cube = (themed.getDrawable(R.drawable.launch_cube_motion) as? android.graphics.drawable.AnimatedVectorDrawable)
+                ?.apply { start(); stop() } // stop() ends it: the pose and colours Android's splash stands still in
+                ?: return themed.getDrawable(R.drawable.launch_background)!!
+            val size = Math.round(288 * resources.displayMetrics.density)
+            return android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(getColor(R.color.bg)), cube)).apply {
+                setLayerSize(1, size, size); setLayerGravity(1, android.view.Gravity.CENTER)
+            }
+        }
         val thawCover = if (thawing != null) View(this).apply {
-            // The splash's own colours: in the app's theme the cube would flash rose as Android hands its splash over.
-            background = (if (splashStyle != 0) android.view.ContextThemeWrapper(this@GameActivity, splashStyle) else this@GameActivity)
-                .getDrawable(R.drawable.launch_background)
+            background = splashPicture()
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             isClickable = true // nothing under it can be tapped before the run is there
         } else null
@@ -358,9 +369,13 @@ open class GameActivity : AndroidApplication() {
                             revealScene()
                         } }
                     }).also { it.install() }
-            } else if (thawCover != null) splashScreen.setOnExitAnimationListener { splash ->
-                // Hold Android's splash too, and fade it with the cover once the run is drawn.
-                if (thawRevealed) splash.remove() else thawSplash = splash
+            } else if (thawCover != null) {
+                val standIn = cube.run.intro.ThawSplashStandIn(this, ::splashPicture).also { it.install() }
+                splashScreen.setOnExitAnimationListener { splash ->
+                    standIn.standIn(splash)
+                    // Hold Android's splash too, and fade it with the cover once the run is drawn.
+                    if (thawRevealed) splash.remove() else thawSplash = splash
+                }
             } else splashScreen.setOnExitAnimationListener { it.remove() }
         }
         game.onSceneFrame = { runOnUiThread {
