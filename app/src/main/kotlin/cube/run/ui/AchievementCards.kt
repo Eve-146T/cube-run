@@ -359,6 +359,7 @@ internal class AchievementCards(
             "poltergeist" -> Theme.GRAPE
             "sky_sweeper" -> Theme.GRAPE
             "head_over_heels" -> Theme.SKY
+            "inverted" -> 0xFFB5C059.toInt() // the globe's deep indigo tile, inverted too
             "full_throttle" -> DEEP
             "tweaks" -> Theme.MINT
             "shard_hunter", "insomniac", "globetrotter", "shardsmith", "very_silent_treatment", "secret" -> DEEP

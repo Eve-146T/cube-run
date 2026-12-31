@@ -129,7 +129,7 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Kaleidoscope" -> getString(R.string.game_kaleidoscope)
     "Outer Space" -> getString(R.string.game_outer_space)
     "Inverted" -> getString(R.string.game_inverted)
-    "Everything is the wrong way round. Even you." -> getString(R.string.game_inverted_blurb)
+    "EVERYTHING IS DETREVNI!!" -> getString(R.string.game_inverted_blurb)
     "Five lanes. Room to breathe, room to lose yourself." -> getString(R.string.game_five_lanes_room_to_breathe_room_to_lose_yourself)
     "The road rises and falls. Hold on." -> getString(R.string.game_the_road_rises_and_falls_hold_on)
     "The lanes drift apart and you float between them." -> getString(R.string.game_the_lanes_drift_apart_and_you_float_between_them)

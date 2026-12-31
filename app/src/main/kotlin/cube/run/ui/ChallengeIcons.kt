@@ -25,6 +25,15 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 shape(29f, 20f, 37f, 17f, 40f, 25f, 35f, 34f, 29f, 30f)
                 gloss(24f, 24f, 18f)
             }
+            "inverted" -> {
+                // The globe, upside down in its opposite colours: the Inverted world.
+                canvas.save(); canvas.rotate(180f, 24f, 24f)
+                disc(24f, 24f, 18f, 0xFFC13900.toInt())
+                fill(0xFFD11959.toInt()); shape(12f, 14f, 20f, 10f, 24f, 15f, 20f, 22f, 23f, 28f, 17f, 33f, 11f, 26f)
+                shape(29f, 20f, 37f, 17f, 40f, 25f, 35f, 34f, 29f, 30f)
+                canvas.restore()
+                gloss(24f, 24f, 18f)
+            }
             "long_hauler" -> {
                 // A long road winding off to a big flag.
                 paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND

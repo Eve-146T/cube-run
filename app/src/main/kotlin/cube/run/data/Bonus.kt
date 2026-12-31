@@ -37,7 +37,7 @@ object Bonus {
         // Half as long again as the longest of the others: space is a journey, not a detour.
         World(SPACE, "Outer Space", 560, 265f, "The ground falls away. Stars rush by; planets take their time.", rows = LONGEST_CLASSIC * 3 / 2),
         // Its stretch is one calm way in, one trick and a calm way out (see game.inverted.InvertedSections).
-        World(INVERTED, "Inverted", 500, 180f, "Everything is the wrong way round. Even you.", rows = INVERTED_ROWS),
+        World(INVERTED, "Inverted", 500, 180f, "EVERYTHING IS DETREVNI!!", rows = INVERTED_ROWS),
     )
 
     /** Ids are stable save keys, not list positions: worlds may be added out of order. */
