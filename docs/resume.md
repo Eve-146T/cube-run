@@ -72,17 +72,23 @@ a magic number, the named keys and the image. A file that is empty, cut short,
 not ours, not JSON, missing the score or the cube, or written with another
 `VERSION` of the named keys is deleted and ignored. Every named value is read
 through a clamped getter with a default, so an out-of-range or `NaN` value
-cannot break a run.
+cannot break a run; counts stop at `RunVault.COUNT_MAX` (100 million), so a
+damaged score cannot wrap negative with the next point.
 
 The image lists every class it touched with its field names and types, and
 carries a checksum. `FrozenRun.restore` checks all of that before it changes
 anything: if a class changed since (an app update) or the bytes are damaged, it
-refuses the image and the run goes on from its named keys. The image needs no
+refuses the image and the run goes on from its named keys. So does an image of a
+run already over. The image needs no
 version bump; the named keys do when one changes meaning.
 
 `CubeRun.thaw` runs on the GL thread before the frame that would first draw
-the run, so the first picture is already the frozen run. The HUD, with TAP TO
-RESUME, fades in once that picture is on screen.
+the run, so the first picture is already the frozen run. Until then a cover holds
+the launch picture: the splash's own cube where its turn ended, in the colours
+Android painted it with (`LaunchAppearance.savedStyle`), and Android's splash is
+held over it. In the frame Android hands its splash over, the splash's icon
+surface is empty; `ThawSplashStandIn` puts the still cube in its place. Both fade
+into the run together, then the HUD, with TAP TO RESUME, fades in.
 
 ## Nothing paid twice, nothing lost
 
@@ -121,7 +127,8 @@ case land in the app's external files under `resume-shots/`.
 
 `ResumeLaterTest` covers the named keys through a new process read, nothing
 paid twice, death after a resume, a refused image, damaged, torn, old and newer
-files, absurd values, menu/restart settlement, kept boxes and test runs.
+files, absurd values and scores, an image of a dead run, an activity recreated
+from RESTART's intent, menu/restart settlement, kept boxes and test runs.
 
 `ResumeLaterTest#drill` is not a test. Run with `-e drill <seconds>`, it starts
 an unbreakable run with a magnet and leaves it playing. While it plays you can
