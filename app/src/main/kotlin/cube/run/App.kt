@@ -17,6 +17,10 @@ class App : Application() {
         Scores.init(this)
         Settings.init(this)
         Progress.init(this)
+        cube.run.data.RunVault.init(this)
+        cube.run.data.Stats.init(this)
+        // A run the app was killed in still counts towards your best, even if it is never continued.
+        cube.run.data.RunVault.pending?.let { if (!it.bool("zen")) Scores.submit("cuberun", it.score) }
         Haptics.init(this)
         SoundFx.init(this)
         cube.run.core.LaunchTrace.mark("app ready")

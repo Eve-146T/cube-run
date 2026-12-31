@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Stats</string>
+    <string name="stats_runs">Runs</string>
+    <string name="stats_best">Best</string>
+    <string name="stats_score">Total score</string>
+    <string name="stats_time">Play time</string>
+    <string name="stats_distance">Distance</string>
+    <string name="stats_coins">Coins</string>
+    <string name="stats_spent">Spent</string>
+    <string name="stats_jumps">Jumps</string>
+    <string name="stats_slams">Slams</string>
+    <string name="stats_rolls">Rolls</string>
+    <string name="stats_near_misses">Near misses</string>
+    <string name="stats_bubble_saves">Bubble saves</string>
+    <string name="stats_powerups">Power-ups</string>
+    <string name="stats_boxes">Boxes</string>
+    <string name="stats_jackpots">Jackpots</string>
+    <string name="stats_portals">Portals</string>
+    <string name="stats_second_winds">Second wind</string>
+    <string name="stats_crashes">Crashes</string>
+    <string name="stats_hours" formatted="true">%1$d:%2$02d h</string>
+    <string name="stats_metres" formatted="true">%1$s m</string>
+    <string name="stats_km" formatted="true">%1$s km</string>
+</resources>

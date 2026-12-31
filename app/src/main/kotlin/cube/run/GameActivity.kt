@@ -77,6 +77,7 @@ open class GameActivity : AndroidApplication() {
         pauseAfterReset = false
         hud.beginPauseRestart()
         com.badlogic.gdx.Gdx.app.postRunnable {
+            game.abandonRun()
             hostSession.resetToMenu()
             game.restartRun(idleBot)
             game.afterNextSceneFrame {
@@ -91,11 +92,29 @@ open class GameActivity : AndroidApplication() {
         }
     }
 
-    /** Results and pause return to the live menu instead of rebuilding Android and GL. */
+    /**
+     * RESUME LATER: keep the run exactly as it is and close the app. Opening it again goes
+     * straight back into the frozen run (see `resume.md`). The task leaves recents too:
+     * nothing half-closed is left behind.
+     */
+    fun resumeLater() {
+        if (returningToMenu || isFinishing || isDestroyed) return
+        returningToMenu = true
+        com.badlogic.gdx.Gdx.app.postRunnable {
+            val kept = game.suspendRun()
+            runOnUiThread {
+                returningToMenu = false
+                if (kept) finishAndRemoveTask() // onPause waits for the write (RunVault.flush)
+            }
+        }
+    }
+
+    /** Results and pause return to the live menu instead of rebuilding Android and GL. From the pause card this quits the run. */
     fun returnToMenu() {
         if (returningToMenu || isFinishing || isDestroyed) return
         returningToMenu = true
         com.badlogic.gdx.Gdx.app.postRunnable {
+            game.abandonRun()
             hostSession.resetToMenu()
             game.resetToMenu()
             // Like RESTART: the pause card or the results stay until the menu's scene is drawn,
@@ -156,24 +175,33 @@ open class GameActivity : AndroidApplication() {
             intent.getIntExtra("boxes", -1).let { if (it >= 0) Settings.testBoxes = it }
             intent.getIntExtra("bonusnow", -2).let { if (it >= -1) Settings.testBonusNow = it }
             intent.getFloatExtra("jetevery", -2f).let { if (it >= -1f) Settings.testJetEvery = it }
+            if (intent.hasExtra("keeprun")) Settings.testKeepsRuns = intent.getBooleanExtra("keeprun", false)
+            // A drill goes on over a locked phone's lock screen, as instrumentation tests do.
+            if (Settings.testKeepsRuns) { setShowWhenLocked(true); setTurnScreenOn(true) }
             intent.getStringExtra("crash")?.let { cube.run.crash.CrashDrill.start(this, it) }
             intent.getIntExtra("horizon", -1).let { if (it >= 0) cube.run.game.world.biome.BiomeScene.horizon = it }
         }
         val session = GameHostSession(this, SCORE_ID)
         hostSession = session
-        // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
-        val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
+        // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start".
+        // Android recreating that activity later (its process died in the background) hands the same
+        // intent back with a saved state: no RESTART then, and the run kept meanwhile must not be lost to it.
+        val restarting = intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
+        // A run kept for later takes the launch: no opening, no menu, straight back into it.
+        val thawing = cube.run.data.RunVault.pending.takeUnless { restarting }
+        val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null && thawing == null
         val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this), holdForScene = true).also { openingClock = it } else null
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld
-            else -> cube.run.intro.LaunchAppearance.plannedWorld(this) ?: cube.run.data.Worlds.all.random().id
+            else -> cube.run.data.RunVault.pending?.world ?: cube.run.intro.LaunchAppearance.plannedWorld(this) ?: cube.run.data.Worlds.all.random().id
         }
+        val splashStyle = cube.run.intro.LaunchAppearance.savedStyle(this) // what Android is showing now
         // The next launch's world is drawn now, so its splash is already painted in that world's colours.
         cube.run.intro.LaunchAppearance.remember(this, cube.run.data.Worlds.all.random().id)
-        game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
+        game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false) && thawing == null,
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
-            openingClock = clock, firstWorld = firstWorld)
+            openingClock = clock, firstWorld = firstWorld, thawing = thawing)
         val openingTouch = if (clock != null) cube.run.intro.NativeCubeView(this, clock,
             cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue).apply {
             isClickable = true
@@ -198,8 +226,10 @@ open class GameActivity : AndroidApplication() {
                 }
             } }
         } else {
-            hud = Hud(this, returningToMenu = intent.hasExtra(Hud.EXTRA_AUTOSTART) && !intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false))
+            hud = Hud(this, returningToMenu = intent.hasExtra(Hud.EXTRA_AUTOSTART) && !intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
+                thawing = thawing != null)
             hud.setBest(Scores.best(SCORE_ID)); session.attach(hud)
+            if (thawing != null) hud.alpha = 0f // TAP TO RESUME waits for the frozen run to be drawn under it
         }
 
         val config = AndroidApplicationConfiguration().apply {
@@ -285,6 +315,43 @@ open class GameActivity : AndroidApplication() {
         root.addView(gameView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         if (::hud.isInitialized) root.addView(hud, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         openingTouch?.let { root.addView(it, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        // Back into a kept run: the launch picture stays up, exactly as Android drew it,
+        // until the frozen run is on screen beneath it, then melts into it. No black cut, no pop.
+        // The splash's own cube where its turn ended (launch_background's cube is always the classic rose one):
+        // anything else changes colour under Android's splash as it is handed over.
+        fun splashPicture(): android.graphics.drawable.Drawable {
+            if (splashStyle == 0) return getDrawable(R.drawable.launch_background)!!
+            val themed = android.view.ContextThemeWrapper(this, splashStyle)
+            val cube = (themed.getDrawable(R.drawable.launch_cube_motion) as? android.graphics.drawable.AnimatedVectorDrawable)
+                ?.apply { start(); stop() } // stop() ends it: the pose and colours Android's splash stands still in
+                ?: return themed.getDrawable(R.drawable.launch_background)!!
+            val size = Math.round(288 * resources.displayMetrics.density)
+            return android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(getColor(R.color.bg)), cube)).apply {
+                setLayerSize(1, size, size); setLayerGravity(1, android.view.Gravity.CENTER)
+            }
+        }
+        val thawCover = if (thawing != null) View(this).apply {
+            background = splashPicture()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            isClickable = true // nothing under it can be tapped before the run is there
+        } else null
+        thawCover?.let { root.addView(it, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
+        var thawSplash: View? = null
+        var thawRevealed = false
+        fun revealThaw() {
+            if (thawRevealed || isFinishing || isDestroyed) return
+            thawRevealed = true
+            val fade = 340L
+            val ease = android.view.animation.DecelerateInterpolator(1.6f)
+            thawSplash?.let { splash ->
+                splash.animate().alpha(0f).scaleX(1.12f).scaleY(1.12f).setDuration(fade).setInterpolator(ease)
+                    .withEndAction { if (android.os.Build.VERSION.SDK_INT >= 31) (splash as android.window.SplashScreenView).remove() }.start()
+            }
+            thawSplash = null
+            thawCover?.animate()?.alpha(0f)?.scaleX(1.12f)?.scaleY(1.12f)?.setDuration(fade)?.setInterpolator(ease)
+                ?.withEndAction { root.removeView(thawCover) }?.start()
+            if (::hud.isInitialized) hud.animate().alpha(1f).setStartDelay(fade - 80L).setDuration(240L).start()
+        }
         var splashHandoff = false
         var sceneReady = false
         fun revealScene() {
@@ -303,12 +370,28 @@ open class GameActivity : AndroidApplication() {
                             revealScene()
                         } }
                     }).also { it.install() }
+            } else if (thawCover != null) {
+                val standIn = cube.run.intro.ThawSplashStandIn(this, ::splashPicture) { start, length ->
+                    val clock = cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).apply { adoptSystemStart(start, length) }
+                    cube.run.intro.NativeCubeView(this, clock, cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue)
+                }.also { it.install() }
+                splashScreen.setOnExitAnimationListener { splash ->
+                    standIn.standIn(splash)
+                    // Hold Android's splash too, and fade it with the cover once the run is drawn. Back into a
+                    // live process the run can be drawn first: the splash, still turning, then melts on its own
+                    // (removed at once it would cut to the cover's still cube for a frame).
+                    if (thawRevealed) splash.animate().alpha(0f).scaleX(1.12f).scaleY(1.12f).setDuration(340L)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).withEndAction { splash.remove() }.start()
+                    else thawSplash = splash
+                }
             } else splashScreen.setOnExitAnimationListener { it.remove() }
         }
         game.onSceneFrame = { runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             sceneReady = true
             revealScene()
+            // One more frame in hand before the cover lifts: the first ones can still hitch while shaders warm.
+            if (thawCover != null) root.postDelayed({ revealThaw() }, 60L)
             if (launchOpening) root.postDelayed({
                 if (!isFinishing && !isDestroyed && !::hud.isInitialized) {
                     cube.run.core.LaunchTrace.mark("hud begin")
@@ -329,6 +412,7 @@ open class GameActivity : AndroidApplication() {
         // onContentChanged and requests insets for the entire game/HUD tree.
         window.setContentView(root)
         cube.run.ui.ScreenShake.attach(root)
+        if (thawCover != null) root.postDelayed({ revealThaw() }, 5_000L) // the run never drew: show what there is
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val decor = window.decorView as android.view.ViewGroup
             // DecorView forces status-bar consumption in split screen even with
@@ -383,6 +467,7 @@ open class GameActivity : AndroidApplication() {
             return
         }
         openingSplash?.dispose()
+        if (isFinishing && cube.run.data.RunVault.instrumented && ::game.isInitialized) game.dropLiveRun()
         if (android.os.Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
         // libGDX only releases its static per-app shader/mesh/texture lists when the activity is
         // already finishing at onPause. One paused first and destroyed later (backgrounded, then
@@ -448,8 +533,11 @@ open class GameActivity : AndroidApplication() {
         Stage.userInteraction()
         openingClock?.pause()
         if (::hud.isInitialized) hud.autoPause()
-        super.onPause()
+        if (::game.isInitialized) game.closing = isFinishing
+        super.onPause() // the GL thread has checkpointed a live run by now (CubeRun.pause)
         Progress.flush()
+        cube.run.data.Stats.flush()
+        cube.run.data.RunVault.flush()
     }
 
     override fun onResume() {

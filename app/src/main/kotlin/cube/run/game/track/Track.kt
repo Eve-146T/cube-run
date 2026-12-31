@@ -257,6 +257,25 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         Lanes.targetW = world?.laneW ?: Lanes.NORMAL_W
     }
 
+    /** The director's counters a resumed run carries on with (the rows themselves are laid anew). */
+    fun checkpoint(): org.json.JSONObject = org.json.JSONObject()
+        .put("rowsSpawned", rowsSpawned).put("rowsSincePortal", rowsSincePortal).put("bonusRowsLeft", bonusRowsLeft)
+        .put("pickupSpacing", pickupSpacing).put("rowsSincePickup", rowsSincePickup)
+        .put("shardOffers", shardOffers).put("jetOffers", jetOffers).put("boxOffers", boxOffers)
+        .put("bonusBoxProgress", bonusBoxProgress).put("pillOwed", pillOwed).put("pillHoldRows", pillHoldRows)
+
+    /** After [reset]: pick the counters up where the suspended run left them. */
+    fun resume(state: cube.run.data.RunVault.Snapshot) {
+        rowsSpawned = maxOf(rowsSpawned, state.int("rowsSpawned"))
+        rowsSincePortal = state.int("rowsSincePortal")
+        if (bonus != Bonus.NONE) bonusRowsLeft = state.int("bonusRowsLeft", bonusRowsLeft, 1, Bonus.get(bonus).rows)
+        pickupSpacing = state.int("pickupSpacing", 12, 10, 18)
+        rowsSincePickup = state.int("rowsSincePickup", 0, 0, 18)
+        shardOffers = state.int("shardOffers"); jetOffers = state.int("jetOffers"); boxOffers = state.int("boxOffers")
+        bonusBoxProgress = state.int("bonusBoxProgress")
+        pillOwed = state.bool("pillOwed"); pillHoldRows = state.int("pillHoldRows", 0, 0, PILL_HOLD_ROWS)
+    }
+
     /** Debug: be inside bonus world [id] from the first row (the exit comes after the usual stretch). */
     fun forceBonus(id: Int) {
         beginBonus(id)

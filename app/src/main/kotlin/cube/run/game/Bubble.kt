@@ -37,6 +37,9 @@ class Bubble(private val game: Gdx3DGame) {
 
     fun reset() { timer.stop(); cooldownLeft = 0f; shock = 0f }
 
+    /** A resumed run: the cooldown it was suspended in carries on. */
+    fun resumeCooldown(seconds: Float) { cooldownLeft = seconds.coerceIn(0f, cooldownDuration) }
+
     var skin: BubbleSkins.BubbleSkin = BubbleSkins.get(0)
         private set
     private var age = 0f          // seconds since activation (inflation)

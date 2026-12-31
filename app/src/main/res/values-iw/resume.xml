@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tap_to_resume">הקשה להמשך</string>
+    <string name="text_resume_later">להמשיך אחר כך</string>
+</resources>

@@ -30,7 +30,8 @@ import cube.run.ui.Anim.move
  * Must only be touched from the UI thread (GameHostSession marshals for you).
  */
 @SuppressLint("SetTextI18n", "ViewConstructor")
-class Hud(private val activity: Activity, openingEntrance: Boolean = false, returningToMenu: Boolean = false) : FrameLayout(activity) {
+class Hud(private val activity: Activity, openingEntrance: Boolean = false, returningToMenu: Boolean = false,
+          thawing: Boolean = false /* the app opened on a run kept for later: no menu (see showResumePrompt) */) : FrameLayout(activity) {
 
     /** Animated overlays can grow into any part of the game window between layouts. */
     override fun gatherTransparentRegion(region: android.graphics.Region?): Boolean {
@@ -225,6 +226,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         isFocusable = false
         clipChildren = false; clipToPadding = false
         addView(menu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        if (thawing) menu.hideInstant()
         addView(topBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(44f) })
         addView(pauseChip, LayoutParams(dp(48f), dp(52f)).apply { gravity = Gravity.TOP or Gravity.END; topMargin = dp(48f); marginEnd = dp(14f) })
         addView(achievementToast, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
@@ -344,7 +346,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             canPrepareOffscreen = { !runStarted && runOver == null && updateNotes == null && languageSheet == null }) { closed() }
         "wardrobe" -> WardrobeView(activity, kit) { closed() }
         "settings" -> SettingsView(activity, kit, openLanguages = { openLanguages() }, openSections = { openSectionsFromSettings() },
-            openUpdateNotes = { openUpdateNotes() }, devChanged = { menu.pulseBank() }) { closed() }
+            openUpdateNotes = { openUpdateNotes() }, devChanged = { menu.pulseBank() }, openStats = { openStats() }) { closed() }
         else -> SectionsView(activity, kit, reloadMenu = { relaunch(autoStart = false) }) { closed() }
     }
 
@@ -373,6 +375,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         if (restartBlocker != null) return
         updateNotes?.let { it.dismiss(); return }
         languageSheet?.let { it.dismiss(); return }
+        statsPage?.let { it.navigateBack(); return }
         if (runStarted || pauseSheet != null || runOver != null) return
         if (voidPurchase != null) return // keep a purchased presentation intact
         val current = page
@@ -386,6 +389,10 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     /** Return false only when the GL game should receive this action. */
     fun handlePhysicalAction(action: PhysicalAction): Boolean {
         if (restartBlocker != null) return true
+        if (resumePrompt != null) { // one way on, nothing else
+            if (action == PhysicalAction.CONFIRM) resumeFromPrompt()
+            return true
+        }
         if (opening) return false
         if (action == PhysicalAction.BACK || action == PhysicalAction.PAUSE) {
             clearHardwareFocus()
@@ -393,6 +400,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                 pauseSheet != null -> pauseSheet?.dismiss()
                 updateNotes != null -> updateNotes?.dismiss()
                 languageSheet != null -> languageSheet?.dismiss()
+                statsPage != null -> statsPage?.navigateBack()
                 page != null -> page?.navigateBack()
                 runOver == null -> pause()
             }
@@ -402,7 +410,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (action == PhysicalAction.CONFIRM) it.confirm()
             return true
         }
-        val scope = pauseSheet ?: updateNotes ?: languageSheet ?: page ?: if (!runStarted) menu else null
+        val scope = pauseSheet ?: updateNotes ?: languageSheet ?: statsPage ?: page ?: if (!runStarted) menu else null
         if (scope != null) {
             if (action.swipe != null) hardwareNavigation.move(scope, action, if (scope === menu) menu.startControl else null)
             if (action == PhysicalAction.CONFIRM) {
@@ -501,6 +509,18 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     })
 
     /** "In this update" over the menu (after an update) or over the settings page. */
+    /** Lifetime stats, over Settings; Back returns to it. */
+    private var statsPage: StatsView? = null
+    private fun openStats() {
+        if (statsPage != null || runStarted) return
+        clearHardwareFocus()
+        cube.run.data.Stats.flush()
+        statsPage = StatsView(activity, kit) {
+            statsPage = null
+            clearHardwareFocus()
+        }.also { addView(it, LayoutParams(-1, -1)); rootWindowInsets?.let { insets -> it.dispatchApplyWindowInsets(insets) } }
+    }
+
     private fun openUpdateNotes() {
         if (updateNotes != null || runStarted || languageSheet != null) return
         clearHardwareFocus()
@@ -756,7 +776,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
 
     /** Freeze the run under the pause card. No-op unless a run is live. */
     fun pause(animate: Boolean = true) {
-        if (!runStarted || !pausable || runOver != null || pauseSheet != null) return
+        if (!runStarted || !pausable || runOver != null || pauseSheet != null || resumePrompt != null) return
         clearHardwareFocus()
         Stage.paused = true
         achievementToast.setRunActive(false)
@@ -778,6 +798,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             },
             onRestart = { (activity as GameActivity).restartFromPause() },
             onMenu = { relaunch(autoStart = false) },
+            onResumeLater = { (activity as GameActivity).resumeLater() },
         )
         pauseSheet = sheet
         addView(sheet, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -785,7 +806,59 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     }
 
     /** The activity left the foreground mid-run (home, a call): pause so nothing is lost. */
-    fun autoPause() { pause(animate = false); pauseSheet?.settleEntrance() }
+    fun autoPause() {
+        if (resumePrompt != null) return // already frozen, and its one tap is all there is
+        pause(animate = false); pauseSheet?.settleEntrance()
+    }
+
+    // ------------------------------------------------------------- resume
+
+    private var resumePrompt: View? = null
+    private var resumeBreath: android.animation.ValueAnimator? = null
+
+    /**
+     * The app opened on a run kept for later: it stands frozen exactly as it was left,
+     * and one tap anywhere lets it go on. Nothing else to choose here; the pause chip
+     * comes back with the run.
+     */
+    fun showResumePrompt() {
+        if (resumePrompt != null || runOver != null) return
+        clearHardwareFocus()
+        Stage.paused = true
+        achievementToast.setRunActive(false)
+        jackpotCounter.setRunActive(false)
+        pauseChip.visibility = INVISIBLE
+        val label = kit.stageText(activity.getString(R.string.tap_to_resume), 22f, Theme.WHITE, stroke = 3f).apply {
+            letterSpacing = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else 0.12f
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val prompt = FrameLayout(activity).apply {
+            isClickable = true
+            contentDescription = activity.getString(R.string.tap_to_resume)
+            tag = "resume_prompt"
+            addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            setOnClickListener { resumeFromPrompt() }
+        }
+        resumePrompt = prompt
+        addView(prompt, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        resumeBreath = Anim.breathe(label, 0.55f, 1f, 750)
+    }
+
+    private fun resumeFromPrompt() {
+        val prompt = resumePrompt ?: return
+        resumePrompt = null
+        SoundFx.play("tap"); Haptics.click()
+        resumeBreath?.cancel(); resumeBreath = null
+        removeView(prompt)
+        Stage.paused = false
+        achievementToast.setRunActive(true)
+        jackpotCounter.setRunActive(true)
+        pauseChip.visibility = VISIBLE
+        Anim.popIn(pauseChip, 0, 0.6f)
+    }
+
+    /** The prompt's one tap (physical input, tests). */
+    fun confirmResumePrompt(): Boolean { if (resumePrompt == null) return false; resumeFromPrompt(); return true }
 
     // ------------------------------------------------------------- run over
 

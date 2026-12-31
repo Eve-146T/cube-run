@@ -58,7 +58,7 @@ class BiomeScene(private val game: Gdx3DGame) {
         ?: BiomeLooks.of(world)).also { looks[world.id] = it }
 
     /** Looks being built off the GL thread, by world id: [lookOf] takes one that is done, or finishes it there. */
-    private val building = arrayOfNulls<java.util.concurrent.FutureTask<BiomeLook>>(Worlds.all.size)
+    @Transient private val building = arrayOfNulls<java.util.concurrent.FutureTask<BiomeLook>>(Worlds.all.size)
 
     /**
      * Build every biome's shapes on a thread of its own, [first] first. Their voxel meshing took a
@@ -69,7 +69,7 @@ class BiomeScene(private val game: Gdx3DGame) {
         val order = Worlds.all.sortedBy { if (it.id == first) -1 else it.id }
         Thread({ for (world in order) building[world.id]?.run() }, "biome looks").apply { isDaemon = true }.start()
     }
-    private val prepared = BooleanArray(Worlds.all.size)
+    @Transient private val prepared = BooleanArray(Worlds.all.size) // uploaded to this host's GL
 
     /** Build and upload every biome at once. */
     fun prepareAll() { for (world in Worlds.all) prepare(world) }
@@ -84,8 +84,8 @@ class BiomeScene(private val game: Gdx3DGame) {
         prepared[world.id] = true
     }
 
-    private var stepWorld = 0
-    private var stepShape = 0
+    @Transient private var stepWorld = 0
+    @Transient private var stepShape = 0
 
     /**
      * Upload the other biomes one small piece per call (a shape, or a sky), so no frame waits for all of

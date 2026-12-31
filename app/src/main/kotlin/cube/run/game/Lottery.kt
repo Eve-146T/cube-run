@@ -41,6 +41,13 @@ class Lottery(private val random: Random = Random.Default, coinChance: Double = 
     /** A collected mystery box is forfeited even when its lottery ticket loses. */
     fun collectBox(): Int = if (random.nextDouble() < BOX_CHANCE) JACKPOT else 0
 
+    /** Where the tickets stand, for a checkpoint: a resumed Gambler run keeps its odds exactly. */
+    fun save(): org.json.JSONObject = org.json.JSONObject().put("micros", fractionalMicros).put("until", ticketsUntilWin)
+    fun restore(state: cube.run.data.RunVault.Snapshot) {
+        fractionalMicros = state.double("micros", 0.0, 0.0, MICROS_PER_COIN - 1.0).toLong()
+        ticketsUntilWin = state.double("until", 0.0, 0.0, 1e12)
+    }
+
     fun reset() {
         fractionalMicros = 0L
         ticketsUntilWin = 0.0

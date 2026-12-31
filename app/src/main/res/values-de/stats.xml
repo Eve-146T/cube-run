@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Statistik</string>
+    <string name="stats_runs">Läufe</string>
+    <string name="stats_best">Rekord</string>
+    <string name="stats_score">Punkte gesamt</string>
+    <string name="stats_time">Spielzeit</string>
+    <string name="stats_distance">Strecke</string>
+    <string name="stats_coins">Münzen</string>
+    <string name="stats_spent">Ausgegeben</string>
+    <string name="stats_jumps">Sprünge</string>
+    <string name="stats_slams">Stampfer</string>
+    <string name="stats_rolls">Rollen</string>
+    <string name="stats_near_misses">Knapp vorbei</string>
+    <string name="stats_bubble_saves">Blasen-Retter</string>
+    <string name="stats_powerups">Power-ups</string>
+    <string name="stats_boxes">Boxen</string>
+    <string name="stats_jackpots">Jackpots</string>
+    <string name="stats_portals">Portale</string>
+    <string name="stats_second_winds">Zweite Chance</string>
+    <string name="stats_crashes">Unfälle</string>
+    <string name="stats_hours" formatted="true">%1$d:%2$02d h</string>
+    <string name="stats_metres" formatted="true">%1$s m</string>
+    <string name="stats_km" formatted="true">%1$s km</string>
+</resources>

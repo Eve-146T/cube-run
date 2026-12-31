@@ -15,7 +15,10 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   (particles), `BubbleRenderer` (the fresnel soap-bubble shader), `TouchInput`.
 - `data` — persistence and catalogues: `Progress` (bank, upgrades, wardrobe,
   box rewards), `Settings`, `Scores`, `Skins` (cube skins, bubble skins,
-  trails, the `Wardrobe` categories), `Worlds` (the biomes).
+  trails, the `Wardrobe` categories), `Worlds` (the biomes), `RunVault`
+  (the saved run to continue, see `resume.md`), `Stats` (lifetime counters
+  for the Stats page, kept in memory and written in batches every 30 s of play,
+  run ends and pauses).
 - `game` — the run. `CubeRun` is the conductor (state, input, the collision
   pass); everything else is a piece it drives: `Player`, `Bubble`, `PowerUps`,
   `Difficulty`, `FireBoost`, `RunCamera` (the rig), `RunFx` (every sound /
@@ -33,8 +36,9 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   (`UiKit`, candy buttons/chips, outlined text, segment bars, icons in
   `Icons`), `Anim` (the motion vocabulary), `Page`/`Sheet` (full-screen page
   and floating card bases), `Hud` (in-run HUD + page host), `MainMenu`,
-  `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet` (RESUME, RESTART,
-  MENU; no pausing while a crash plays out, `GameSession.setPausable`), `RunOverFlow`,
+  `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet` (RESUME, RESUME
+  LATER, RESTART, MENU; no pausing while a crash plays out, `GameSession.setPausable`),
+  `StatsView` (opened from Settings), `RunOverFlow`,
   `CelebrationView`, `PayFx` (coins flying from the balance into the button
   you pressed: every purchase pays where you tapped).
 

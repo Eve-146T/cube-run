@@ -6,7 +6,10 @@ import cube.run.data.Progress
 import cube.run.data.Settings
 import cube.run.data.Trails
 import cube.run.data.Scores
+import cube.run.data.Stats
 import cube.run.ui.Hud
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -22,6 +25,8 @@ class GameHostSession(
     private val boxesV = AtomicInteger(0)
     private val over = AtomicBoolean(false)
     private val shardsV = java.util.concurrent.atomic.AtomicIntegerArray(3)
+    /** The best before this run was lost; -1 until then (see [runLost]). */
+    private var bestBeforeLoss = -1
 
     @Synchronized override fun addShard(kind: Int) {
         if (!over.get() && kind in 0..2) {
@@ -73,7 +78,7 @@ class GameHostSession(
 
     /** A new run can share its host and GL resources without sharing any scoring state. */
     @Synchronized fun resetToMenu() {
-        over.set(false); scoreV.set(0); coinsV.set(0); boxesV.set(0)
+        over.set(false); scoreV.set(0); coinsV.set(0); boxesV.set(0); bestBeforeLoss = -1
         for (i in 0..2) shardsV.set(i, 0)
         runHasStarted = false; centerLaneObserved = false; stayedCentered = true; stayedCoinless = true
         missedBoxes = 0; noPowerup = true; runBoxesCollected = 0; runGroundPounds = 0; bonusMask = 0; shardMask = 0
@@ -101,6 +106,7 @@ class GameHostSession(
 
     @Synchronized override fun runStarted() {
         runHasStarted = true
+        bestBeforeLoss = -1
         centerLaneObserved = false
         stayedCentered = true
         stayedCoinless = true
@@ -157,6 +163,7 @@ class GameHostSession(
     override fun jackpotWon(amount: Int) {
         if (over.get() || amount <= 0) return
         if (amount >= 5000) Progress.bestMetric("house_loses", 1)
+        Stats.add(Stats.JACKPOTS)
         ui { it.showJackpot(amount) }
     }
 
@@ -195,6 +202,7 @@ class GameHostSession(
     }
     override fun runSeconds(seconds: Int) {
         if (!runHasStarted || over.get()) return
+        if (seconds > runAlive) Stats.add(Stats.PLAY_SECONDS, (seconds - runAlive).toLong())
         runAlive = seconds
         if (seconds % 10 == 0) Progress.bestMetric("long_con", seconds)
     }
@@ -223,9 +231,11 @@ class GameHostSession(
     override fun setBubbleCooldown(seconds: Int) { ui { it.setBubbleCooldown(seconds) } }
     override fun setScoreBoost(on: Boolean) { ui { it.setScoreBoost(on) } }
 
-    override fun setBoxes(v: Int) {
+    /** A collected box is kept at once: menu, restart, a crash or a killed app cannot take it back. */
+    @Synchronized override fun setBoxes(v: Int) {
         if (over.get()) return
-        boxesV.set(v)
+        val delta = v - boxesV.getAndSet(v)
+        if (delta > 0 && !Progress.zenRun) Progress.keepBoxes(delta)
         ui { it.setBoxes(v) }
     }
 
@@ -253,12 +263,14 @@ class GameHostSession(
 
     @Synchronized override fun gameOver() {
         if (!over.compareAndSet(false, true)) return
+        cube.run.data.RunVault.clear()
         Progress.addMetric("long_hauler", observedDistance - lastDistance)
         // Zen cannot crash; only the developer's END RUN gets here, and a Zen run still keeps nothing.
         val zen = Progress.zenRun
         val finalScore = if (zen) 0 else scoreV.get()
         val runCoins = if (zen) 0 else coinsV.get()
-        val boxes = if (zen) 0 else boxesV.get()
+        // Every unopened box: this run's, and any an earlier run left behind (menu, restart, a killed app).
+        val boxes = if (zen) 0 else if (cube.run.data.RunVault.testRun) boxesV.get() else Progress.unopenedBoxes
         val runShards = IntArray(3) { if (zen) 0 else shardsV.get(it) }
         Progress.bestMetric("magpie", runCoins)
         // Untouchable is capped while it counts live; the whole run's score is its record.
@@ -275,9 +287,10 @@ class GameHostSession(
             Progress.bestMetric("insomniac", 1)
         Progress.recordRunProgress(finalScore, 0)
         Progress.clearRunCoins()
-        if (!zen) Progress.countRun()
-        val prevBest = Scores.best(id)
-        val isNew = finalScore > 0 && Scores.submit(id, finalScore)
+        if (!zen) { Progress.countRun(); Stats.add(Stats.SCORE, finalScore.toLong()) }
+        Stats.flush()
+        val prevBest = if (bestBeforeLoss >= 0) bestBeforeLoss else Scores.best(id)
+        val isNew = finalScore > prevBest && (Scores.submit(id, finalScore) || bestBeforeLoss >= 0)
         if (isNew) {
             SoundFx.play("success")
             Haptics.success()
@@ -287,6 +300,82 @@ class GameHostSession(
         }
         ui { it.showRunOver(finalScore, prevBest, isNew, runCoins, boxes, runShards) }
     }
+
+    /**
+     * The crash happened; the run-over pages follow after its animation. The score is
+     * recorded now, so a kill during the fall cannot lose a record (the pages still
+     * celebrate it: [bestBeforeLoss] remembers what it beat).
+     */
+    @Synchronized override fun runLost() {
+        if (!runHasStarted || over.get() || bestBeforeLoss >= 0) return
+        bestBeforeLoss = Scores.best(id)
+        if (!Progress.zenRun) Scores.submit(id, scoreV.get())
+    }
+
+    /**
+     * MENU or RESTART ended the run early. Its pickups are already banked; it still
+     * counts as a run and its score can still be your best. Nothing a finished run
+     * earns (Exactly Sixty-Seven, Insomniac…) is handed out for quitting.
+     */
+    @Synchronized override fun abandonRun() {
+        cube.run.data.RunVault.clear()
+        if (!runHasStarted || !over.compareAndSet(false, true)) return
+        Progress.addMetric("long_hauler", observedDistance - lastDistance)
+        if (!Progress.zenRun) {
+            val score = scoreV.get()
+            Progress.recordRunProgress(score, 0)
+            Progress.countRun()
+            Scores.submit(id, score)
+            Stats.add(Stats.SCORE, score.toLong())
+        }
+        Stats.flush()
+    }
+
+    /** The run's own counters, for a checkpoint (see [resumeRun]). */
+    @Synchronized override fun checkpoint(): JSONObject = JSONObject()
+        .put("score", scoreV.get()).put("coins", coinsV.get()).put("boxes", boxesV.get())
+        .put("shards", JSONArray().apply { repeat(3) { put(shardsV.get(it)) } })
+        .put("centerLaneObserved", centerLaneObserved).put("stayedCentered", stayedCentered)
+        .put("stayedCoinless", stayedCoinless).put("missedBoxes", missedBoxes).put("noPowerup", noPowerup)
+        .put("runBoxesCollected", runBoxesCollected).put("runGroundPounds", runGroundPounds)
+        .put("runSmashed", runSmashed).put("runBoosts", runBoosts).put("runAlive", runAlive)
+        .put("bonusMask", bonusMask).put("shardMask", shardMask)
+        .put("lastDistance", lastDistance).put("observedDistance", observedDistance).put("reversals", reversals)
+        .put("runSkin", runSkin).put("silentAtStart", silentAtStart).put("silentRevision", silentRevision)
+        .put("barestAtStart", barestAtStart)
+
+    /**
+     * A suspended run continues. Unlike [runStarted] it starts nothing new (Regular
+     * counts runs started) and pays nothing: [coinsV] picks up at the banked total,
+     * so the next pickup banks only itself.
+     */
+    @Synchronized override fun resumeRun(s: cube.run.data.RunVault.Snapshot) {
+        over.set(false)
+        runHasStarted = true
+        bestBeforeLoss = -1
+        scoreV.set(s.int("score")); coinsV.set(s.int("coins")); boxesV.set(s.int("boxes"))
+        val shards = s.json.optJSONArray("shards")
+        repeat(3) { shardsV.set(it, shards?.optInt(it, 0)?.coerceAtLeast(0) ?: 0) }
+        centerLaneObserved = s.bool("centerLaneObserved"); stayedCentered = s.bool("stayedCentered")
+        stayedCoinless = s.bool("stayedCoinless"); missedBoxes = s.int("missedBoxes"); noPowerup = s.bool("noPowerup")
+        runBoxesCollected = s.int("runBoxesCollected"); runGroundPounds = s.int("runGroundPounds", 0, 0, 300)
+        runSmashed = s.int("runSmashed"); runBoosts = s.int("runBoosts"); runAlive = s.int("runAlive")
+        bonusMask = s.int("bonusMask"); shardMask = s.int("shardMask", 0, 0, 7)
+        lastDistance = s.int("lastDistance"); observedDistance = s.int("observedDistance").coerceAtLeast(lastDistance)
+        lastSwipeFrom = -1; lastSwipeTo = -1; lastSwipeAt = 0L; reversals = s.int("reversals")
+        runSkin = s.int("runSkin"); silentAtStart = s.bool("silentAtStart")
+        silentRevision = s.int("silentRevision", 0, Int.MIN_VALUE, Int.MAX_VALUE); barestAtStart = s.bool("barestAtStart")
+        Progress.clearRunCoins()
+        val score = scoreV.get(); val coins = coinsV.get(); val boxes = boxesV.get(); val mask = bonusMask
+        ui { hud ->
+            hud.hideOptions()
+            hud.setScore(score); hud.setRunCoins(coins)
+            if (boxes > 0) hud.setBoxes(boxes)
+            for (id in cube.run.data.Bonus.all.indices) if (mask and (1 shl id) != 0) hud.setBonus(id)
+        }
+    }
+
+    override fun awaitResumeTap() { ui { it.showResumePrompt() } }
 
     private fun saturatedAdd(a: Int, b: Int) = (a.toLong() + b).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 

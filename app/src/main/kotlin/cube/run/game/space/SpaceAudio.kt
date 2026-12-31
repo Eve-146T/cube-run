@@ -7,7 +7,7 @@ import kotlin.math.min
 
 /** Space's quiet hum: fades in with the picture, out with it (or with the run), silent while paused or muted. */
 class SpaceAudio {
-    private var stream = 0
+    @Transient private var stream = 0 // the host's sound stream: a frozen run starts its own
     private var volume = 0f
     private var retry = 0f
 
@@ -27,8 +27,8 @@ class SpaceAudio {
         }
     }
 
-    private var applied = -1f
-    private var appliedGain = -1f
+    @Transient private var applied = -1f
+    @Transient private var appliedGain = -1f
 
     fun stop() {
         SoundFx.stop(stream)

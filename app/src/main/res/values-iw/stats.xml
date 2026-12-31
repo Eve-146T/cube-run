@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">סטטיסטיקה</string>
+    <string name="stats_runs">ריצות</string>
+    <string name="stats_best">שיא</string>
+    <string name="stats_score">סך הנקודות</string>
+    <string name="stats_time">זמן משחק</string>
+    <string name="stats_distance">מרחק</string>
+    <string name="stats_coins">מטבעות</string>
+    <string name="stats_spent">הוצאו</string>
+    <string name="stats_jumps">קפיצות</string>
+    <string name="stats_slams">ריסוקים</string>
+    <string name="stats_rolls">גלגולים</string>
+    <string name="stats_near_misses">כמעט פגיעות</string>
+    <string name="stats_bubble_saves">הצלות בועה</string>
+    <string name="stats_powerups">שדרוגים</string>
+    <string name="stats_boxes">קופסאות</string>
+    <string name="stats_jackpots">פרסים גדולים</string>
+    <string name="stats_portals">שערים</string>
+    <string name="stats_second_winds">הזדמנות שנייה</string>
+    <string name="stats_crashes">התרסקויות</string>
+    <string name="stats_hours" formatted="true">%1$d:%2$02d ש׳</string>
+    <string name="stats_metres" formatted="true">%1$s מ׳</string>
+    <string name="stats_km" formatted="true">%1$s ק״מ</string>
+</resources>

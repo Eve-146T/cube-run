@@ -157,7 +157,7 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
     private var visualTime = 0f
     private var zappyFx: ZappyFx? = null
     private lateinit var shellBlend: BlendingAttribute
-    private var curSkinId = -1
+    @Transient private var curSkinId = -1 // which skin the models were built for: the live host's, never a saved run's
     /** The run's phase charge is gone: a see-through ghost settles into a solid, bright white cube. */
     var phaseSpent = false
     private var spentMix = 0f
@@ -393,7 +393,14 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
     /** Climbing out over a lip after [catchLedge], until it lands. */
     private var scrambling = false
 
+    /** Every take-off and roll so far, for the lifetime stats (the game counts the difference). */
+    var takeOffs = 0
+        private set
+    var rolls = 0
+        private set
+
     private fun takeOff(extraJump: Boolean = false) {
+        takeOffs++
         clearJumpInput()
         if (!extraJump) { airJumpAvailable = true; airJumpsUsed = 0 }
         // Jump height scales with velocity squared, so sqrt(2) gives twice the height.
@@ -447,6 +454,7 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
             }
         } else {
             duckT = 0.5f // duck/roll window
+            rolls++
             SoundFx.play("slide", rate = 1.05f)
             Haptics.tick()
             game.burst3d(tmp.set(px, 0.06f, 0.4f), trailCol(), n = 5, speed = 2.8f, size = 0.08f, life = 0.3f)

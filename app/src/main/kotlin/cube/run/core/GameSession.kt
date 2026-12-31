@@ -95,4 +95,19 @@ interface GameSession {
      * guard gameplay logic with [isOver].
      */
     fun gameOver()
+
+    /** The run is lost (the crash, before its animation): settle what must survive a kill during the fall. */
+    fun runLost() {}
+
+    /** MENU / RESTART quit the run early (see GameHostSession.abandonRun). */
+    fun abandonRun() {}
+
+    /** The run's own counters for a checkpoint; null when this session keeps none. */
+    fun checkpoint(): org.json.JSONObject? = null
+
+    /** A suspended run continues from [state] instead of starting anew. */
+    fun resumeRun(state: cube.run.data.RunVault.Snapshot) {}
+
+    /** The resumed run waits, frozen, for the one tap that lets it go on (the HUD's TAP TO RESUME). */
+    fun awaitResumeTap() {}
 }
