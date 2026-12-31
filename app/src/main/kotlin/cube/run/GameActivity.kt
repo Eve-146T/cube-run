@@ -163,7 +163,7 @@ open class GameActivity : AndroidApplication() {
         hostSession = session
         // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
         val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
-        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).also { openingClock = it } else null
+        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this), holdForScene = true).also { openingClock = it } else null
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld

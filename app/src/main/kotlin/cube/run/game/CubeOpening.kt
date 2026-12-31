@@ -21,6 +21,10 @@ class CubeOpening(enabled: Boolean, private val clock: OpeningClock? = null) {
     fun tick(dt: Float) {
         if (active) elapsed = clock?.sceneSeconds() ?: (elapsed+dt).coerceAtMost(DURATION)
     }
+    /** The full scene is drawing: a held launch shot may start. */
+    fun sceneReady() { clock?.sceneReady() }
+    /** The launch shot waits for the GL world ([OpeningClock.sceneReady]); until then the scene is hidden. */
+    val waitingForScene: Boolean get() = active && clock?.waitingForScene == true
     fun finish() { elapsed = DURATION; clock?.finish() }
 
     fun pose(player: Player, camera: PerspectiveCamera, worldHue: Float) {

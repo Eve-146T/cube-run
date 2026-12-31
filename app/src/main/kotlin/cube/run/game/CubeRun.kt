@@ -911,6 +911,30 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         return h
     }
 
+    // ---- the launch rehearsal: the world draws hidden behind the native cube before the shot
+    private var rehearsalFrames = 0
+    private var rehearsalCalm = 0
+    private var rehearsalStart = 0L
+    override fun sceneHidden() = opening.waitingForScene
+
+    /**
+     * Draw the real scene unseen until its frames settle, then start the shot. The first second of
+     * drawing it costs three times a settled frame in a debuggable build (JIT, driver first use):
+     * played during the shot, the road faded in at 30 to 40 frames a second on a Moto G7 Power.
+     * A release build settles within a few frames; [REHEARSAL_LIMIT] bounds a slow device.
+     */
+    private fun rehearse() {
+        val now = System.nanoTime()
+        if (rehearsalFrames++ == 0) rehearsalStart = now
+        rehearsalCalm = if (rehearsalFrames > 2 && lastFrameWorkNanos < REHEARSAL_CALM) rehearsalCalm + 1 else 0
+        if (rehearsalCalm >= 4 || now - rehearsalStart > REHEARSAL_LIMIT) {
+            cube.run.core.LaunchTrace.mark("rehearsed $rehearsalFrames frames")
+            opening.sceneReady()
+        }
+    }
+    /** What the world is drawn at: the shot's fade, or half and full in turn while rehearsing (both paths warm). */
+    private val openingWorld: Float get() = if (opening.waitingForScene) (if (rehearsalFrames % 2 == 0) 1f else .5f) else opening.worldAmount
+
     override fun tickOpening() {
         opening.tick(0f)
         opening.pose(player, cam, worldHue())
@@ -922,6 +946,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         // must not be applied again when returning from a wardrobe/shop preview.
         if (Stage.mode != Stage.NONE) opening.finish()
         val wasOpening = opening.active
+        if (opening.waitingForScene) rehearse()
         opening.tick(dt)
         if (wasOpening) alignOpeningTime(opening.motionSeconds)
         // The other biomes upload a piece per frame once the launch shot is over.
@@ -1274,8 +1299,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             fogColor.set(bgBottom); syncFog(); showcase.render(time)
             return
         }
-        setWorldOpacity(opening.worldAmount)
-        if (opening.worldAmount > .001f) renderTrackScene()
+        setWorldOpacity(openingWorld)
+        if (openingWorld > .001f) renderTrackScene()
         setWorldOpacity(1f)
     }
 
@@ -1310,7 +1335,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (showcase.active && showcase.shop) showcase.renderShapes(shapes, time)
         else if (!showcase.active && !gift.active) {
             bendShapes(shapes, on = false) // the painted sky never bends
-            scenery.renderBackdrop(shapes, cam, time, opening.worldAmount)
+            scenery.renderBackdrop(shapes, cam, time, openingWorld)
             space.deco.render(shapes, cam, time)
             bendShapes(shapes, on = true)
         }
@@ -1321,10 +1346,10 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         else if (showcase.active && !showcase.shop) showcase.renderShapes(shapes, time)
         else if (!showcase.active) {
             bendShapes(shapes, on = false)
-            scenery.renderShapes(shapes, time, opening.worldAmount)
+            scenery.renderShapes(shapes, time, openingWorld)
             space.sky.renderShapes(shapes, time)
             bendShapes(shapes, on = true)
-            trackArt.renderCues(shapes, track, opening.worldAmount, redPill.blend)
+            trackArt.renderCues(shapes, track, openingWorld, redPill.blend)
             if (jackpot.active) jackpot.renderShapes(shapes, time)
         }
     }
@@ -1364,6 +1389,9 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     override fun dispose() { Progress.zenRun = false; idlePilot.close(); scenery.biome.sky.dispose(); space.deco.dispose(); showcase.dispose(); super.dispose() }
 
     private companion object {
+        /** A rehearsal frame this quick (simulation plus issuing the draw) counts as settled. */
+        const val REHEARSAL_CALM = 10_000_000L
+        const val REHEARSAL_LIMIT = 1_200_000_000L
         /** [groundAt] over a void: far below anything the cube could land on. */
         const val NO_FLOOR = -100f
         /** Gravity's share once a cube has fallen off the road in space (it is [Player.LOW_G] on it). */

@@ -3,7 +3,7 @@ package cube.run.intro
 import android.os.SystemClock
 
 /** One clock shared by the native view and GL; loading never restarts the animation. */
-class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROSE) {
+class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROSE, private val holdForScene: Boolean = false) {
     @Volatile private var startNanos = 0L
     @Volatile private var pausedNanos = 0L
     @Volatile private var spinOffset = 0f
@@ -11,6 +11,7 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
     @Volatile private var releasedAt = -1f
     @Volatile private var tintStart = -1f
     @Volatile private var ended = false
+    @Volatile private var sceneReadyAt = -1f
 
     @Synchronized fun start() {
         // A first frame may arrive after onPause during a window transition.
@@ -31,6 +32,13 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
         tintStart = releasedAt
         matchingSystem = false
     }
+    /**
+     * The GL world can draw now. A launch clock holds the camera at the first pose until then: on a
+     * slow phone the whole shot otherwise played over plain ink and the road cut in fully faded in.
+     */
+    fun sceneReady() { if (sceneReadyAt < 0f) sceneReadyAt = elapsedSeconds() }
+    /** Still waiting for [sceneReady]: the GL scene must stay hidden behind the native cube. */
+    val waitingForScene: Boolean get() = holdForScene && sceneReadyAt < 0f && !ended
     fun seconds(): Float = if (ended) OpeningPose.DURATION else elapsedSeconds().coerceAtMost(OpeningPose.DURATION)
 
     @Synchronized private fun elapsedSeconds(): Float {
@@ -44,6 +52,9 @@ class OpeningClock(val launchAppearance: LaunchAppearance = LaunchAppearance.ROS
     fun sceneSeconds(): Float = when {
         ended -> OpeningPose.DURATION
         matchingSystem -> 0f
+        // Held: the whole shot plays once both the splash is gone and the world can be seen.
+        holdForScene -> if (sceneReadyAt < 0f) 0f else
+            (elapsedSeconds()-maxOf(sceneReadyAt, releasedAt)).coerceIn(0f, OpeningPose.DURATION)
         releasedAt < 0f -> seconds()
         else -> ((elapsedSeconds()-releasedAt)/(OpeningPose.DURATION-releasedAt).coerceAtLeast(.6f))
             .coerceIn(0f, 1f)*OpeningPose.DURATION
