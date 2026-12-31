@@ -72,7 +72,11 @@ when it overlaps sideways and vertically. That one rule covers pillars
 (clear them from a platform or a bounce), walls (jump), bars (roll), tar,
 pistons, sweepers, stompers, zappers (only while lit), pendulums and the
 windmill arm (whose sideways gap depends on where the arm is right now).
-Bounce pads are harmless triggers; platforms raise the ground.
+Bounce pads are harmless triggers; platforms raise the ground. The road lays a
+wall only a launch clears on the row right after its pad, where the arc is high at
+the cruising speed; while that wall is ahead the arc is topped up to clear it at
+the road's speed right now (`game.PadArc`), so a Slow Motion bubble, raised before
+the pad or mid-air, never leaves the cube short in any world.
 
 Walking off an edge keeps the jump until the cube lands (`Player.LEDGE_GRACE`), and a drop no
 bigger than a ramp step (`Player.STEP_DOWN`) is stepped down without leaving the ground, so a

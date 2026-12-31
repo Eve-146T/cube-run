@@ -288,6 +288,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         val gap = when {
             code == Step.PORTAL || prevKind == Step.PORTAL || bonus == Bonus.FLOAT -> max(recover, 12f)
             code == Step.EM -> max(recover, breatherGap)
+            Step.isTall(code) && Step.isPad(prevKind) -> recover // the wall meets the pad's arc on its way up; a longer gap meets its fall
             code == Step.WIDE || bonus == Bonus.HILLS -> max(recover, jumpRecoverGap)
             else -> recover
         }

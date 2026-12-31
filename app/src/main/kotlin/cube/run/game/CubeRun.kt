@@ -252,7 +252,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         spd = 0f; dist = 0f; rowsPassed = 0; curTier = 0; runT = 0f; deathT = 0f
         voidFall.reset()
         introT = 1.8f; introAtStart = 0f; skyBlend = 0f; bonus = Bonus.NONE
-        kaleido = 0f; kaleidoHue = 0f; jetBoost = 0f; jetGroundT = 0f; bubbleSlow = 0f; sweepFlight = 0
+        kaleido = 0f; kaleidoHue = 0f; jetBoost = 0f; jetGroundT = 0f; bubbleSlow = 0f; sweepFlight = 0; padWall = null
         phaseUsed = false; phasedObstacle = null; groundObstacle = null
         zen = false; zenStreak = 0; Progress.zenRun = false; difficulty.ceiling = 1f; calmWash = 0f
         styleCombo = 0; sideBounces = 0; smoothWall = 0; smoothVAccum = 0f
@@ -334,7 +334,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             track.portalPool = emptyList()
             powerUps.magnet.start(3600f)
         }
-        bubble.reset(); shownBubbleCooldown = 0; session.setBubbleCooldown(0); bubbleSlow = 0f; sweepFlight = 0; showScoreBoost(false)
+        bubble.reset(); shownBubbleCooldown = 0; session.setBubbleCooldown(0); bubbleSlow = 0f; sweepFlight = 0; padWall = null; showScoreBoost(false)
         bubble.cooldownDuration = Progress.bubbleCooldownSeconds * runSkin.bubbleCooldownMultiplier
         bubble.duration = bubbleDuration()
         difficulty.ceiling = if (zen) zenCeiling else 1f
@@ -1079,6 +1079,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             player.hover = bonus == Bonus.FLOAT
             player.lowGravity = bonus == Bonus.SPACE
             val gh = if (player.flying) 0f else groundAt(player.px)
+            padWall?.let { wall -> if (wall.z > PadArc.REACH || !player.holdOver(wall.z, wallTop(wall), spd, dt)) padWall = null }
             when (val event = player.update(dt, mv, time, worldHue(), trail = started, groundH = gh, stream = spd * 0.55f)) {
                 Player.EV_LANDED, Player.EV_GROUND_POUND -> {
                     if (event == Player.EV_GROUND_POUND && live()) {
@@ -1134,6 +1135,22 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         voidFall.seen(showFallingCube() && fallSeen.y > -sh * 0.03f && fallSeen.x > -sw * 0.05f && fallSeen.x < sw * 1.05f, dt)
     }
 
+    /** The wall the pad just launched from has to carry the cube over ([PadArc]); null when no arc is held. */
+    private var padWall: Row? = null
+
+    /** The wall only a launch clears on the row right after [pad]'s, if there is one (the road never lays it anywhere else). */
+    private fun wallAfter(pad: Row): Row? {
+        var next: Row? = null
+        for (r in track.rows) if (r.z < pad.z && (next == null || r.z > next.z)) next = r
+        return next?.takeIf { it.needsLaunch && wallTop(it) > 0f }
+    }
+
+    private fun wallTop(row: Row): Float {
+        var top = 0f
+        for (ob in row.obs) if (ob.type == ObType.SOLID) top = max(top, ob.top)
+        return top
+    }
+
     /** One pass over the rows: obstacles (box overlap), pads, pickups, coins, scoring. */
     private fun collide(dt: Float) {
         val cubeBottom = player.cubeBottom
@@ -1150,6 +1167,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
                         if (!ob.used && !player.air && !player.flying && abs(row.z) < 0.75f && abs(px - ob.x) < 0.85f) {
                             ob.used = true
                             player.launch(12.5f)
+                            padWall = wallAfter(row)
                             fx.bounce(px, py, ob.col)
                             rig.punch(0.7f)
                         }
