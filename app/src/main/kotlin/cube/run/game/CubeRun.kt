@@ -470,7 +470,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
             bonus = startBonus
             player.remapLane(oldCount, Lanes.count)
             Terrain.set(bonus == Bonus.HILLS)
-            if (bonus == Bonus.SPACE) space.enter(saved?.int("spaceSeed", 0, Int.MIN_VALUE) ?: Random.nextInt(), instant = true)
+            if (bonus == Bonus.SPACE) space.enter(saved?.int("spaceSeed", 0, Int.MIN_VALUE, Int.MAX_VALUE) ?: Random.nextInt(), instant = true)
             if (bonus == Bonus.INVERTED) inverted.enter(instant = true)
             if (saved == null) session.setBonus(bonus)
         }

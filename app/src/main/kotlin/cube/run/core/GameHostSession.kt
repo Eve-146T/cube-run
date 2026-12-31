@@ -364,7 +364,7 @@ class GameHostSession(
         lastDistance = s.int("lastDistance"); observedDistance = s.int("observedDistance").coerceAtLeast(lastDistance)
         lastSwipeFrom = -1; lastSwipeTo = -1; lastSwipeAt = 0L; reversals = s.int("reversals")
         runSkin = s.int("runSkin"); silentAtStart = s.bool("silentAtStart")
-        silentRevision = s.int("silentRevision", 0, Int.MIN_VALUE); barestAtStart = s.bool("barestAtStart")
+        silentRevision = s.int("silentRevision", 0, Int.MIN_VALUE, Int.MAX_VALUE); barestAtStart = s.bool("barestAtStart")
         Progress.clearRunCoins()
         val score = scoreV.get(); val coins = coinsV.get(); val boxes = boxesV.get(); val mask = bonusMask
         ui { hud ->

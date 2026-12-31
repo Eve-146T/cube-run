@@ -130,10 +130,14 @@ object RunVault {
     }
 
     /** Typed, clamped access to a checkpoint: a damaged value falls back to a safe default instead of throwing. */
+    /** No run's score, haul or count gets near this. */
+    const val COUNT_MAX = 100_000_000
+
     class Snapshot(val json: JSONObject, val image: ByteArray? = null) {
         val valid: Boolean get() = json.optInt("version", -1) == VERSION && json.has("score") && json.has("skin")
 
-        fun int(key: String, default: Int = 0, min: Int = 0, max: Int = Int.MAX_VALUE): Int {
+        /** [max] defaults to [COUNT_MAX]: a count past it is a damaged file, and counting on from Int.MAX_VALUE would wrap negative. */
+        fun int(key: String, default: Int = 0, min: Int = 0, max: Int = COUNT_MAX): Int {
             val v = json.optDouble(key, Double.NaN)
             return if (v.isNaN()) default else v.coerceIn(min.toDouble(), max.toDouble()).toInt()
         }
