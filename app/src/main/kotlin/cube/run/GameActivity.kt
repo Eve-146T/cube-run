@@ -180,9 +180,12 @@ open class GameActivity : AndroidApplication() {
         }
         val session = GameHostSession(this, SCORE_ID)
         hostSession = session
-        // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
+        // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start".
+        // Android recreating that activity later (its process died in the background) hands the same
+        // intent back with a saved state: no RESTART then, and the run kept meanwhile must not be lost to it.
+        val restarting = intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
         // A run kept for later takes the launch: no opening, no menu, straight back into it.
-        val thawing = cube.run.data.RunVault.pending.takeUnless { intent.hasExtra(Hud.EXTRA_AUTOSTART) }
+        val thawing = cube.run.data.RunVault.pending.takeUnless { restarting }
         val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null && thawing == null
         val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).also { openingClock = it } else null
         val firstWorld = when {
@@ -191,7 +194,7 @@ open class GameActivity : AndroidApplication() {
             else -> cube.run.data.RunVault.pending?.world ?: cube.run.data.Worlds.all.random().id
         }
         cube.run.intro.LaunchAppearance.remember(this, firstWorld)
-        game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
+        game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false) && thawing == null,
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
             openingClock = clock, firstWorld = firstWorld, thawing = thawing)
         val openingTouch = if (clock != null) cube.run.intro.NativeCubeView(this, clock,

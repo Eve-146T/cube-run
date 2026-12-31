@@ -208,6 +208,40 @@ class ResumeLaterTest {
         }
     }
 
+    /**
+     * A run begun by RESTART (an activity launched to start a run) and kept, whose activity Android
+     * later recreates with that same intent (its process died in the background): the kept run comes
+     * back frozen. Starting another run would have thrown the kept one away.
+     */
+    @Test fun anActivityRecreatedFromRestartsIntentThawsTheKeptRun() {
+        ActivityScenario.launch<GameActivity>(Intent(context, GameActivity::class.java).putExtra(Hud.EXTRA_AUTOSTART, true)).use { scenario ->
+            liveRun()
+            gl { game -> game.session.setScore(456) }
+            waitFor("the pause card's checkpoint") { RunVault.pending?.score == 456 }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).single().recreate()
+            }
+            waitFor("the recreated host") {
+                var fresh = false
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    fresh = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).isNotEmpty()
+                }
+                fresh && runCatching { started() && Stage.paused }.getOrDefault(false)
+            }
+            var prompt = false
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                val activity = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).single()
+                prompt = value<android.view.View?>(field(activity, "hud").get(activity) as Hud, "resumePrompt") != null
+            }
+            assertTrue("TAP TO RESUME is up", prompt)
+            gl { game -> assertEquals("the kept run, not a new one", 456, game.session.score) }
+            assertEquals(456, RunVault.pending?.score)
+        }
+    }
+
     /** No usable image (an update changed the game's classes, or it is damaged): the run goes on from its named keys. */
     @Test fun withoutItsImageARunGoesOnFromItsNamedKeysInOuterSpace() {
         lateinit var state: JSONObject
