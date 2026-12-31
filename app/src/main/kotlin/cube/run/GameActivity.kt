@@ -370,11 +370,18 @@ open class GameActivity : AndroidApplication() {
                         } }
                     }).also { it.install() }
             } else if (thawCover != null) {
-                val standIn = cube.run.intro.ThawSplashStandIn(this, ::splashPicture).also { it.install() }
+                val standIn = cube.run.intro.ThawSplashStandIn(this, ::splashPicture) { start, length ->
+                    val clock = cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).apply { adoptSystemStart(start, length) }
+                    cube.run.intro.NativeCubeView(this, clock, cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue)
+                }.also { it.install() }
                 splashScreen.setOnExitAnimationListener { splash ->
                     standIn.standIn(splash)
-                    // Hold Android's splash too, and fade it with the cover once the run is drawn.
-                    if (thawRevealed) splash.remove() else thawSplash = splash
+                    // Hold Android's splash too, and fade it with the cover once the run is drawn. Back into a
+                    // live process the run can be drawn first: the splash, still turning, then melts on its own
+                    // (removed at once it would cut to the cover's still cube for a frame).
+                    if (thawRevealed) splash.animate().alpha(0f).scaleX(1.12f).scaleY(1.12f).setDuration(340L)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).withEndAction { splash.remove() }.start()
+                    else thawSplash = splash
                 }
             } else splashScreen.setOnExitAnimationListener { it.remove() }
         }

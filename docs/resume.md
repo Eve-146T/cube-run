@@ -87,8 +87,12 @@ the run, so the first picture is already the frozen run. Until then a cover hold
 the launch picture: the splash's own cube where its turn ended, in the colours
 Android painted it with (`LaunchAppearance.savedStyle`), and Android's splash is
 held over it. In the frame Android hands its splash over, the splash's icon
-surface is empty; `ThawSplashStandIn` puts the still cube in its place. Both fade
-into the run together, then the HUD, with TAP TO RESUME, fades in.
+surface is empty, and a surface would not fade with its view anyway:
+`ThawSplashStandIn` puts a view in its place, the still cube once the icon has
+stopped, or the native cube on Android's own clock while it still turns (back
+into a live process, where the run can be drawn before the splash arrives; the
+splash then melts on its own). Splash and cover fade into the run together, then
+the HUD, with TAP TO RESUME, fades in.
 
 ## Nothing paid twice, nothing lost
 

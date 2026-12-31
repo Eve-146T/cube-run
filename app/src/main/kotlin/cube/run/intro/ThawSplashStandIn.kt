@@ -13,11 +13,14 @@ import android.window.SplashScreenView
 /**
  * Back into a kept run, Android's splash is held over the game until the frozen run is drawn.
  * Its copied icon surface is empty for the frame Android hands the splash over in (see
- * [OpeningSplashHandoff]), which flashed a cubeless frame. Once the icon has stopped moving, the
- * splash's own still cube ([still]) stands in for that surface, so the hand-over frame keeps it.
+ * [OpeningSplashHandoff]), which flashed a cubeless frame, and a surface does not fade with its
+ * view. So a view stands in for it: the splash's own still cube ([still]) once the icon has stopped,
+ * or, while it still turns (back into a live process), the native cube on Android's own clock
+ * ([turning]), as the launch hand-off draws it.
  */
 @TargetApi(31)
-class ThawSplashStandIn(private val activity: Activity, private val still: () -> Drawable) {
+class ThawSplashStandIn(private val activity: Activity, private val still: () -> Drawable,
+                        private val turning: (startEpochMillis: Long, durationMillis: Long) -> View) {
     private val decor = activity.window.decorView as ViewGroup
     private var seen: SplashScreenView? = null
     private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
@@ -34,12 +37,10 @@ class ThawSplashStandIn(private val activity: Activity, private val still: () ->
         dispose()
         val start = splash.iconAnimationStart ?: return
         val length = splash.iconAnimationDuration ?: return
-        if (start.toEpochMilli() + length.toMillis() > System.currentTimeMillis()) return // still turning: its surface carries on
+        val stillTurning = start.toEpochMilli() + length.toMillis() > System.currentTimeMillis()
         (splash.iconView as? SurfaceView)?.visibility = View.GONE
-        val cube = View(activity).apply {
-            background = still()
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
+        val cube = (if (stillTurning) turning(start.toEpochMilli(), length.toMillis()) else View(activity).apply { background = still() })
+            .apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         splash.addView(cube, FrameLayout.LayoutParams(-1, -1))
         // Before this very frame's draw: size it now rather than wait for the next layout.
         cube.measure(View.MeasureSpec.makeMeasureSpec(splash.width, View.MeasureSpec.EXACTLY),
