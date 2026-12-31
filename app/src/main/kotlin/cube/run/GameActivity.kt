@@ -163,13 +163,14 @@ open class GameActivity : AndroidApplication() {
         hostSession = session
         // RESTART relaunches with this extra: the run begins on the first frame, no "tap to start"
         val launchOpening = !intent.hasExtra(Hud.EXTRA_AUTOSTART) && savedInstanceState == null
-        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this)).also { openingClock = it } else null
+        val clock = if (launchOpening) cube.run.intro.OpeningClock(cube.run.intro.LaunchAppearance.saved(this), holdForScene = true).also { openingClock = it } else null
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld
-            else -> cube.run.data.Worlds.all.random().id
+            else -> cube.run.intro.LaunchAppearance.plannedWorld(this) ?: cube.run.data.Worlds.all.random().id
         }
-        cube.run.intro.LaunchAppearance.remember(this, firstWorld)
+        // The next launch's world is drawn now, so its splash is already painted in that world's colours.
+        cube.run.intro.LaunchAppearance.remember(this, cube.run.data.Worlds.all.random().id)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
             openingClock = clock, firstWorld = firstWorld)
@@ -387,7 +388,14 @@ open class GameActivity : AndroidApplication() {
         // already finishing at onPause. One paused first and destroyed later (backgrounded, then
         // reclaimed or recreated) would otherwise stay reachable through them with the whole game.
         graphics?.clearManagedCaches()
-        super.onDestroy()
+        try {
+            super.onDestroy()
+        } catch (e: NullPointerException) {
+            // libGDX starts its keyboard helper from a post in onResume and closes it last in
+            // onDestroy, after Activity.onDestroy. Recreated before that post ran (a language or
+            // display change during launch), the helper has no view yet: nothing is left to close.
+            if (e.stackTrace.none { it.className.contains("KeyboardHeightProvider") }) throw e
+        }
     }
 
     /** Edge to edge with every system bar hidden (they come back with a swipe and hide again). */

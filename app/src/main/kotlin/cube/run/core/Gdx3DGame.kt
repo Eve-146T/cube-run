@@ -97,6 +97,11 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
     protected open val hasLaunchOpening = false
     /** Scene assets needed during a run; called once after both scene and batches exist. */
     protected open fun prepareSceneResources() {}
+    /** Scene frames drawn behind the launch's native cube are not reported through [onSceneFrame]. */
+    protected open fun sceneHidden() = false
+    /** CPU time the last scene frame took to simulate and issue its drawing (GL thread). */
+    protected var lastFrameWorkNanos = 0L
+        private set
     internal var renderProbe: ((String) -> Unit)? = null
 
     lateinit var cam: PerspectiveCamera
@@ -320,7 +325,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
 
     override fun render() {
         runSceneWaits()
-        if (sceneFrameDrawn) {
+        if (sceneFrameDrawn && !sceneHidden()) {
             onSceneFrame?.invoke(); onSceneFrame = null
         }
         if (firstFrameDrawn && !firstFrameReported) {
@@ -364,7 +369,8 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
             shards.update(simDt)
             dt += simDt
         }
-        perf.addSim(System.nanoTime() - sim0)
+        val simNanos = System.nanoTime() - sim0
+        perf.addSim(simNanos)
         renderProbe?.invoke("clear")
 
         Gdx.gl.glViewport(0, 0, sw, sh)
@@ -452,7 +458,9 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         batch.end()
         renderBlended()
         shards.render(cam)          // own pass: 1 draw call for all live shards
-        perf.addDraw(System.nanoTime() - draw0)
+        val drawNanos = System.nanoTime() - draw0
+        perf.addDraw(drawNanos)
+        lastFrameWorkNanos = simNanos + drawNanos
         renderProbe?.invoke("hud")
 
         if (shaken) cam.position.set(camSave)
@@ -488,7 +496,7 @@ abstract class Gdx3DGame(val session: GameSession) : ApplicationAdapter(), Touch
         perf.endFrame(shards.count)
         renderProbe?.invoke("swap")
         sceneFrameDrawn = true
-        sceneFramesDrawn++
+        if (!sceneHidden()) sceneFramesDrawn++ // waits count only frames that can be seen
         markFirstFrame()
     }
 

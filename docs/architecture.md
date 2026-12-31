@@ -38,6 +38,14 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   `CelebrationView`, `PayFx` (coins flying from the balance into the button
   you pressed: every purchase pays where you tapped).
 
+The launch: Android's splash shows the cube in the colours saved at the
+previous launch, and `NativeCubeView` continues it on the shared
+`OpeningClock`. The game opens in the world that splash was painted for and
+draws the next launch's world straight away, so the theme is ready for it.
+GL builds and rehearses the scene unseen behind the native cube; the shot
+(camera travel, the road and then the menu fading in) starts only when the
+GL world can be seen, and the GL scene takes over at the shot's first pose.
+
 Shop navigation uses one UI animator (`Stage.shopProgress`) for the opaque
 sheet, the departing menu, and the 3D camera and cube pose. It starts at the
 page's first draw and reverses from its current position on Back. The menu's

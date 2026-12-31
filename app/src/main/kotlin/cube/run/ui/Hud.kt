@@ -46,6 +46,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     }
 
     companion object {
+        private val WARM_PAGES = listOf("settings", "achievements", "wardrobe")
+        private val WARM_WITH_SECTIONS = listOf("settings", "sections", "achievements", "wardrobe")
         /** Intent extra: begin the run on the first frame (RESTART). */
         const val EXTRA_AUTOSTART = "autostart"
         const val EXTRA_IDLE_BOT = "idle_bot"
@@ -102,7 +104,9 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (!isAttachedToWindow || (page != null && page !is SettingsView) || languageSheet != null || updateNotes != null || runStarted || runOver != null) return
             if (afterUpdateNotesEntrance(this)) return
             if (width == 0 || height == 0) { postOnAnimation(this); return }
-            for (name in listOf("settings", "sections", "achievements", "wardrobe")) {
+            // One warm-up step per frame in all: the shop goes first, the pages wait for it.
+            if (shopPreparing()) { postOnAnimation(this); return }
+            for (name in if (warmSections) WARM_WITH_SECTIONS else WARM_PAGES) {
                 val key = pageCacheKey(name)
                 val old = cachedPages[name]
                 if (old != null && old.view === page) continue
@@ -125,7 +129,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                     }
                     if (old.view is SectionsView && !old.view.preparePainting()) { postOnAnimation(this); return }
                     // Interactive settings redraw small controls, not a full-screen texture.
-                    if (old.view is SettingsView) old.view.warmControls()
+                    if (old.view is SettingsView) { if (!old.view.warmControls()) { postOnAnimation(this); return } }
                     else {
                         old.view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                         old.view.buildLayer()
@@ -152,18 +156,19 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                 val reused = closedShop?.takeIf { it.isCurrent() }
                 closedShop = null
                 preparedShop = (reused ?: newShop()).also(::attachPrepared)
-            }
+                postOnAnimation(this)
+            } else if (preparedShop?.warmNavigation() == false) postOnAnimation(this)
         }
     }
+    private fun shopPreparing() = page == null && preparedShop?.let { !it.isCurrent() || !it.warm } ?: true
 
-    /** Park a shop hidden behind the menu, laid out and painted for an animated entrance. */
+    /** Park a shop hidden behind the menu, laid out for an animated entrance ([prepareShop] paints it a card per frame). */
     private fun attachPrepared(shop: ShopView) {
         shop.prepareAnimatedNavigation()
         addView(shop, 0, LayoutParams(-1, -1))
         rootWindowInsets?.let { shop.dispatchApplyWindowInsets(it) }
         shop.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
         shop.layout(0, 0, width, height)
-        shop.warmNavigation()
     }
     private var languageSheet: LanguageSheet? = null
     private var updateNotes: UpdateNotesSheet? = null
@@ -528,7 +533,17 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         menu.bringToFront() // corner controls return above the sheet instead of flashing out from beneath it
     }
     private fun openWardrobe() = openCached("wardrobe")
-    private fun openSettings() = openCached("settings")
+    private fun openSettings() {
+        // The section explorer opens only from Settings' debug card: warm it once that is in reach,
+        // not during launch, where painting its hundreds of rows held up the menu's first seconds.
+        // It starts after Settings' own entrance has played.
+        if (cube.run.BuildConfig.DEBUG && !warmSections) {
+            warmSections = true
+            removeCallbacks(preparePages); postDelayed(preparePages, 600)
+        }
+        openCached("settings")
+    }
+    private var warmSections = false
 
     /** Debug: the section explorer replaces the settings page (its Back returns to the menu). */
     private fun openSectionsFromSettings() {
@@ -803,7 +818,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     }
 
     fun finishPauseRestart() {
-        pauseSheet?.let { removeView(it) }; pauseSheet = null
+        pauseSheet?.let(::dissolve); pauseSheet = null
         restartBlocker?.let { removeView(it) }; restartBlocker = null
         hideOptions(animate = false)
     }
@@ -819,7 +834,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     private fun resetRunChrome(keepPauseCard: Boolean = false) {
         clearHardwareFocus()
         removeCallbacks(pollAchievements)
-        listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach { removeView(it) }
+        listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach(::dissolve)
         runOver = null
         if (!keepPauseCard) pauseSheet = null
         runStarted = false; runPauseResumes = 0; pausable = true
@@ -833,6 +848,18 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         setBubbleCooldown(0); setBubbles(Progress.bubbles)
     }
 
+    /**
+     * The results and the pause card stay until the scene behind them has changed, and that
+     * scene reaches the screen a frame or two before the HUD's next frame does. Removed outright,
+     * they flashed over the new scene; fading out, they hand over to it. Taps pass through.
+     */
+    private fun dissolve(v: View) {
+        (v as? Sheet)?.inert = true
+        (v as? RunOverFlow)?.inert = true
+        v.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        v.move().alpha(0f).setDuration(160).withEndAction { removeView(v) }.start()
+    }
+
     fun showRunOver(score: Int, best: Int, isNewBest: Boolean, coins: Int, boxes: Int, shards: IntArray = IntArray(3)) {
         clearHardwareFocus()
         achievementToast.setRunActive(false)
@@ -842,7 +869,9 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             return
         }
         if (runOver != null) return
-        topBox.move().alpha(0f).setDuration(200).withEndAction { topBox.visibility = GONE }.start()
+        // The engine cuts to the results stage: the run's score and haul go with that cut
+        // instead of fading out over the cube.
+        Anim.cancelTree(topBox); topBox.visibility = GONE
         pauseChip.visibility = GONE
         setBoost(false, 0, 5)
         val flow = RunOverFlow(activity, kit, score, best, isNewBest, coins, boxes, world, bonusVisited,

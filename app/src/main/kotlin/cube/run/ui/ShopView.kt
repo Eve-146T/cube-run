@@ -67,6 +67,7 @@ class ShopView(
     private var cubeGesture = false
     private var cubeSwiped = false
     private var resetConfirmation: ResetProgressSheet? = null
+    private var warmedRows = 0
 
     internal fun darknessFocus(): View? = cards["darkness"]
 
@@ -188,6 +189,7 @@ class ShopView(
         val keepBottom = sheet != null && sheet.height > 0 && sheet.scrollY + sheet.height >= list.height - dp(12f)
         kit.labelOf(balance).text = Progress.coins.toString()
         list.removeAllViews()
+        warmedRows = 0
         shopCards.clear()
         fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         fun gap(top: Float) = wide().apply { topMargin = dp(top) }
@@ -295,7 +297,21 @@ class ShopView(
         }
     }
 
-    internal fun warmNavigation() = preparePanelLayer()
+    /**
+     * One step of hidden preparation per call (true when done): record a card's drawing, and only
+     * once every card is recorded, rasterize the sliding layer. Doing it all in one go held the
+     * main thread for a second right after the launch intro.
+     */
+    internal val warm: Boolean get() = warmedRows >= list.childCount && content.layerType == View.LAYER_TYPE_HARDWARE
+
+    internal fun warmNavigation(): Boolean {
+        if (warmedRows < list.childCount) {
+            list.getChildAt(warmedRows++).takeIf { it.visibility == VISIBLE }?.let(Anim::prepaint)
+            return false
+        }
+        preparePanelLayer()
+        return true
+    }
 
     override fun animateExit(onFinished: () -> Unit) {
         cubeGesture = false

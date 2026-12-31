@@ -88,6 +88,14 @@ object Anim {
         repaint(v)
     }
 
+    /** Record [v]'s drawing (and its text and pictures) ahead of its first frame, without keeping a layer. */
+    fun prepaint(v: View) {
+        if (v.width == 0 || v.height == 0 || v.layerType != View.LAYER_TYPE_NONE) return
+        v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        v.buildLayer()
+        v.setLayerType(View.LAYER_TYPE_NONE, null)
+    }
+
     fun cancelTree(v: View) {
         v.animate().cancel()
         if (v is ViewGroup) for (i in 0 until v.childCount) cancelTree(v.getChildAt(i))

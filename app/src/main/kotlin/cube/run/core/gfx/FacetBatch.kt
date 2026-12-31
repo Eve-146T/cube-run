@@ -265,6 +265,7 @@ class FacetBatch(private val kit: BoxMeshKit, private val maxVerts: Int = 40000)
  * is made of boxes, like the rest of the game: planets are chunky voxel
  * balls, asteroids clumps of cubes, rings pixel rings.
  */
+/** Shared by the GL thread and the biome builder thread ([cube.run.game.world.biome.BiomeScene.prebuild]): caches lock. */
 object FacetShapes {
     private val balls = HashMap<Int, FacetShape>()
     private data class RingKey(val resolution: Int, val inner: Float, val bands: Int)
@@ -278,7 +279,7 @@ object FacetShapes {
      * A voxel ball, radius 1, [res] cells across. Only its outer faces are
      * kept; each face knows its height ([FacetShape.lat]) for bands.
      */
-    fun voxelBall(res: Int): FacetShape = balls.getOrPut(res) { buildBall(res) }
+    fun voxelBall(res: Int): FacetShape = synchronized(balls) { balls.getOrPut(res) { buildBall(res) } }
 
     private fun buildBall(res: Int): FacetShape {
         val c = res / 2f
@@ -338,7 +339,7 @@ object FacetShapes {
      * cells across and one cell thick, in [bands] concentric bands (slots 0, 1, 0…).
      */
     fun voxelRing(res: Int, inner: Float, bands: Int): FacetShape =
-        rings.getOrPut(RingKey(res, inner, bands)) { buildRing(res, inner, bands) }
+        synchronized(rings) { rings.getOrPut(RingKey(res, inner, bands)) { buildRing(res, inner, bands) } }
 
     private fun buildRing(res: Int, inner: Float, bands: Int): FacetShape {
         val c = res / 2f
@@ -356,7 +357,7 @@ object FacetShapes {
     }
 
     /** An asteroid: a big cube with one to three smaller cubes stuck to it, about radius 1. Small ones are slot 1. */
-    fun clump(variant: Int): FacetShape = clumps.getOrPut(variant) { buildClump(variant) }
+    fun clump(variant: Int): FacetShape = synchronized(clumps) { clumps.getOrPut(variant) { buildClump(variant) } }
 
     private fun buildClump(variant: Int): FacetShape {
         val rnd = kotlin.random.Random(300 + variant * 31)

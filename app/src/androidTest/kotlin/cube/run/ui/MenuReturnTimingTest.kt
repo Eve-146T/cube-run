@@ -71,7 +71,8 @@ class MenuReturnTimingTest {
                 val hud = field<Hud>(activity, "hud")
                 fun current(name: String) = hud.javaClass.getDeclaredMethod("pageCacheKey", String::class.java).apply { isAccessible = true }.invoke(hud, name)
                 val entries = field<Map<String, Any>>(hud, "cachedPages")
-                ready = entries.size == 4 && entries.all { (name, entry) -> field<Boolean>(entry, "painted") && field<List<Any>>(entry, "key") == current(name) }
+                val expected = if (Hud::class.java.getDeclaredField("warmSections").apply { isAccessible = true }.getBoolean(hud)) 4 else 3
+                ready = entries.size == expected && entries.all { (name, entry) -> field<Boolean>(entry, "painted") && field<List<Any>>(entry, "key") == current(name) }
                 diagnostic = entries.entries.joinToString { (name, entry) ->
                     val view = field<Page>(entry, "view")
                     "$name: painted=${field<Boolean>(entry, "painted")}, key=${field<List<Any>>(entry, "key") == current(name)}, size=${view.width}x${view.height}, layout=${view.isLayoutRequested}, attached=${view.isAttachedToWindow}, ready=${(view as? AchievementsView)?.contentReady}"
@@ -91,6 +92,8 @@ class MenuReturnTimingTest {
         try {
             ui {
                 unlockField.setBoolean(null, true)
+                // The section explorer is warmed once Settings has been opened; these tests cover it too.
+                Hud::class.java.getDeclaredField("warmSections").apply { isAccessible = true }.setBoolean(field<Hud>(activity, "hud"), true)
                 field<Hud>(activity, "hud").javaClass.getDeclaredMethod("schedulePagePreparation").apply { isAccessible = true }
                     .invoke(field<Hud>(activity, "hud"))
             }
@@ -205,6 +208,8 @@ class MenuReturnTimingTest {
         try {
             ui {
                 unlockField.setBoolean(null, true)
+                // The section explorer is warmed once Settings has been opened; these tests cover it too.
+                Hud::class.java.getDeclaredField("warmSections").apply { isAccessible = true }.setBoolean(field<Hud>(activity, "hud"), true)
                 field<Hud>(activity, "hud").javaClass.getDeclaredMethod("schedulePagePreparation").apply { isAccessible = true }
                     .invoke(field<Hud>(activity, "hud"))
             }

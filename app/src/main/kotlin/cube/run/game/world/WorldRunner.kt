@@ -82,6 +82,7 @@ class WorldRunner(private val game: Gdx3DGame, private val scenery: Scenery, pri
         val next = Worlds.get(order.removeAt(0))
         pendingWorld = next
         spawnWorld = next
+        scenery.biome.prepare(next) // normally long done, a piece per frame since the launch
         scenery.setWorld(next)
         hsvInto(gateCol, next.postH, next.postS, next.postV)
         scenery.spawnGate(gateCol)

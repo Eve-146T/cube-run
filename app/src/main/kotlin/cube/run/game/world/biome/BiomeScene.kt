@@ -54,20 +54,54 @@ class BiomeScene(private val game: Gdx3DGame) {
     private var landmarkSide = 1f
 
     /** [world]'s look (built, and its shapes uploaded, the first time it is asked for). */
-    fun lookOf(world: Worlds.World): BiomeLook = looks[world.id] ?: BiomeLooks.of(world).also { looks[world.id] = it }
+    fun lookOf(world: Worlds.World): BiomeLook = looks[world.id] ?: (building[world.id]?.let { it.run(); it.get() }
+        ?: BiomeLooks.of(world)).also { looks[world.id] = it }
+
+    /** Looks being built off the GL thread, by world id: [lookOf] takes one that is done, or finishes it there. */
+    private val building = arrayOfNulls<java.util.concurrent.FutureTask<BiomeLook>>(Worlds.all.size)
+
+    /**
+     * Build every biome's shapes on a thread of its own, [first] first. Their voxel meshing took a
+     * third of a second per world on the GL thread during the launch on a Moto G7 Power.
+     */
+    fun prebuild(first: Int?) {
+        for (world in Worlds.all) building[world.id] = java.util.concurrent.FutureTask { BiomeLooks.of(world) }
+        val order = Worlds.all.sortedBy { if (it.id == first) -1 else it.id }
+        Thread({ for (world in order) building[world.id]?.run() }, "biome looks").apply { isDaemon = true }.start()
+    }
     private val prepared = BooleanArray(Worlds.all.size)
 
-    /** Build and upload every biome before gameplay, rather than hitch at its first gate. */
-    fun prepareAll() {
+    /** Build and upload every biome at once. */
+    fun prepareAll() { for (world in Worlds.all) prepare(world) }
+
+    /** Build and upload [world]'s look now, if that has not happened yet. */
+    fun prepare(world: Worlds.World) {
+        if (prepared[world.id]) return
         draw.begin()
-        for (world in Worlds.all) {
-            val look = lookOf(world)
-            if (!prepared[world.id]) {
-                game.facets.prepare(*look.shapes.toTypedArray())
-                look.prepareSky(sky)
-                prepared[world.id] = true
-            }
-        }
+        val look = lookOf(world)
+        game.facets.prepare(*look.shapes.toTypedArray())
+        look.prepareSky(sky)
+        prepared[world.id] = true
+    }
+
+    private var stepWorld = 0
+    private var stepShape = 0
+
+    /**
+     * Upload the other biomes one small piece per call (a shape, or a sky), so no frame waits for all of
+     * them: preparing them together held the launch for most of a second on a Moto G7 Power. A world
+     * whose gate drops before its turn is prepared whole at that moment ([prepare]).
+     * Returns true once everything is ready.
+     */
+    fun prepareStep(): Boolean {
+        while (stepWorld < Worlds.all.size && prepared[Worlds.all[stepWorld].id]) { stepWorld++; stepShape = 0 }
+        if (stepWorld >= Worlds.all.size) return true
+        val world = Worlds.all[stepWorld]
+        val look = lookOf(world)
+        draw.begin()
+        if (stepShape < look.shapes.size) game.facets.prepare(look.shapes[stepShape++])
+        else { look.prepareSky(sky); prepared[world.id] = true }
+        return false
     }
 
     /** Start over in [world], everything in place at once. [seed] fixes the layout (captures, tests). */
