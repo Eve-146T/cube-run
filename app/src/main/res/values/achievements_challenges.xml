@@ -13,4 +13,6 @@
     <string name="achievement_goal_sky_sweeper">Collect every coin on a jetpack flight, not counting the landing.</string>
     <string name="achievement_what_goes_up">What Goes Up</string>
     <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
+    <string name="achievement_silent_but_deadly">Silent but Deadly</string>
+    <string name="achievement_goal_silent_but_deadly">Reach 500 points as the Toxic cube with quiet coins on.</string>
 </resources>

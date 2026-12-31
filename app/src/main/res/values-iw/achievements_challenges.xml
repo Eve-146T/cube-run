@@ -12,4 +12,6 @@
     <string name="achievement_goal_sky_sweeper">אספו כל מטבע בטיסה בתרמיל הסילון, בלי לספור את הנחיתה.</string>
     <string name="achievement_what_goes_up">מה שעולה</string>
     <string name="achievement_goal_what_goes_up">להקיש על הקובייה בחנות עד שהיא עפה מחוץ למסך.</string>
+    <string name="achievement_silent_but_deadly">שקט אבל קטלני</string>
+    <string name="achievement_goal_silent_but_deadly">הגיעו ל־500 נקודות עם הקובייה הרעילה כשמטבעות שקטים פועלים.</string>
 </resources>

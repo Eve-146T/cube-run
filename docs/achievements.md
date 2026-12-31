@@ -46,7 +46,7 @@ the card pays lying over that bar. Yes-or-no dares (target 1) have no row until 
 be squeezed narrower than a few words of the title (a split pane, large text) the badge folds
 away. Once there is nothing left to aim for, anything with a bar keeps it, full, with its number
 beside it: the best a one-run record has reached, or a lifetime total. One-run records are
-stored uncapped for this, and survive a restart uncapped (Untouchable's and Full Throttle's
+stored uncapped for this, and survive a restart uncapped (Untouchable's, Silent but Deadly's and Full Throttle's
 full-run scores and Long Con's exact time are saved when the run ends). A claimed
 card keeps the same text it had while waiting, so claiming never changes its height. DONE
 collects everything fully claimed as slim rows with the tile, the name, the number if it counted
@@ -129,6 +129,12 @@ the flight in the walk lane, from take-off down to touchdown (each carries the f
 coin field's other lanes don't count; neither do green Toxic coins. It is judged once the cube
 has landed and the last line coin has been taken or has slipped past. The first lifted coins
 follow the cube's climb so the whole line is reachable.
+
+Silent but Deadly (2,500, from issue #102) needs 500 points as the Toxic cube with quiet coins on
+from the start of the run to its end: the green coins that kill are as faint as every other
+coin. Turning the coins back up ends the attempt for that run. Its bar is the best eligible
+score. The goal is 500 rather than 1,000: 1 coin in 100 is poison, and coin lines run through the
+lanes you must take, so every extra 100 points means more nearly invisible lethal coins to slip past.
 
 Head Over Heels (2,000) needs 30 coins taken upside down in one run: in the Inverted world,
 between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through

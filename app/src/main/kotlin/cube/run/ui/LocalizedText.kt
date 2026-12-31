@@ -277,6 +277,7 @@ fun Context.achievementTitle(id: String): String = getString(when (id) {
     "icarus" -> R.string.achievement_icarus
     "sky_sweeper" -> R.string.achievement_sky_sweeper
     "head_over_heels" -> R.string.achievement_head_over_heels
+    "silent_but_deadly" -> R.string.achievement_silent_but_deadly
     "poltergeist" -> R.string.achievement_poltergeist
     "juggernaut" -> R.string.achievement_juggernaut
     "full_throttle" -> R.string.achievement_full_throttle
@@ -329,6 +330,7 @@ fun Context.achievementGoal(id: String): String = getString(when (id) {
     "icarus" -> R.string.achievement_goal_icarus
     "sky_sweeper" -> R.string.achievement_goal_sky_sweeper
     "head_over_heels" -> R.string.achievement_goal_head_over_heels
+    "silent_but_deadly" -> R.string.achievement_goal_silent_but_deadly
     "poltergeist" -> R.string.achievement_goal_poltergeist
     "juggernaut" -> R.string.achievement_goal_juggernaut
     "full_throttle" -> R.string.achievement_goal_full_throttle

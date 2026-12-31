@@ -126,6 +126,49 @@ class ChallengeAchievementsTest {
         assertEquals(1, earned("untouchable"))
     }
 
+    /** Silent but Deadly (#102): run with quiet coins on as the Toxic cube, from start to finish. */
+    private fun quietly(quiet: Boolean, body: () -> Unit) {
+        val was = cube.run.data.Settings.quietCoins
+        try { cube.run.data.Settings.setQuietCoins(quiet); body() } finally { cube.run.data.Settings.setQuietCoins(was) }
+    }
+
+    @Test fun silentButDeadlyNeedsTheToxicCubeWithQuietCoins() = quietly(true) {
+        playingRun(cube(Skins.TOXIC_ID)) { run ->
+            run.restart()
+            run.game.session.setScore(499)
+            assertEquals(499, Progress.metric("silent_but_deadly"))
+            assertEquals(0, earned("silent_but_deadly"))
+            run.game.session.setScore(620)
+            assertEquals("capped while it counts live", 500, Progress.metric("silent_but_deadly"))
+            assertEquals(1, earned("silent_but_deadly"))
+            run.game.session.gameOver()
+            assertEquals("the whole run's score is its record", 620, Progress.metric("silent_but_deadly"))
+        }
+    }
+
+    @Test fun silentButDeadlyIsOnlyForTheToxicCube() = quietly(true) {
+        playingRun(cube(3)) { run ->
+            run.restart()
+            run.game.session.setScore(600)
+            assertEquals(0, Progress.metric("silent_but_deadly"))
+        }
+    }
+
+    @Test fun silentButDeadlyNeedsQuietCoinsAllRun() = quietly(false) {
+        playingRun(cube(Skins.TOXIC_ID)) { run ->
+            run.restart()
+            run.game.session.setScore(600)
+            assertEquals("loud coins", 0, Progress.metric("silent_but_deadly"))
+            cube.run.data.Settings.setQuietCoins(true)
+            run.restart()
+            run.game.session.setScore(200)
+            cube.run.data.Settings.setQuietCoins(false)
+            run.game.session.setScore(600)
+            run.game.session.gameOver()
+            assertEquals("turning the coins back up ends the attempt", 200, Progress.metric("silent_but_deadly"))
+        }
+    }
+
     @Test fun finishedChallengesKeepTheRealRecord() = playingRun(cube(0)) { run ->
         Progress.recordCenteredScore(140); Progress.recordCoinlessScore(75)
         repeat(12) { run.game.session.mysteryBoxMissed() }
