@@ -167,9 +167,10 @@ open class GameActivity : AndroidApplication() {
         val firstWorld = when {
             Settings.testPillWorld -> 1
             Settings.testWorld >= 0 -> Settings.testWorld
-            else -> cube.run.data.Worlds.all.random().id
+            else -> cube.run.intro.LaunchAppearance.plannedWorld(this) ?: cube.run.data.Worlds.all.random().id
         }
-        cube.run.intro.LaunchAppearance.remember(this, firstWorld)
+        // The next launch's world is drawn now, so its splash is already painted in that world's colours.
+        cube.run.intro.LaunchAppearance.remember(this, cube.run.data.Worlds.all.random().id)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false),
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
             openingClock = clock, firstWorld = firstWorld)

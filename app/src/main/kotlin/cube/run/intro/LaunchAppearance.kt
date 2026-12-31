@@ -27,6 +27,16 @@ class LaunchAppearance(val skin: Skins.Skin, val worldHue: Float) {
             return if (id < 0) ROSE else LaunchAppearance(Skins.get(id), Worlds.get(saved.getInt("world", 0)).hue)
         }
 
+        /**
+         * The world this launch should open in: the one the saved splash theme was painted for, so a
+         * classic cube does not change colour halfway through its spin. Null before any was saved.
+         */
+        fun plannedWorld(context: Context): Int? {
+            if (Build.VERSION.SDK_INT < 31) return null
+            val saved = prefs(context)
+            return if (saved.contains("world")) Worlds.get(saved.getInt("world", 0)).id else null
+        }
+
         /** The platform persists the theme name for future cold starts; no launcher aliases or extra library. */
         fun remember(activity: Activity, world: Int? = null) {
             if (Build.VERSION.SDK_INT < 31) return
