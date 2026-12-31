@@ -102,6 +102,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     private val startWarp = StartWarp()
     private val scenery = Scenery(this, rnd)
     private val worlds = WorldRunner(this, scenery, rnd)
+    init { scenery.biome.prebuild(firstWorld) }
     // Built on the GL thread when the scene first starts: its voxel planets take a good part of
     // the launch intro's budget if the main thread builds them inside onCreate.
     internal val space by lazy { SpaceWorld(this) }
@@ -209,7 +210,9 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
     /** The middle of the two-tone road new rows stand on; Outer Space paints its own road. */
     private fun roadHue(bonus: Int) = if (bonus == Bonus.SPACE) Float.NaN else worlds.spawnWorld.floorH + 7f
 
-    override fun prepareSceneResources() { scenery.biome.prepareAll() }
+    /** Only the world on screen is uploaded before the first scene frame; the others follow in [tick]. */
+    override fun prepareSceneResources() { scenery.biome.prepare(worlds.world) }
+    private var biomesReady = false
 
     override fun init() {
         Stage.reset()
@@ -266,6 +269,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         rnd.reset()
         worlds.reset()
         scenery.init(worlds.world)
+        scenery.biome.prepare(worlds.world)
         scenery.spawnStartGate(hsvInto(tmpCol, worldHue() + 180f, 0.7f, 1f))
         bgTop.set(worlds.skyTop); bgBottom.set(worlds.skyBottom)
         player.resetToMenu(worldHue(), time)
@@ -920,6 +924,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         val wasOpening = opening.active
         opening.tick(dt)
         if (wasOpening) alignOpeningTime(opening.motionSeconds)
+        // The other biomes upload a piece per frame once the launch shot is over.
+        if (!biomesReady && !opening.active) biomesReady = scenery.biome.prepareStep()
         onOpeningProgress?.invoke(opening.uiAmount)
         if (!opening.active) onOpeningProgress = null
         if (idlePilot.ready(dt, !started && Stage.homeScreen && Stage.mode == Stage.NONE && !session.isOver)) {
