@@ -196,6 +196,7 @@ open class GameActivity : AndroidApplication() {
             openingClock = clock, firstWorld = firstWorld, thawing = thawing)
         val openingTouch = if (clock != null) cube.run.intro.NativeCubeView(this, clock,
             cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue).apply {
+        val splashStyle = cube.run.intro.LaunchAppearance.savedStyle(this) // what Android is showing now
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnClickListener { com.badlogic.gdx.Gdx.app.postRunnable { game.finishOpening() } }
@@ -310,7 +311,9 @@ open class GameActivity : AndroidApplication() {
         // Back into a kept run: the launch picture stays up, exactly as Android drew it,
         // until the frozen run is on screen beneath it, then melts into it. No black cut, no pop.
         val thawCover = if (thawing != null) View(this).apply {
-            background = getDrawable(R.drawable.launch_background)
+            // The splash's own colours: in the app's theme the cube would flash rose as Android hands its splash over.
+            background = (if (splashStyle != 0) android.view.ContextThemeWrapper(this@GameActivity, splashStyle) else this@GameActivity)
+                .getDrawable(R.drawable.launch_background)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             isClickable = true // nothing under it can be tapped before the run is there
         } else null
