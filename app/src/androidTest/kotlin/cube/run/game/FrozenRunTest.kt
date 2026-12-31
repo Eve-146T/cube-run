@@ -154,9 +154,13 @@ class FrozenRunTest {
         lateinit var bareBefore: Bitmap
         var score = 0
         // From the menu (its main thread idles, which launching needs), so no crash ends the test before it is watched.
+        // Unbreakable here, so a hit is only noted. A run frozen while touching an obstacle would die at once
+        // in the reopened app (a paused frame still checks contacts), as it would have died here.
+        val hits = java.util.concurrent.atomic.AtomicInteger()
+        var lastHit = 0L
         ActivityScenario.launch<GameActivity>(Intent(context, GameActivity::class.java).putExtra(Hud.EXTRA_AUTOSTART, false)).use { scenario ->
             gl { game ->
-                field(game, "testCrashObserver").set(game, {})
+                field(game, "testCrashObserver").set(game, { hits.incrementAndGet(); lastHit = SystemClock.uptimeMillis() })
                 CubeRun::class.java.getDeclaredMethod("start").apply { isAccessible = true }.invoke(game)
             }
             waitFor("the run") { started() }
@@ -165,14 +169,24 @@ class FrozenRunTest {
             reset()
             SystemClock.sleep(playMs)
             waitFor("$case to come up", 60) { gl { ready(it) } }
-            gl { before(it) }
-            SystemClock.sleep(beforeMs)
-            main { hud(host()).pause(animate = false) }
-            var why = ""
-            main { val h = hud(host()); why = listOf("runStarted", "runOver", "pauseSheet", "resumePrompt", "restartBlocker").joinToString { "$it=${value<Any?>(h, it)}" } }
-            why += gl { game -> " dead=${value<Boolean>(game, "dead")} over=${game.session.isOver}" }
-            waitFor("the freeze ($why)") { Stage.paused }
-            SystemClock.sleep(SETTLE_MS)
+            // Frozen touching an obstacle, the run would die at once in the reopened app (a paused frame still
+            // checks contacts), as it would have died here: such a moment is played on and taken again.
+            for (attempt in 1..6) {
+                waitFor("a moment clear of obstacles", 60) { SystemClock.uptimeMillis() - lastHit > 700 }
+                gl { before(it) }
+                SystemClock.sleep(beforeMs)
+                main { hud(host()).pause(animate = false) }
+                var why = ""
+                main { val h = hud(host()); why = listOf("runStarted", "runOver", "pauseSheet", "resumePrompt", "restartBlocker").joinToString { "$it=${value<Any?>(h, it)}" } }
+                why += gl { game -> " dead=${value<Boolean>(game, "dead")} over=${game.session.isOver}" }
+                waitFor("the freeze ($why)") { Stage.paused }
+                SystemClock.sleep(SETTLE_MS)
+                val touching = hits.get(); SystemClock.sleep(200)
+                if (touching == hits.get()) break
+                assertTrue("$case: never frozen clear of obstacles", attempt < 6)
+                main { value<cube.run.ui.Sheet>(hud(host()), "pauseSheet").dismiss() }
+                waitFor("the run to go on") { !Stage.paused }
+            }
             shot("$case-1-paused")
             bareBefore = scene("$case-2-scene-before")
             trace = gl { game -> ArrayList<String>().also { game.freeze(trace = it); score = game.session.score } }
