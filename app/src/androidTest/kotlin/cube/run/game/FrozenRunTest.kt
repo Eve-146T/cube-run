@@ -206,7 +206,8 @@ class FrozenRunTest {
             Log.i("FROZEN_RUN", "$case: ${"%.4f".format(off * 100)}% of pixels differ")
             assertTrue("$case: the scene looks the same (${off * 100}% of pixels differ)", off < 0.005f)
 
-            // One tap and it goes on from there.
+            // One tap and it goes on from there (unbreakable, as before the freeze: an obstacle just ahead is no failure).
+            gl { game -> field(game, "testCrashObserver").set(game, {}) }
             var tapped = false
             main { tapped = hud(host()).confirmResumePrompt() }
             assertTrue(tapped)

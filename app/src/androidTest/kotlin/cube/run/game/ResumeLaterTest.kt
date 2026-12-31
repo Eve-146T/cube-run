@@ -216,8 +216,9 @@ class ResumeLaterTest {
     @Test fun anActivityRecreatedFromRestartsIntentThawsTheKeptRun() {
         ActivityScenario.launch<GameActivity>(Intent(context, GameActivity::class.java).putExtra(Hud.EXTRA_AUTOSTART, true)).use { scenario ->
             liveRun()
-            gl { game -> game.session.setScore(456) }
-            waitFor("the pause card's checkpoint") { RunVault.pending?.score == 456 }
+            // As the pause card or the 3 s checkpoint would keep it; the test run stands still for that.
+            gl { game -> game.session.setScore(456); RunVault.save(game.checkpoint()!!) }
+            assertTrue(RunVault.flush()); assertEquals(456, RunVault.pending?.score)
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
                     .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).single().recreate()
@@ -311,6 +312,48 @@ class ResumeLaterTest {
                 assertTrue(value<PowerUps>(game, "powerUps").magnet.left <= 3600f)
                 val bubble = value<Bubble>(game, "bubble")
                 assertTrue("A timer's left never exceeds its bar", bubble.timer.left <= bubble.timer.duration)
+            }
+        }
+    }
+
+    /** An image of a run already over is never thawed into a frozen corpse: the run goes on from its named keys. */
+    @Test fun anImageOfADeadRunFallsBackToTheNamedKeys() {
+        lateinit var state: JSONObject
+        lateinit var image: ByteArray
+        launch(autoStart = true).use {
+            liveRun()
+            gl { game ->
+                game.session.setScore(250)
+                state = game.checkpoint()!!
+                val dead = field(game, "dead")
+                dead.setBoolean(game, true); image = game.freeze(); dead.setBoolean(game, false)
+            }
+        }
+        RunVault.save(state, image); assertTrue(RunVault.flush()); RunVault.init(context)
+        reopen().use {
+            waitFor("the frozen run") { started() && Stage.paused }
+            gl { game ->
+                assertFalse("Not dead", field(game, "dead").getBoolean(game))
+                assertFalse(game.session.isOver)
+                assertEquals(250, game.session.score)
+            }
+        }
+    }
+
+    /** A score at the top of Int would wrap negative with the next point (and post a nonsense best). */
+    @Test fun anAbsurdScoreIsCappedSoItCannotWrap() {
+        val state = JSONObject().put("version", RunVault.VERSION).put("score", 1e18).put("skin", 0).put("coins", 3e9)
+            .put("resumes", Int.MAX_VALUE).put("rowsPassed", 1e12)
+        file.writeBytes(vaultBytes(state.toString()))
+        RunVault.init(context)
+        assertEquals(RunVault.COUNT_MAX, RunVault.pending!!.score)
+        reopen().use {
+            waitFor("the frozen run") { started() && Stage.paused }
+            gl { game ->
+                assertEquals(RunVault.COUNT_MAX, game.session.score)
+                assertTrue(field(game, "resumes").getInt(game) > 0)
+                game.session.addScore(5)
+                assertTrue("Counting on stays positive", game.session.score > 0)
             }
         }
     }
