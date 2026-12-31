@@ -367,7 +367,11 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         if (Stage.paused) {
             player.clearJumpInput(); idlePilot.stop(); space.pauseAudio()
             if (!heldStill) { heldStill = true; if (live() && !suspended) keep() } // the pause card: kept exactly, in case the app is killed on it
-        } else heldStill = false
+        } else if (heldStill) {
+            heldStill = false
+            // A dev idle-bot launch plays on after every pause and resume, so resume drills can run unattended.
+            if (idleBotStart && Settings.devMode && live()) idlePilot.start(time)
+        }
         return Stage.paused
     }
 
@@ -565,12 +569,12 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
             session.laneChanged(player.lane, Lanes.count)
             refreshJumpAbility()
         }
+        // The engine's picture settings follow the Inverted world each tick, and a frozen run does not tick yet.
+        invert = inverted.screenInvert; mirrorX = inverted.mirrorX
         Stage.paused = true; heldStill = true
         session.awaitResumeTap()
         keep() // the thawed run is the checkpoint now
     }
-        // The engine's picture settings follow the Inverted world each tick, and a frozen run does not tick yet.
-        invert = inverted.screenInvert; mirrorX = inverted.mirrorX
 
     /** The image's [Stage] is the host's: thawed only once the GL surface draws (see [render]). */
     override fun render() {

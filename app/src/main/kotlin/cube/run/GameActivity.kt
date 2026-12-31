@@ -175,6 +175,9 @@ open class GameActivity : AndroidApplication() {
             intent.getIntExtra("boxes", -1).let { if (it >= 0) Settings.testBoxes = it }
             intent.getIntExtra("bonusnow", -2).let { if (it >= -1) Settings.testBonusNow = it }
             intent.getFloatExtra("jetevery", -2f).let { if (it >= -1f) Settings.testJetEvery = it }
+            if (intent.hasExtra("keeprun")) Settings.testKeepsRuns = intent.getBooleanExtra("keeprun", false)
+            // A drill goes on over a locked phone's lock screen, as instrumentation tests do.
+            if (Settings.testKeepsRuns) { setShowWhenLocked(true); setTurnScreenOn(true) }
             intent.getStringExtra("crash")?.let { cube.run.crash.CrashDrill.start(this, it) }
             intent.getIntExtra("horizon", -1).let { if (it >= 0) cube.run.game.world.biome.BiomeScene.horizon = it }
         }
@@ -193,13 +196,13 @@ open class GameActivity : AndroidApplication() {
             Settings.testWorld >= 0 -> Settings.testWorld
             else -> cube.run.data.RunVault.pending?.world ?: cube.run.data.Worlds.all.random().id
         }
+        val splashStyle = cube.run.intro.LaunchAppearance.savedStyle(this) // what Android is showing now
         cube.run.intro.LaunchAppearance.remember(this, firstWorld)
         game = CubeRun(session, autoStart = intent.getBooleanExtra(Hud.EXTRA_AUTOSTART, false) && thawing == null,
             idleBotStart = intent.getBooleanExtra(Hud.EXTRA_IDLE_BOT, false), launchOpening = launchOpening,
             openingClock = clock, firstWorld = firstWorld, thawing = thawing)
         val openingTouch = if (clock != null) cube.run.intro.NativeCubeView(this, clock,
             cube.run.data.Skins.get(Progress.skin), cube.run.data.Worlds.get(firstWorld).hue).apply {
-        val splashStyle = cube.run.intro.LaunchAppearance.savedStyle(this) // what Android is showing now
             isClickable = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnClickListener { com.badlogic.gdx.Gdx.app.postRunnable { game.finishOpening() } }

@@ -129,3 +129,8 @@ kill the process, trim memory or reboot the device, then open the app: the run
 comes back frozen. `run-as cube.run ls -l files/suspended-run.bin` shows the
 checkpoint. Add `-e crash java|gl|native` to crash the app mid-run when the
 time is up.
+
+To drill it by hand in any world or state, add `--ez keeprun true` to the debug
+launch extras (`--ez dev true --ei loopworld N --ez autostart true --ez idle_bot true`):
+that launch's test runs are then written to disk like real ones, and the game shows over the
+lock screen for the rest of the process.

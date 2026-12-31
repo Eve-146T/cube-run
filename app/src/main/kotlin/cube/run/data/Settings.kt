@@ -91,6 +91,8 @@ object Settings {
     @Volatile var testWorld: Int = -1
     /** Debug: seconds on the ground before dev mode hands out another jetpack (-1 = off). Process-scoped. */
     @Volatile var testJetEvery = -1f
+    /** Debug: test runs are kept on disk like real ones, to drill resume later in any world (`--ez keeprun true`). Process-scoped. */
+    @Volatile var testKeepsRuns = false
 
     @Volatile private var performanceCourseSelected = false
     val performanceCourse: Boolean get() = cube.run.BuildConfig.DEBUG && performanceCourseSelected

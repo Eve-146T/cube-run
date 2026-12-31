@@ -35,9 +35,9 @@ object RunVault {
     @Volatile private var saved: Snapshot? = null
     @Volatile private var test: Snapshot? = null
 
-    /** A test run is never written to disk. */
-    val testRun: Boolean get() = Settings.devMode || Settings.performanceCourse || Settings.testSection >= 0 ||
-        Settings.testPillWorld || Settings.testLoopWorld >= 0
+    /** A test run is never written to disk (unless a resume drill asks for it, `Settings.testKeepsRuns`). */
+    val testRun: Boolean get() = !Settings.testKeepsRuns && (Settings.devMode || Settings.performanceCourse ||
+        Settings.testSection >= 0 || Settings.testPillWorld || Settings.testLoopWorld >= 0)
 
     /**
      * Running inside instrumentation tests, which close one activity and open the next in
