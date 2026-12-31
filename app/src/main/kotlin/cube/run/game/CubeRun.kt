@@ -487,8 +487,8 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
     /**
      * The rest of [start] for a suspended run: its score, haul, timers, cube and
      * world carry on; the road ahead is new and opens with its usual safe intro.
-     * The launch ease winds the speed back up from a roll. Nothing is paid again:
-     * the session picks up at the banked total.
+     * It goes on at its own speed with the camera in place: no launch, no warp.
+     * Nothing is paid again: the session picks up at the banked total.
      */
     private fun resume(saved: RunVault.Snapshot, quiet: Boolean) {
         val maxSeconds = 24f * 3600f
@@ -497,12 +497,17 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         coinsRun = (coinsRunF + .0000001).toInt()
         boxesRun = saved.int("runBoxes")
         dist = saved.float("dist", 0f, 0f, 1e9f); rowsPassed = saved.int("rowsPassed")
-        runT = saved.float("runT", 0f, 0f, maxSeconds); rampFrom = runT; lastCheckpointT = runT; statsFlushT = runT
+        // The start ease is long over (rampFrom), the camera already down (intro): no wind-up, no swoop.
+        runT = saved.float("runT", 0f, 0f, maxSeconds); rampFrom = runT - 1.5f; lastCheckpointT = runT; statsFlushT = runT
+        introAtStart = 1f; rig.intro = 1f
         resumes = saved.int("resumes") + 1
         difficulty.resumeAt(saved.float("diff", difficulty.diff, 0f, if (zen) zenCeiling else 1f))
         curTier = difficulty.tier(); track.tier = curTier
         track.speed = difficulty.speed() * runSkin.speedMultiplier
         fire.resume(saved.int("boostPresses"), saved.float("boostTime", 99f, 0f, maxSeconds))
+        // begin() launched the start speed's presses into the warp: a resumed run is past its launch.
+        startWarp.reset(); rig.warp = 0f
+        spd = difficulty.speed() * runSkin.speedMultiplier
         worlds.resume(saved.world, saved.int("worldsVisited", 1, 1), saved.int("sinceGate"), rowsPassed)
         session.setWorld(worlds.world.name)
         track.resume(saved.part("track"))
@@ -560,6 +565,8 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
             false
         }
         resumes = saved.int("resumes") + 1
+        // A kept run comes back without the start's warp, even one frozen mid-warp: from the frozen picture straight into play.
+        startWarp.reset(); rig.warp = 0f
         if (exact) {
             // The HUD shows what the image brought back.
             fire.resume(fire.presses, fire.windowTime)

@@ -316,6 +316,35 @@ class ResumeLaterTest {
         }
     }
 
+    /** A kept run goes straight on, from its named keys or from an image frozen mid-warp: no start-speed warp, no launch swoop, no wind-up. */
+    @Test fun aKeptRunComesBackWithoutTheWarp() { for (exact in listOf(false, true)) comesBackWithoutTheWarp(exact) }
+
+    private fun comesBackWithoutTheWarp(exact: Boolean) {
+        val wasSpeed = Settings.startSpeed; val wasOn = Settings.startSpeedEnabled
+        try {
+            Settings.setStartSpeed(6)
+            lateinit var state: JSONObject
+            var image: ByteArray? = null
+            launch(autoStart = true).use { liveRun(); gl { game ->
+                state = game.checkpoint()!!
+                if (exact) { value<StartWarp>(game, "startWarp").boost(6, 10, launch = true); image = game.freeze() }
+            } }
+            RunVault.save(state, image)
+            assertTrue(RunVault.flush()); RunVault.init(context)
+            reopen().use {
+                waitFor("the frozen run") { started() && Stage.paused }
+                gl { game ->
+                    assertFalse("No warp", value<StartWarp>(game, "startWarp").active)
+                    assertEquals(0f, value<RunCamera>(game, "rig").warp, 0f)
+                    if (!exact) {
+                        assertEquals("The camera is down already", 1f, value<RunCamera>(game, "rig").intro, 0f)
+                        assertTrue("Past the start ease", field(game, "runT").getFloat(game) - field(game, "rampFrom").getFloat(game) >= 1.5f)
+                    }
+                }
+            }
+        } finally { Settings.setStartSpeed(wasSpeed); Settings.setStartSpeedEnabled(wasOn) }
+    }
+
     /** An image of a run already over is never thawed into a frozen corpse: the run goes on from its named keys. */
     @Test fun anImageOfADeadRunFallsBackToTheNamedKeys() {
         lateinit var state: JSONObject

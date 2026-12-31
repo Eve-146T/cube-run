@@ -34,7 +34,9 @@ A checkpoint has two parts, written together in one file:
   the run up before the image is applied (cosmetics are worn again, the
   session and HUD get their counters), and they carry the run on their own when
   the image can't be used: then the road ahead is a fresh, safe start in the
-  same world, and the speed winds back up from a roll.
+  same world, at the run's own speed, with the camera in place.
+- Neither way brings back the start's warp (`StartWarp`), not even for a run
+  frozen mid-warp: from the frozen picture, the run goes straight into play.
 
 `FrozenRun` leaves alone `@Transient` fields, statics and anything that is not
 plain run data (GL resources, Android views, lambdas, the session). Those keep
