@@ -328,6 +328,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
             Settings.devMode -> Bonus.all.map { it.id }
             else -> Bonus.unlocked(Scores.best("cuberun")).map { it.id }
         }
+        track.portalRecent = Progress.portalHistory
         track.portalEvery = if (Settings.devMode || Settings.testLoopWorld >= 0) 28 else 110 - 14 * Progress.level(Progress.PORTALS) // dev: portals galore too
         powerUps.reset(); redPill.reset()
         if (BuildConfig.DEBUG && BuildConfig.JACKPOT_TEST_WORLD && !Settings.performanceCourse) {
@@ -1246,6 +1247,8 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (bonus == Bonus.INVERTED) inverted.exit()
         val id = track.crossPortal(row)
         bonus = id
+        // Only real runs shape the next pick: dev mode's and the test worlds' forced portals would skew it.
+        if (id != Bonus.NONE && !Settings.devMode && Settings.testLoopWorld < 0 && Settings.testBonus < 0) Progress.setPortalHistory(track.portalRecent)
         player.remapLane(oldCount, Lanes.count)
         if (id == Bonus.NONE) player.hover = false
         Terrain.set(id == Bonus.HILLS)

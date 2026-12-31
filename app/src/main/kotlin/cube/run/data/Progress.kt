@@ -294,6 +294,14 @@ object Progress {
         if (persist) prefs.edit().putInt("achievement_best_score", best).putInt("max_run_bounces", bounces).apply()
         Achievements.evaluate()
     }
+    /** The worlds the last portals opened to, oldest first ([PortalPick]). */
+    @Volatile var portalHistory: List<Int> = emptyList()
+        private set
+    @Synchronized fun setPortalHistory(recent: List<Int>) {
+        portalHistory = recent
+        prefs.edit().putString("portal_history", PortalPick.encode(recent)).apply()
+    }
+
     @Synchronized fun recordPowerup() {
         if (zenRun) return
         totalPowerups = saturatedAdd(totalPowerups, 1)
@@ -370,6 +378,7 @@ object Progress {
         achievementsUnlocked = prefs.getBoolean("achievements_unlocked", false)
         bestRunScore = maxOf(prefs.getInt("achievement_best_score", 0), ctx.applicationContext.getSharedPreferences("scores", Context.MODE_PRIVATE).getInt("best_cuberun", 0))
         totalPowerups = prefs.getInt("total_powerups", 0)
+        portalHistory = PortalPick.decode(prefs.getString("portal_history", null))
         maxBubbles = maxOf(bubbles, prefs.getInt("max_bubbles", 0))
         maxRunBounces = prefs.getInt("max_run_bounces", 0)
         // Records, not progress: a finished card shows the best run, so nothing caps them at the goal.

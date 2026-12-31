@@ -285,6 +285,11 @@ place lane geometry lives) and tells the game which world it entered:
   goes as it looks; upside down either vertical swipe jumps (a headstand lays no bars).
   The idle pilot steers in the road's own directions (`CubeRun.steer`).
 
+Which unlocked world a portal opens to leans on the player's last eight visits, saved across
+runs (`data.PortalPick`, `Progress.portalHistory`): a world not among them pulls hardest, the
+longer ago a world was visited the likelier it is, and none comes three times in a row. Dev mode
+and the test worlds leave the saved visits alone.
+
 An exit portal after ~46 rows brings the normal road back. The results
 page lists the portals visited and any newly unlocked.
 
