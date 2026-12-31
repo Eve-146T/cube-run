@@ -549,7 +549,8 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         begin(saved, quiet = true)
         val image = saved.image
         val exact = image != null && try {
-            FrozenRun.restore(image, frozenRoots()).also { if (!it) Gdx.app.log("CubeRun", "frozen run refused: ${FrozenRun.lastRefusal}") }
+            FrozenRun.restore(image, frozenRoots()).also { if (!it) Gdx.app.log("CubeRun", "frozen run refused: ${FrozenRun.lastRefusal}") } &&
+                (!dead && !session.isOver || throw IllegalStateException("the image holds a run already over"))
         } catch (e: Exception) {
             // Half a run is no run: start again from the named keys alone (the vault keeps the run meanwhile).
             Gdx.app.error("CubeRun", "frozen run failed", e)
