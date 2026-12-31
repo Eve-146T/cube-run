@@ -137,7 +137,9 @@ between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through
 Big Bubble requires 1,000 stocked bubbles at once. Bouncer requires 67 deliberate
 side-wall hits in one run. Holding a smooth drag beyond an edge does not repeatedly
 count as a hit. Mystery boxes do not count as power-ups; bubble, magnet, score
-multiplier, jetpack, and red-pill pickups do.
+multiplier, jetpack, and red-pill pickups do. Untouchable (150 points without a power-up) lets
+road bubbles pass, as its text says: a bubble only goes into the stock. Magnets, 2×, jetpacks
+and red pills spoil the run; coins, shards and boxes never do.
 Distinct wall flicks count even when Android queues several before one render
 frame; there is no simulation-time filter that discards separate gestures.
 

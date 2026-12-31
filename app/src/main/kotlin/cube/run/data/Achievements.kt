@@ -64,7 +64,7 @@ object Achievements {
         Definition("regular", "Regular", "Start runs.", intArrayOf(10, 100, 500, 2000)),
         Definition("bubble_popper", "Bubble Popper", "Spend bubbles from your stash.", intArrayOf(10, 100, 500, 2000)),
         Definition("near_miss", "Near Miss", "Earn near-miss bonuses.", intArrayOf(50, 500, 2500, 10000)),
-        Definition("untouchable", "Untouchable", "Reach 150 without picking up a power-up.", intArrayOf(150), false),
+        Definition("untouchable", "Untouchable", "Reach 150 without picking up a power-up. Bubbles are fine.", intArrayOf(150), false),
         Definition("house_loses", "House Always Loses", "Win a Gambler jackpot.", intArrayOf(1), false),
         Definition("voidwalker", "Voidwalker", "Make five offerings to the void.", intArrayOf(5), false),
         Definition("greedy", "Greedy", "Collect 13 mystery boxes in one run.", intArrayOf(13), false),

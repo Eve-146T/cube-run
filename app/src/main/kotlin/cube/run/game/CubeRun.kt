@@ -688,7 +688,7 @@ class CubeRun(session: GameSession, private var autoStart: Boolean = false, priv
         if (zen && (kind == Pickup.BOX || Pickup.shardType(kind) >= 0)) return
         if (kind != Pickup.NONE && kind != Pickup.BOX && Pickup.shardType(kind) < 0) {
             Progress.recordPowerup()
-            session.powerupPickedUp()
+            if (kind != Pickup.BUBBLE) session.powerupPickedUp() // Untouchable: a road bubble goes into the stock, it is not a power-up (#97)
         }
         when (kind) {
             Pickup.SHARD_EMBER, Pickup.SHARD_FROST, Pickup.SHARD_VOID -> {

@@ -40,7 +40,7 @@
     <string name="achievement_goal_regular">Runs started</string>
     <string name="achievement_goal_bubble_popper">Bubbles spent</string>
     <string name="achievement_goal_near_miss">Near misses</string>
-    <string name="achievement_goal_untouchable">Reach 150 without picking up a power-up.</string>
+    <string name="achievement_goal_untouchable">Reach 150 without picking up a power-up. Bubbles are fine.</string>
     <string name="achievement_goal_house_loses">Win a Gambler jackpot.</string>
     <string name="achievement_goal_voidwalker">Make five offerings to the void.</string>
     <string name="achievement_goal_greedy">Collect 13 mystery boxes in one run.</string>

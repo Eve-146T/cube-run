@@ -107,6 +107,25 @@ class ChallengeAchievementsTest {
         assertEquals("Game over records the exact score", 2237, Progress.metric("full_throttle"))
     }
 
+    /** Untouchable (#97): a road bubble goes into the stock and leaves the run untouched; real power-ups still spoil it. */
+    @Test fun untouchableLetsRoadBubblesPass() = playingRun(cube(0)) { run ->
+        val pickup = method("collectPickup", Row::class.java, Float::class.javaPrimitiveType!!)
+        fun take(kind: Int) = pickup.invoke(run.game, Row(-0.5f, arrayListOf()).apply { this.pickup = kind }, -0.5f)
+        for (kind in listOf(Pickup.MAGNET, Pickup.MULT, Pickup.JET)) {
+            run.restart()
+            take(kind)
+            run.game.session.setScore(150)
+            assertEquals("pickup $kind is a power-up", 0, Progress.metric("untouchable"))
+        }
+        run.restart()
+        val powerups = Progress.totalPowerups
+        take(Pickup.BUBBLE); take(Pickup.SHARD_EMBER)
+        run.game.session.setScore(150)
+        assertEquals("a bubble and a shard leave it untouched", 150, Progress.metric("untouchable"))
+        assertEquals("Power Collector still counts the bubble", powerups + 1, Progress.totalPowerups)
+        assertEquals(1, earned("untouchable"))
+    }
+
     @Test fun finishedChallengesKeepTheRealRecord() = playingRun(cube(0)) { run ->
         Progress.recordCenteredScore(140); Progress.recordCoinlessScore(75)
         repeat(12) { run.game.session.mysteryBoxMissed() }

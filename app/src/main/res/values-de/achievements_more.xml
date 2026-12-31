@@ -40,7 +40,7 @@
     <string name="achievement_goal_regular">Gestartete Läufe</string>
     <string name="achievement_goal_bubble_popper">Verbrauchte Blasen</string>
     <string name="achievement_goal_near_miss">Knappe Ausweicher</string>
-    <string name="achievement_goal_untouchable">Erreiche 150, ohne ein Power-up einzusammeln.</string>
+    <string name="achievement_goal_untouchable">Erreiche 150, ohne ein Power-up einzusammeln. Blasen sind erlaubt.</string>
     <string name="achievement_goal_house_loses">Gewinne einen Spieler-Jackpot.</string>
     <string name="achievement_goal_voidwalker">Bringe der Leere fünf Opfer dar.</string>
     <string name="achievement_goal_greedy">Sammle 13 Überraschungsboxen in einem Lauf.</string>
