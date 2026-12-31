@@ -371,15 +371,14 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 sparkle(6f, 8f, 4.5f)
             }
             "head_over_heels" -> {
-                // A coin standing on its head, with the turn it took looping over it.
-                paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 5f
-                rect.set(7f, 4f, 41f, 38f)
-                for (pass in 0..1) {
-                    paint.color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
-                    canvas.save(); if (pass == 0) canvas.translate(0f, 2.5f); canvas.drawArc(rect, 200f, 230f, false, paint); canvas.restore()
-                }
-                lipped(Theme.WHITE) { shape(5f, 12f, 14.5f, 13f, 8f, 21f) }
-                canvas.save(); canvas.rotate(180f, 24f, 26f); icon(CoinIcon(), 13f, 15f, 22f); canvas.restore()
+                // Head over heels: one candy heart, turned upside down.
+                path.reset(); path.moveTo(24f, 4f)
+                path.cubicTo(10f, 14f, 4f, 22f, 4f, 30f); path.cubicTo(4f, 37f, 9.5f, 42f, 16f, 42f)
+                path.cubicTo(20f, 42f, 23f, 39.5f, 24f, 36.5f); path.cubicTo(25f, 39.5f, 28f, 42f, 32f, 42f)
+                path.cubicTo(38.5f, 42f, 44f, 37f, 44f, 30f); path.cubicTo(44f, 22f, 38f, 14f, 24f, 4f); path.close()
+                lipped(Theme.BERRY) { lastCanvas!!.drawPath(path, paint) }
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.2f; paint.strokeCap = Paint.Cap.ROUND; paint.color = Theme.alpha(Theme.WHITE, 220)
+                path.reset(); path.moveTo(31f, 13.5f); path.cubicTo(35f, 15.5f, 38f, 19f, 38.5f, 23f); lastCanvas!!.drawPath(path, paint)
             }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.
