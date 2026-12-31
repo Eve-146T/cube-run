@@ -64,7 +64,7 @@ class ZenCubeTest {
         val savedZen = Progress.zenRun
         val savedSection = Settings.testSection
         val savedPillWorld = Settings.testPillWorld
-        val savedSpaceWorld = Settings.testSpaceWorld
+        val savedLoopWorld = Settings.testLoopWorld
         try {
             Settings.setDevMode(false)
             assertTrue(prefs.edit().clear().putBoolean("achievements_unlocked", true)
@@ -88,7 +88,7 @@ class ZenCubeTest {
             }
         } finally {
             Stage.paused = false; Stage.mode = Stage.NONE; Progress.zenRun = savedZen
-            Settings.testSection = savedSection; Settings.testPillWorld = savedPillWorld; Settings.testSpaceWorld = savedSpaceWorld
+            Settings.testSection = savedSection; Settings.testPillWorld = savedPillWorld; Settings.testLoopWorld = savedLoopWorld
             restore(prefs, saved); restore(scores, savedScores)
             Settings.setDevMode(savedDev)
             Progress.init(context)

@@ -63,7 +63,7 @@ class FrozenRunTest {
     }
 
     private fun reset() {
-        Settings.setDevMode(false); Settings.testPillWorld = false; Settings.testSection = -1; Settings.testSpaceWorld = false
+        Settings.setDevMode(false); Settings.testPillWorld = false; Settings.testSection = -1; Settings.testLoopWorld = -1
         Settings.testBonus = -1; Settings.testBonusNow = -1
         Progress.zenRun = false
     }

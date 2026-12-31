@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_inverted">Inverted</string>
+    <string name="game_inverted_blurb">EVERYTHING IS DETREVNI!!</string>
+    <string name="achievement_head_over_heels">Head Over Heels</string>
+    <string name="achievement_goal_head_over_heels">Collect 30 coins upside down in one run.</string>
+</resources>

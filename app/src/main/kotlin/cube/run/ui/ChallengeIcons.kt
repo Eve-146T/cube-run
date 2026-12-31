@@ -25,6 +25,15 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 shape(29f, 20f, 37f, 17f, 40f, 25f, 35f, 34f, 29f, 30f)
                 gloss(24f, 24f, 18f)
             }
+            "inverted" -> {
+                // The globe, upside down in its opposite colours: the Inverted world.
+                canvas.save(); canvas.rotate(180f, 24f, 24f)
+                disc(24f, 24f, 18f, 0xFFC13900.toInt())
+                fill(0xFFD11959.toInt()); shape(12f, 14f, 20f, 10f, 24f, 15f, 20f, 22f, 23f, 28f, 17f, 33f, 11f, 26f)
+                shape(29f, 20f, 37f, 17f, 40f, 25f, 35f, 34f, 29f, 30f)
+                canvas.restore()
+                gloss(24f, 24f, 18f)
+            }
             "long_hauler" -> {
                 // A long road winding off to a big flag.
                 paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
@@ -301,6 +310,17 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 fill(Theme.alpha(Theme.WHITE, 150)); round(13f, 24f, 28f, 26.5f, 1.2f)
                 fill(Theme.darken(Theme.GOLD, .5f)); lastCanvas!!.drawCircle(24f, 31f, 3f, paint); round(22.5f, 31f, 25.5f, 38f, 1.5f)
             }
+            "what_goes_up" -> {
+                // It comes back down: one big candy boom, a couple of chunks flung out of it.
+                burst(24f, 27f, Theme.ORANGE, 21f, Theme.YELLOW)
+                fill(Theme.alpha(Theme.WHITE, 170)); lastCanvas!!.drawCircle(21f, 24f, 2.6f, paint)
+                for ((x, y, a) in listOf(Triple(7f, 8f, -20f), Triple(41f, 6f, 25f))) for (lip in listOf(true, false)) {
+                    // The lip drops straight down under the tilted chunk.
+                    lastCanvas!!.save(); if (lip) lastCanvas!!.translate(0f, 2.5f); lastCanvas!!.rotate(a, x, y)
+                    fill(if (lip) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE); round(x - 4f, y - 4f, x + 4f, y + 4f, 1.6f)
+                    lastCanvas!!.restore()
+                }
+            }
             "silent_treatment" -> {
                 lipped(Theme.WHITE) { shape(5f, 18f, 13f, 18f, 24f, 8f, 24f, 38f, 13f, 29f, 5f, 29f) }
                 line(30f, 17f, 42f, 30f, Theme.BERRY, 4.5f); line(42f, 17f, 30f, 30f, Theme.BERRY, 4.5f)
@@ -349,6 +369,17 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 val c = lastCanvas!!
                 c.save(); c.rotate(40f, 31f, 18f); icon(JetIcon(), 13f, -2f, 38f); c.restore()
                 sparkle(6f, 8f, 4.5f)
+            }
+            "head_over_heels" -> {
+                // A coin standing on its head, with the turn it took looping over it.
+                paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 5f
+                rect.set(7f, 4f, 41f, 38f)
+                for (pass in 0..1) {
+                    paint.color = if (pass == 0) Theme.darken(Theme.WHITE, .3f) else Theme.WHITE
+                    canvas.save(); if (pass == 0) canvas.translate(0f, 2.5f); canvas.drawArc(rect, 200f, 230f, false, paint); canvas.restore()
+                }
+                lipped(Theme.WHITE) { shape(5f, 12f, 14.5f, 13f, 8f, 21f) }
+                canvas.save(); canvas.rotate(180f, 24f, 26f); icon(CoinIcon(), 13f, 15f, 22f); canvas.restore()
             }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.

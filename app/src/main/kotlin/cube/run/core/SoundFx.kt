@@ -55,7 +55,7 @@ object SoundFx {
             }
             val dir = File(ctx.cacheDir, "sfx").apply { mkdirs() }
             val names = listOf("tap", "blip", "pop", "place", "perfect", "combo", "success", "fail", "whoosh", "boom", "coin", "rise", "slide", "fanfare", "drain", "bell",
-                "moonjump", "moonland", "flyby", "stardust", "hum", "bubble_ready", "buy")
+                "moonjump", "moonland", "flyby", "stardust", "hum", "bubble_ready", "buy", "warp")
             // A redesigned sound gets a new file name, so installed games synthesize it again.
             fun file(name: String) = File(dir, when (name) { "coin" -> "coin-chime-v2.wav"; "stardust" -> "stardust-v3.wav"; else -> "$name.wav" })
             // Installed games already have these WAVs. Do not synthesize all samples again.
@@ -140,6 +140,7 @@ object SoundFx {
         "fall" to fall(),
         "stardust" to stardust(),
         "hum" to hum(),
+        "warp" to warp(),
         "buy" to buy(),
         "bell" to synth(1400, vol = 0.8) { t, p -> // a singing bowl: a soft strike and inharmonic partials ringing out
             val f = 392.0
@@ -298,6 +299,21 @@ object SoundFx {
             acc += 0.06 * (noise() - acc)
             val env = min(1.0, p * 14.0) * (1.0 - p).pow(1.8)
             (sin(phase * TAU) * 0.55 + acc * 0.5) * env
+        }
+    }
+
+    /**
+     * The fast start's warp: a low thrum gliding up an octave and a half while the air
+     * around it opens from a rumble to a rush, then trails off. No strike, nothing shrill.
+     */
+    private fun warp(): ShortArray {
+        var phase = 0.0
+        var acc = 0.0
+        return synth(950) { _, p ->
+            phase += (70.0 + 300.0 * p * p) / SR
+            acc += (0.03 + 0.25 * p) * (noise() - acc)
+            val env = min(1.0, p * 14.0) * (1.0 - p).pow(1.3)
+            (sin(phase * TAU) * 0.5 + sin(phase * 2.0 * TAU) * 0.18 + acc * 1.1) * env
         }
     }
 

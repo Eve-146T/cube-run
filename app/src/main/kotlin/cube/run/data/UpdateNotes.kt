@@ -15,7 +15,7 @@ import java.util.Locale
  * new; "And the usual" (balance, fixes, performance, UI moves) always closes the list.
  */
 object UpdateNotes {
-    /** [icon] is an achievement id (its tile is shown) or [NEWS]. */
+    /** [icon] is an achievement id or another tile ui.achievementIcon draws, such as a world's (its tile is shown), or [NEWS]. */
     data class Item(val icon: String, val title: String, val text: String)
 
     const val NEWS = "news"

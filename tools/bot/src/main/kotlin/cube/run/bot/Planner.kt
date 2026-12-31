@@ -32,7 +32,7 @@ class Planner(private val beam: Int = 96, private val inputEvery: Int = 1, priva
             for (n in nodes) for (a in 0..4) {
                 if (a != 0 && (n.cooldown > 0 ||
                     a == Action.LEFT && n.body.lane == 0 || a == Action.RIGHT && n.body.lane == t.course.lanes - 1 ||
-                    a == Action.JUMP && (n.body.air && n.body.coyoteLeft <= 0f && !(n.body.lowG && n.body.airJump) || n.body.flying || n.body.hover) ||
+                    a == Action.JUMP && (n.body.air && n.body.coyoteLeft <= 0f && !(n.body.lowG && n.body.airJump && n.body.y < .4f) || n.body.flying || n.body.hover) ||
                     a == Action.DOWN && (n.body.flying || n.body.hover || n.body.duckT > .28f))) continue
                 val b = n.body.copy()
                 expanded++

@@ -13,7 +13,7 @@ data class Body(var lane: Int = 1, var x: Float = 0f, var y: Float = .45f,
     var coyoteLeft: Float = 0f, var jumpBuffer: Float = 0f,
     /** Outer Space: weaker gravity, slower launches, softer lane changes (mirrors Player.LOW_G*). */
     var lowG: Boolean = false,
-    /** Outer Space: a double jump still to spend this airtime (mirrors Player.canAirJump there). */
+    /** Outer Space: a double jump still to spend this airtime, usable only below the road (in a rift). */
     var airJump: Boolean = false) {
     val gravity: Float get() = if (lowG) 26f * LOW_G else 26f
     val launchScale: Float get() = if (lowG) LOW_G_LAUNCH else 1f
@@ -65,7 +65,7 @@ object Action {
             RIGHT -> b.lane = min(lanes - 1, b.lane + 1)
             JUMP -> if (!b.flying && !b.hover) {
                 if (b.air && b.coyoteLeft <= 0f) {
-                    if (b.lowG && b.airJump) { takeOff(b); b.airJump = false } // Outer Space's double jump
+                    if (b.lowG && b.airJump && b.y < .4f) { takeOff(b); b.airJump = false } // Outer Space's double jump: only down in a rift
                     else b.jumpBuffer = .1f
                 } else { takeOff(b); b.airJump = b.lowG }
             }

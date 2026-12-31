@@ -128,6 +128,8 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "Zero-G" -> getString(R.string.game_zero_g)
     "Kaleidoscope" -> getString(R.string.game_kaleidoscope)
     "Outer Space" -> getString(R.string.game_outer_space)
+    "Inverted" -> getString(R.string.game_inverted)
+    "EVERYTHING IS DETREVNI!!" -> getString(R.string.game_inverted_blurb)
     "Five lanes. Room to breathe, room to lose yourself." -> getString(R.string.game_five_lanes_room_to_breathe_room_to_lose_yourself)
     "The road rises and falls. Hold on." -> getString(R.string.game_the_road_rises_and_falls_hold_on)
     "The lanes drift apart and you float between them." -> getString(R.string.game_the_lanes_drift_apart_and_you_float_between_them)
@@ -274,6 +276,7 @@ fun Context.achievementTitle(id: String): String = getString(when (id) {
     "bubble_bath" -> R.string.achievement_bubble_bath
     "icarus" -> R.string.achievement_icarus
     "sky_sweeper" -> R.string.achievement_sky_sweeper
+    "head_over_heels" -> R.string.achievement_head_over_heels
     "poltergeist" -> R.string.achievement_poltergeist
     "juggernaut" -> R.string.achievement_juggernaut
     "full_throttle" -> R.string.achievement_full_throttle
@@ -325,6 +328,7 @@ fun Context.achievementGoal(id: String): String = getString(when (id) {
     "bubble_bath" -> R.string.achievement_goal_bubble_bath
     "icarus" -> R.string.achievement_goal_icarus
     "sky_sweeper" -> R.string.achievement_goal_sky_sweeper
+    "head_over_heels" -> R.string.achievement_goal_head_over_heels
     "poltergeist" -> R.string.achievement_goal_poltergeist
     "juggernaut" -> R.string.achievement_goal_juggernaut
     "full_throttle" -> R.string.achievement_goal_full_throttle

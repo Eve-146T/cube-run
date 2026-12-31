@@ -37,7 +37,7 @@ object RunVault {
 
     /** A test run is never written to disk. */
     val testRun: Boolean get() = Settings.devMode || Settings.performanceCourse || Settings.testSection >= 0 ||
-        Settings.testPillWorld || Settings.testSpaceWorld
+        Settings.testPillWorld || Settings.testLoopWorld >= 0
 
     /**
      * Running inside instrumentation tests, which close one activity and open the next in

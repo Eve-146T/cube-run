@@ -13,7 +13,6 @@ import kotlin.random.Random
 /** Pentatonic steps for the bowl, so consecutive rings always sound kind. */
 private val ZEN_NOTES = floatArrayOf(1f, 1.125f, 1.25f, 1.5f, 1.6875f)
 
-/** Two octaves of a major pentatonic for space coins: a coin streak climbs, wraps, climbs again. */
 /** Space coins climb gently with the streak (a major pentatonic, never above a fifth), then rock between the top two notes. */
 private val STARDUST_NOTES = floatArrayOf(1f, 1.125f, 1.25f, 1.5f)
 

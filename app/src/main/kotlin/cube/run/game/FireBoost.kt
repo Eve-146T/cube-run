@@ -25,6 +25,9 @@ class FireBoost(private val game: Gdx3DGame, private val difficulty: Difficulty)
     private val maxSpd = difficulty.cruiseSpd * 0.8f
     private val maxDiff = (maxSpd - difficulty.minSpd) / (difficulty.maxSpd - difficulty.minSpd)
     private var taps = 0
+    /** Presses so far this run, and the most there can be. */
+    val presses: Int get() = taps
+    val mostPresses: Int get() = maxTaps
     private var runTime = 0f
     private var shown = false
     private val tmp = Vector3()
@@ -48,7 +51,6 @@ class FireBoost(private val game: Gdx3DGame, private val difficulty: Difficulty)
         game.session.setBoost(shown, taps, maxTaps)
     }
 
-    val presses: Int get() = taps
     val windowTime: Float get() = runTime
 
     /** Advance the window; apply any taps the HUD queued. Returns how many taps counted this frame. */

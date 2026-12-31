@@ -12,9 +12,9 @@ import cube.run.data.Progress
 /**
  * The pause: a compact candy card over the frozen, dimmed run (the HUD
  * behind it still shows the score and the haul — nothing is repeated
- * here). One big RESUME, RESUME LATER (keep the run and go to the menu),
- * RESTART / MENU, and the sound and vibration toggles. Only the resume
- * button or back chip resumes.
+ * here). One big RESUME, RESUME LATER (keep the run and close the app),
+ * RESTART / MENU, the sound and vibration toggles and END RUN in developer
+ * mode. Only the resume button or back chip resumes.
  */
 @SuppressLint("SetTextI18n", "ViewConstructor")
 class PauseSheet(
@@ -107,5 +107,11 @@ class PauseSheet(
                     }
                 }), LinearLayout.LayoutParams(size, size + dp(4f)).apply { marginStart = dp(14f) })
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
+        if (Settings.devMode) { // dev tool: straight to the results, boxes and all; last, so the compact layout's child indexes hold
+            card.addView(kit.button(activity.getString(R.string.dev_end_run), Theme.ORANGE, UiKit.Size.SMALL) {
+                cube.run.core.Stage.endRun = true; dismiss()
+            }.also { it.tag = "pause_end_run" }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14f); gravity = Gravity.CENTER_HORIZONTAL })
+        }
     }
 }

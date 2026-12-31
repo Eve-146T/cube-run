@@ -37,7 +37,8 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   `Icons`), `Anim` (the motion vocabulary), `Page`/`Sheet` (full-screen page
   and floating card bases), `Hud` (in-run HUD + page host), `MainMenu`,
   `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet` (RESUME, RESUME
-  LATER, RESTART, MENU), `StatsView` (opened from Settings), `RunOverFlow`,
+  LATER, RESTART, MENU; no pausing while a crash plays out, `GameSession.setPausable`),
+  `StatsView` (opened from Settings), `RunOverFlow`,
   `CelebrationView`, `PayFx` (coins flying from the balance into the button
   you pressed: every purchase pays where you tapped).
 
@@ -62,9 +63,11 @@ a detached shop page after the menu entrance; opening reuses it if prices
 and stock still match, otherwise it builds a fresh page. Preparation never
 changes the 3D stage or captures touches.
 
-Leaving results starts the menu activity immediately. The existing window
-crossfade keeps the results visible until the new menu is ready, without
-waiting for a separate outgoing page animation before launching it.
+Leaving results and MENU reset the live host (`GameActivity.returnToMenu`):
+no new activity, surface or renderer. The results or the pause card stay until
+the GL thread has reset the run and drawn the menu's first scene frame, then
+the menu shows at once, so it never stands over the frozen run. RESTART waits
+for the new run's first frame the same way.
 
 ## Collision
 
@@ -93,9 +96,14 @@ No obstacle hue comes within 50° of the road tiles it stands on
 ## Test tools
 
 Dev mode (debug builds only, this launch only): free coins, a pickup every few rows (boxes
-included), and an END RUN button on the pause card so the results and box
-stage can be reached from any run. The section explorer loops one section;
+included), a bubble on a double tap even with none in stock, and an END RUN
+button on the pause card so the results and box stage can be reached from any
+run. The section explorer loops one section;
 on its own it lays no pickups.
+
+The section explorer's TEST WORLDS, a section of their own above the sections, start the run inside the red pill's test road
+or any bonus world (`Settings.testLoopWorld`, `--ei loopworld N` from adb; every
+portal then leads back to it). A new world appears there with its `Bonus.all` entry.
 
 ## The start
 
@@ -107,6 +115,14 @@ now and then, while the camera swoops in from high and far. The first tap
 squashes the cube, sprays dust behind it, and eases the speed and the chase
 camera in over a second and a half; passing under the gate is a bang, a
 flash and candy raining off the beam. No coins are laid before the run.
+
+Starting speed bought with the boost arrows throws the start into a warp
+(`game.StartWarp`, drawn in the HUD's 2D pass): star streaks rush out from
+the horizon with magenta and cyan fringes, the screen edges glow, a shock
+ring spreads at launch and the chase field of view opens up, with a whoosh.
+Every boost press kicks it again, and it grows with the share of the presses
+used (fire up to five presses, ice beyond). It keeps its streaks in
+preallocated arrays and draws plain shapes, so it allocates nothing per frame.
 
 ## Screen shake
 
@@ -180,6 +196,16 @@ inertia. These cosmetic requests cross to the render thread through
 demos, and never change stock or progress. The touch area stays inside the
 showroom so the cards retain their normal scrolling behavior.
 
+Every tap restarts the cube's hop, so quick, steady tapping keeps it
+climbing; once the whole cube is above the top edge of the screen it counts
+as launched (about 2.3 units up on a 20:9 phone). When a launched cube
+comes back down, falling hard, it slams into the strip: a boom, a
+rumbling blast haptic, a flash, the whole screen shaking (`ui.ScreenShake`),
+a field-of-view punch and a spray of voxel debris, all sized by how high
+it was thrown: just over the top edge is a thump, eight units up the full
+blast with a split-second freeze, then it bounces, spins and settles. The first slam earns the secret
+achievement What Goes Up.
+
 ## Rendering notes
 
 The HUD excludes its full bounds from the SurfaceView transparent region.
@@ -223,7 +249,9 @@ to the view) and never drops below the road: it lets go of the cube quickly,
 so the cube sails on ahead and drops away beneath the glass road (drawn before
 the glass, offset by the `WorldBend` like everything at its depth). Long boxes
 (a rift's frame) are drawn in short pieces, since the bend moves only vertices.
-Coming up just short of a rift's far lip scrambles onto it
+Down in a rift Outer Space lends one air jump to climb back out; above the
+road it grants none (only abilities do). Coming up just short of a rift's
+far lip scrambles onto it
 (`Player.catchLedge`, `RunFx.ledgeCatch`). A tar pit is not a void: touching
 it is an ordinary crash.
 
@@ -242,6 +270,20 @@ place lane geometry lives) and tells the game which world it entered:
 - Zero-G: the lanes ease apart and the cube hovers (`Player.hover`),
   drifting lazily between them; only pillar sections are served.
 - Kaleidoscope: the palette cycles, the camera sways, coins pay double.
+- Inverted (`game.inverted`, id 7: ids are save keys, so `Bonus.get` looks worlds up by
+  id, not by position): the whole 3D scene inverts over half a second
+  (`core.gfx.Inversion`, one full-screen quad with constant-colour blending; a driver
+  error falls back to a hard flip at the midpoint). A visit is paced so every change
+  sits (`InvertedSections`): about seven seconds of calm road, then one trick, then
+  calm road to the exit. The tricks take turns, the headstand first: a headstand rolls
+  the camera 180°, a looking glass folds the picture over into its mirror image
+  (`Gdx3DGame.mirrorX` scales the projection; faces wind the other way while it is
+  negative). Each trick opens and closes at gates (`Row.twist`) with open road around
+  them, is announced by a rising tone as its gate comes in sight three seconds before, and holds
+  about ten seconds. Inside the world rows are spaced in seconds at the current speed
+  (`InvertedSections.gap`). Controls follow the screen: the cube goes the way the finger
+  goes as it looks; upside down either vertical swipe jumps (a headstand lays no bars).
+  The idle pilot steers in the road's own directions (`CubeRun.steer`).
 
 An exit portal after ~46 rows brings the normal road back. The results
 page lists the portals visited and any newly unlocked.
@@ -260,7 +302,8 @@ turns dev mode on (free coins, pickups and portals galore, END RUN on the
 pause card), loops one section, forces which bonus world portals open to,
 starts the run already inside a bonus world, picks the starting world, and
 starts the run holding mystery boxes (so the box stage is one END RUN
-away). All process-scoped and ignored by release builds. The dev toggle
+away). `--ei loopworld N` picks a test world as the section explorer does
+(`-1` off). All process-scoped and ignored by release builds. The dev toggle
 and section explorer buttons are also available only in debug builds.
 
 `game.Lanes.unfold` eases the two outer lanes of the five-lane world open

@@ -69,8 +69,9 @@ open class GameActivity : AndroidApplication() {
     private var foreground = false
     private var pauseAfterReset = false
 
-    /** Keep the pause card over the live surface until the new run has been submitted. */
-    fun restartFromPause() {
+    /** Keep the pause card over the live surface until the new run has been submitted.
+     * The dev idle bot restarts the same way after a crash, and keeps playing. */
+    fun restartFromPause(idleBot: Boolean = false) {
         if (returningToMenu || isFinishing || isDestroyed) return
         returningToMenu = true
         pauseAfterReset = false
@@ -78,7 +79,7 @@ open class GameActivity : AndroidApplication() {
         com.badlogic.gdx.Gdx.app.postRunnable {
             game.abandonRun()
             hostSession.resetToMenu()
-            game.restartRun()
+            game.restartRun(idleBot)
             game.afterNextSceneFrame {
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
@@ -116,9 +117,13 @@ open class GameActivity : AndroidApplication() {
             game.abandonRun()
             hostSession.resetToMenu()
             game.resetToMenu()
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
-                returningToMenu = false
+            // Like RESTART: the pause card or the results stay until the menu's scene is drawn,
+            // so the menu never shows over the frozen run before the cut to its world.
+            game.afterNextSceneFrame {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) hud.finishMenuReturn()
+                    returningToMenu = false
+                }
             }
         }
     }
@@ -147,23 +152,24 @@ open class GameActivity : AndroidApplication() {
 
         // Debug builds only: adb shortcuts for testing individual sections and worlds.
         if (BuildConfig.DEBUG) {
-            if (intent.hasExtra("section") || intent.hasExtra("pillworld") || intent.hasExtra("spaceworld") || intent.hasExtra("bonusnow"))
+            if (intent.hasExtra("section") || intent.hasExtra("pillworld") || intent.hasExtra("spaceworld") || intent.hasExtra("loopworld") || intent.hasExtra("bonusnow"))
                 Settings.leavePerformanceCourse()
             // Opt-in APK preset: survives launcher starts and RESTART without adb extras.
             if (BuildConfig.JACKPOT_TEST_WORLD && !Settings.performanceCourse) {
                 Settings.setDevMode(true)
                 Progress.enterDev()
                 Settings.testSection = 56 // MOTHERLODE: an obstacle-free field of coins.
-                Settings.testPillWorld = false; Settings.testSpaceWorld = false
+                Settings.testPillWorld = false; Settings.testLoopWorld = -1
                 Settings.testBonus = -1
                 Settings.testBonusNow = -1
                 Progress.buy(cube.run.data.Wardrobe.CUBE, 1)
                 Progress.equip(cube.run.data.Wardrobe.CUBE, 1)
             }
             if (intent.getBooleanExtra("dev", false) && !Settings.devMode) { Settings.setDevMode(true); Progress.enterDev() }
-            intent.getIntExtra("section", -2).let { if (it >= -1) { Settings.testSection = it; Settings.testPillWorld = false; Settings.testSpaceWorld = false } }
+            intent.getIntExtra("section", -2).let { if (it >= -1) { Settings.testSection = it; Settings.testPillWorld = false; Settings.testLoopWorld = -1 } }
             if (intent.hasExtra("pillworld")) Settings.testPillWorld = intent.getBooleanExtra("pillworld", false)
-            if (intent.hasExtra("spaceworld")) Settings.testSpaceWorld = intent.getBooleanExtra("spaceworld", false)
+            if (intent.hasExtra("spaceworld")) Settings.testLoopWorld = if (intent.getBooleanExtra("spaceworld", false)) cube.run.data.Bonus.SPACE else -1
+            intent.getIntExtra("loopworld", -2).let { if (it >= -1) Settings.testLoopWorld = it }
             intent.getIntExtra("bonus", -2).let { if (it >= -1) Settings.testBonus = it }
             intent.getIntExtra("world", -2).let { if (it >= -1) Settings.testWorld = it }
             intent.getIntExtra("boxes", -1).let { if (it >= 0) Settings.testBoxes = it }
@@ -373,6 +379,7 @@ open class GameActivity : AndroidApplication() {
         // doesn't need Activity's action-bar initialization; Window still sends
         // onContentChanged and requests insets for the entire game/HUD tree.
         window.setContentView(root)
+        cube.run.ui.ScreenShake.attach(root)
         if (thawCover != null) root.postDelayed({ revealThaw() }, 5_000L) // the run never drew: show what there is
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val decor = window.decorView as android.view.ViewGroup

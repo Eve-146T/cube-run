@@ -43,7 +43,7 @@ class ResumeLaterTest {
 
     @Before fun clean() {
         saved = saves.map { context.getSharedPreferences(it, 0).all }
-        Settings.setDevMode(false); Settings.testPillWorld = false; Settings.testSection = -1; Settings.testSpaceWorld = false
+        Settings.setDevMode(false); Settings.testPillWorld = false; Settings.testSection = -1; Settings.testLoopWorld = -1
         Progress.zenRun = false
         RunVault.clear(); assertTrue(RunVault.flush())
     }
