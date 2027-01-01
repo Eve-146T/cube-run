@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="game_inverted">Verkehrt</string>
-    <string name="game_inverted_blurb">ALLES IST TREHKREV!!</string>
+    <string name="game_inverted">Invertiert</string>
+    <string name="game_inverted_blurb">ALLES IST TREITREVNI!!</string>
     <string name="achievement_head_over_heels">Kopfüber</string>
     <string name="achievement_goal_head_over_heels">Sammle in einem Lauf 30 Münzen kopfüber.</string>
 </resources>
