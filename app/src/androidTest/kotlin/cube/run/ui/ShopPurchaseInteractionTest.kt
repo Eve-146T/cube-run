@@ -92,17 +92,6 @@ class ShopPurchaseInteractionTest {
         }
     }
 
-    @Test fun consecutiveBoxesReplaceThePillAndNavigationCleansItUp() = fixture { page ->
-        repeat(3) {
-            ui { buy(page, "mystery") }
-            await("Box opens") { !paying(page) && all(page).any { it.tag == "shop_gift_reward" } }
-            ui { assertEquals("Each reveal owns one reward label", 1, all(page).count { it.tag == "shop_gift_reward" }) }
-        }
-        ui { assertEquals(3, Progress.boxesOpened); page.navigateBack() }
-        await("Navigation removes the active pill") { !page.isAttachedToWindow }
-        ui { assertTrue(all(page).none { it.tag == "shop_gift_reward" }) }
-    }
-
     @Test fun paymentAllowsScrollingButRejectsAnotherPurchase() = fixture { page ->
         ui {
             val scroll = all(page).filterIsInstance<ScrollView>().single()
@@ -119,32 +108,12 @@ class ShopPurchaseInteractionTest {
             }
             assertTrue("Scrolling works during the coin flight", scroll.scrollY > 0)
             val coins = Progress.coins
-            val bubbles = Progress.bubbles // The mystery box may already have banked a bubble reward.
+            val bubbles = Progress.bubbles
             buy(page, "bubbles")
             assertEquals("A second purchase waits", coins, Progress.coins)
             assertEquals(bubbles, Progress.bubbles)
-            assertEquals(1, Progress.boxesOpened)
+            assertEquals("The box waits for the gift stage", 1, Progress.unopenedBoxes)
         }
-        await("Payment still finishes after scrolling") { !paying(page) }
-    }
-
-    @Test fun showroomTapSkipsAnOpeningBoxBeforeItsRewardPillExists() = fixture { page ->
-        ui {
-            Stage.paused = true // Keep the GL thread from consuming the request before it is checked.
-            buy(page, "mystery")
-            val showroom = field(page, "showroom").get(page) as View
-            val bounds = Rect(0, 0, showroom.width, showroom.height)
-            page.offsetDescendantRectToMyCoords(showroom, bounds)
-            val before = Stage.shopGiftSkips.get()
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(now, now, action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
-                try { assertTrue(page.dispatchTouchEvent(event)) } finally { event.recycle() }
-            }
-            assertEquals("The tap reaches the box while payment is in progress", before + 1, Stage.shopGiftSkips.get())
-            Stage.paused = false
-        }
-        await("Skipped box still reveals and banks once") { !paying(page) }
-        ui { assertEquals(1, Progress.boxesOpened) }
+        await("The box opens on the gift stage") { Stage.mode == Stage.BOX }
     }
 }

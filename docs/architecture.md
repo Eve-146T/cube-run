@@ -188,14 +188,13 @@ the cube, coins spiral into it, a twin splits off and slams back, it lifts
 on a jet of flame, fire streams off its back, gold rains, a portal ring
 spins around it.
 
-A mystery box bought in the shop is banked at once and then opened in the
-showroom (`Stage.shopGift` → `game.stage.ShopGift`, drawn with the run-over
-gift's `GiftArt`): the cube steps aside, the box drops in beside it and
-bursts, and the prize flies into the cube. The UI waits for the burst
-(`Stage.shopGiftOpened`) and shows what came out on a pill
-(`ui.ShopGiftReveal`); a tap on the showroom hurries it along, even before the
-coin flight finishes. Each new reveal removes the previous reward pill,
-including any interrupted fade, and navigation removes all remaining pills.
+A mystery box bought in the shop is kept like one picked up on the road
+(`Progress.buyMysteryBox` → `unopenedBoxes`) and opened the same way: the shop
+fades away, `Hud.showShopGift` puts up the run-over page's boxes alone
+(`RunOverFlow(giftsOnly = true)`) on the gift stage (`Stage.BOX` →
+`game.stage.GiftStage`), and its last tap brings the same shop back. There is
+one box presentation to maintain. Back waits while the box is open; if the
+app goes first, the next results open it.
 
 The showroom cube also reacts to taps and directional swipes: taps and
 vertical swipes make it hop, while horizontal swipes spin it with decaying

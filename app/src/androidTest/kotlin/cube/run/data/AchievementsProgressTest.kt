@@ -336,14 +336,18 @@ class AchievementsProgressTest {
         assertEquals(.2f, state("coins").fraction, .0001f)
     }
 
-    @Test fun mysteryPurchaseIsAtomicAndPersistsOneRewardAndOneOpenedBox() {
+    @Test fun mysteryPurchaseKeepsOneBoxThatOpensOnce() {
         val cost = Progress.mysteryBoxPrice
         assertTrue(cost > 0); assertEquals(0, cost % 100)
         seed("coins" to cost - 1)
-        assertNull(Progress.buyMysteryBox()); assertEquals(0, Progress.boxesOpened)
+        assertFalse(Progress.buyMysteryBox()); assertEquals(0, Progress.unopenedBoxes); assertEquals(cost - 1, Progress.coins)
         seed("coins" to cost, "boxes_opened" to 9, unlocked = true)
+        assertTrue(Progress.buyMysteryBox())
+        assertEquals(0, Progress.coins); assertEquals(9, Progress.boxesOpened)
+        Progress.init(context); assertEquals("Kept through a restart", 1, Progress.unopenedBoxes)
         val bubbleRoll = object : Random() { override fun nextBits(bitCount: Int) = 0; override fun nextFloat() = .4f }
-        val reward = Progress.buyMysteryBox(bubbleRoll)!!
+        val reward = Progress.openKeptBox(bubbleRoll)
+        assertEquals(0, Progress.unopenedBoxes)
         assertEquals(Progress.BoxReward.BUBBLE, reward.kind)
         assertEquals(0, Progress.coins); assertEquals(reward.amount, Progress.bubbles)
         assertTrue(Achievements.drainUnlocks().any { it.definition.id == "boxes" })

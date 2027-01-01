@@ -16,9 +16,9 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * How a mystery box and its prizes look, wherever one is opened: the run-over
- * [GiftStage] and the shop's showroom ([ShopGift]) draw the same chunky gift
- * and the same prizes — a coin, a bubble, a new cube shown as itself, a little
+ * How a mystery box and its prizes look: the [GiftStage] (where every box is
+ * opened, after a run or bought in the shop) and the shop's Lucky boxes demo
+ * draw the same chunky gift and the same prizes — a coin, a bubble, a new cube shown as itself, a little
  * cube shedding a new trail, a cluster of shard crystals.
  */
 class GiftArt(private val game: Gdx3DGame) {

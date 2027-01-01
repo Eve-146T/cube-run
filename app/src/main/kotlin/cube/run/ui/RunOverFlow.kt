@@ -52,6 +52,8 @@ class RunOverFlow(
     private val onRestart: () -> Unit,
     private val onMenu: () -> Unit,
     private val shards: IntArray = IntArray(3),
+    /** Only the boxes (one bought in the shop): no results first, and [onMenu] goes back to the shop. */
+    private val giftsOnly: Boolean = false,
 ) : FrameLayout(activity) {
 
     private fun dp(v: Float) = kit.dp(v)
@@ -651,7 +653,7 @@ class RunOverFlow(
         rewardCard?.let { Anim.reset(it) }
         boxBusy = false
         boxHint?.text = if (boxesLeft > 0) kit.ctx.getString(R.string.text_tap_for_the_next_box)
-        else kit.ctx.getString(R.string.text_tap_for_the_menu)
+        else kit.ctx.getString(if (giftsOnly) R.string.text_tap_to_continue else R.string.text_tap_for_the_menu)
         scheduleHints()
     }
 
@@ -665,7 +667,7 @@ class RunOverFlow(
             requestLayout()
             insets
         }
-        showResults()
+        if (giftsOnly) showBoxes() else showResults()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
