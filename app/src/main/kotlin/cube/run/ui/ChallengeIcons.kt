@@ -460,6 +460,22 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 c.restore()
                 sparkle(40f, 8f, 5f, Theme.YELLOW)
             }
+            "crown_jewels" -> {
+                // A fat golden crown set with one gem of each shard kind.
+                val crown = Path()
+                rounded(crown, 2.5f, 7f, 39f, 4f, 14f, 15.5f, 23f, 24f, 9f, 32.5f, 23f, 44f, 14f, 41f, 39f)
+                lipped(Theme.YELLOW) { lastCanvas!!.drawPath(crown, paint) }
+                for (x in listOf(4f, 24f, 44f)) disc(x, if (x == 24f) 8f else 13f, 3.8f, Theme.YELLOW)
+                lipped(Theme.darken(Theme.YELLOW, .12f)) { round(6f, 29.5f, 42f, 41f, 3.5f) }
+                for ((i, kind) in Shards.all.withIndex()) {
+                    val x = 13.5f + i * 10.5f
+                    fill(Theme.darken(Theme.hsv(kind.hue, .75f, 1f), .3f)); shape(x, 30f, x + 5.2f, 35.75f, x, 41.5f, x - 5.2f, 35.75f)
+                    fill(Theme.hsv(kind.hue, .75f, 1f)); shape(x, 29f, x + 5.2f, 34.75f, x, 40.5f, x - 5.2f, 34.75f)
+                    fill(Theme.alpha(Theme.WHITE, 200)); shape(x, 30.5f, x - 3.2f, 34.2f, x - .8f, 34.2f)
+                }
+                line(10.5f, 27f, 9.2f, 18.5f, Theme.alpha(Theme.WHITE, 210), 2.6f)
+                sparkle(40f, 4f, 4.5f)
+            }
             "neo" -> {
                 // The red pill: a glossy capsule lying at a tilt, with its seam.
                 canvas.rotate(-38f, 24f, 24f)

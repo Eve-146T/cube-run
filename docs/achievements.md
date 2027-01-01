@@ -134,6 +134,9 @@ Head Over Heels (2,000) needs 30 coins taken upside down in one run: in the Inve
 between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through
 `GameSession.worldFeat`). One headstand lays well over 30, a coin field included.
 
+Crown Jewels (2,000) counts the shard cubes owned (Inferno, Glacier, Eclipse) and is won with
+all three. Its picture is a golden crown set with one gem of each shard kind.
+
 Big Bubble requires 1,000 stocked bubbles at once. Bouncer requires 67 deliberate
 side-wall hits in one run. Holding a smooth drag beyond an edge does not repeatedly
 count as a hit. Mystery boxes do not count as power-ups; bubble, magnet, score

@@ -12,4 +12,6 @@
     <string name="achievement_goal_sky_sweeper">Sammle bei einem Jetpack-Flug jede Münze ein, die Landung nicht mitgezählt.</string>
     <string name="achievement_what_goes_up">Was hochgeht …</string>
     <string name="achievement_goal_what_goes_up">Tippe den Würfel im Shop an, bis er aus dem Bild fliegt.</string>
+    <string name="achievement_crown_jewels">Kronjuwelen</string>
+    <string name="achievement_goal_crown_jewels">Schalte alle drei Splitter-Würfel frei.</string>
 </resources>

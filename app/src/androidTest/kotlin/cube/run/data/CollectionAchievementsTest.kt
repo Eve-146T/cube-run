@@ -37,6 +37,21 @@ class CollectionAchievementsTest {
     private fun sold(cat: Int) = (0 until Wardrobe.count(cat)).filter { !Wardrobe.isSecret(cat, it) }
     private val families = mapOf("trailblazer" to Wardrobe.TRAIL, "bubble_bath" to Wardrobe.BUBBLE)
 
+    @Test fun crownJewelsCountsTheShardCubesUnlocked() {
+        Achievements.drainUnlocks()
+        val cubes = Shards.all.map { Skins.forShard(it.id)!! }
+        for ((i, cube) in cubes.withIndex()) {
+            assertEquals(i, snapshot("crown_jewels").value)
+            assertEquals(0, snapshot("crown_jewels").earnedTiers)
+            prefs.edit().putInt("shards_${cube.shardType}", cube.shardsNeeded).commit(); Progress.init(context)
+            assertTrue(Progress.unlockWithShards(cube.id))
+        }
+        assertEquals(3, snapshot("crown_jewels").value)
+        assertEquals(1, snapshot("crown_jewels").earnedTiers)
+        assertTrue(Achievements.drainUnlocks().any { it.definition.id == "crown_jewels" })
+        assertEquals(2000, Achievements.claim("crown_jewels"))
+    }
+
     @Test fun theFreeCosmeticCountsAndDiamondFitsWhatTheWardrobeSells() {
         for ((id, cat) in families) {
             assertEquals("$id starts with the free one", 1, snapshot(id).value)

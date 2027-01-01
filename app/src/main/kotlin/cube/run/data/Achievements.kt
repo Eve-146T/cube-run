@@ -36,7 +36,7 @@ object Achievements {
         definition.id in setOf("greed", "greedy", "coal_miner", "full_kit", "insomniac", "bankrupt", "exactly_67", "nervous_tic", "silent_treatment", "stage_fright") -> 1500
         definition.id in setOf("scenic_route", "full_throttle", "juggernaut") -> 2500
         definition.id == "very_silent_treatment" -> 5000
-        definition.id in setOf("pile_driver", "just_browsing", "two_ez", "untouchable", "house_loses", "voidwalker", "magpie", "shard_hunter", "long_con", "neo", "monk", "icarus", "poltergeist", "sky_sweeper", "head_over_heels") -> 2000
+        definition.id in setOf("pile_driver", "just_browsing", "two_ez", "untouchable", "house_loses", "voidwalker", "magpie", "shard_hunter", "long_con", "neo", "monk", "icarus", "poltergeist", "sky_sweeper", "head_over_heels", "crown_jewels") -> 2000
         definition.id == "what_goes_up" -> 1500
         else -> 0
     }
@@ -93,6 +93,7 @@ object Achievements {
         Definition("full_throttle", "Full Throttle", "Reach 1500 points in a run started with all 10 boosts.", intArrayOf(1500), false),
         Definition("sky_sweeper", "Sky Sweeper", "Collect every coin on a jetpack flight, not counting the landing.", intArrayOf(1), false),
         Definition("head_over_heels", "Head Over Heels", "Collect 30 coins upside down in one run.", intArrayOf(30), false),
+        Definition("crown_jewels", "Crown Jewels", "Unlock all three shard cubes.", intArrayOf(3), false),
         Definition("what_goes_up", "What Goes Up", "Tap the shop's cube until it flies off the screen.", intArrayOf(1), false, secret = true),
         Definition("trailblazer", "Trailblazer", "Own trails.", intArrayOf(3, 5, 8, 11)),
         Definition("bubble_bath", "Bubble Bath", "Own bubble skins.", intArrayOf(3, 5, 7, 10)),
@@ -119,6 +120,7 @@ object Achievements {
         "regular" -> Progress.metric("regular")
         "shardsmith" -> Progress.metric("shardsmith")
         "voidwalker" -> Progress.voidPurchases
+        "crown_jewels" -> Shards.all.count { kind -> Skins.forShard(kind.id)?.let { Progress.owns(Wardrobe.CUBE, it.id) } == true }
         "globetrotter", "scenic_route", "shard_hunter" -> Integer.bitCount(Progress.metric(definition.id))
         else -> Progress.metric(definition.id)
     }
