@@ -13,7 +13,10 @@ import android.widget.LinearLayout
 import cube.run.data.Achievements
 import cube.run.ui.Anim.move
 
-/** A quiet run companion: one award at a time, no sounds, and generous breathing room. */
+/**
+ * A quiet companion: one award at a time, no sounds. In a run it keeps generous breathing room;
+ * in the menus (a purchase, a toggle) it answers straight away and the next follows soon after.
+ */
 @SuppressLint("ViewConstructor")
 class AchievementToast(activity: Activity, private val kit: UiKit) : FrameLayout(activity) {
     private val pending = LinkedHashMap<String, Achievements.Unlock>()
@@ -21,6 +24,7 @@ class AchievementToast(activity: Activity, private val kit: UiKit) : FrameLayout
     private var showing = false
     private var currentUnlock: Achievements.Unlock? = null
     private var nextAt = 0L
+    private var gap = RUN_GAP
     private val badge = ImageView(activity)
     private val title = kit.text("", 15f, Theme.INK, 700, Gravity.START).apply {
         setSingleLine()
@@ -91,9 +95,15 @@ class AchievementToast(activity: Activity, private val kit: UiKit) : FrameLayout
     }
 
     /** Pause/page transitions hide immediately; waiting awards resume after gameplay resumes. */
-    fun setRunActive(value: Boolean) {
+    fun setRunActive(value: Boolean) = setActive(value, RUN_GRACE, RUN_GAP)
+
+    /** Menus and their pages: an award earned there shows at once, over whatever page is open. */
+    fun setMenuActive(value: Boolean) = setActive(value, 0L, MENU_GAP)
+
+    private fun setActive(value: Boolean, grace: Long, gap: Long) {
         if (active == value) return
         active = value
+        this.gap = gap
         removeCallbacks(advance); removeCallbacks(retreat)
         if (!value) {
             requeueInterrupted()
@@ -101,7 +111,7 @@ class AchievementToast(activity: Activity, private val kit: UiKit) : FrameLayout
             card.visibility = INVISIBLE
             showing = false
         } else {
-            nextAt = maxOf(nextAt, SystemClock.uptimeMillis() + 2200L)
+            nextAt = maxOf(nextAt, SystemClock.uptimeMillis() + grace)
             schedule()
         }
     }
@@ -155,8 +165,15 @@ class AchievementToast(activity: Activity, private val kit: UiKit) : FrameLayout
         card.visibility = VISIBLE
         Anim.reset(card)
         Anim.riseIn(card, 0L, -kit.dpf(10f), 280L)
-        nextAt = SystemClock.uptimeMillis() + 10000L
+        nextAt = SystemClock.uptimeMillis() + gap
         postDelayed(retreat, 2800L)
+    }
+
+    private companion object {
+        const val RUN_GRACE = 2200L
+        const val RUN_GAP = 10000L
+        /** Shown for 2.8 s and faded out: the next waits only a breath after that. */
+        const val MENU_GAP = 3400L
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); schedule() }

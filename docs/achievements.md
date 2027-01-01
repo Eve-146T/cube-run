@@ -174,9 +174,13 @@ Run notifications are silent, show one badge at a time for 2.8 seconds, and star
 at least 10 seconds apart. Pending tiers from the same achievement coalesce into
 the highest tier. The compact white candy popup shows a badge, the achievement
 name, and its coin reward. A new run gets a 2.2-second grace period. Pausing hides
-and preserves an interrupted popup;
-results and store awards never spill into the next run. Earned badges persist even
-if a run is interrupted or stocked bubbles are later consumed.
+and preserves an interrupted popup. The same popup shows in the menus and every page
+over them (the shop, the wardrobe, settings): an award earned there (the tenth cube, a
+thousandth haptics tap) shows at once, above the page, and the next follows 3.4 seconds
+later. Awards earned on the results wait for the main menu; the launch shot and the void's
+show hold them until they are over. Nothing spills into the next run: starting one drops
+what has not been shown. Earned badges persist even if a run is interrupted or stocked
+bubbles are later consumed.
 
 ## Mystery-box pricing
 

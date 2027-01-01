@@ -190,11 +190,19 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         // the BOOST chevrons stand aside while the jackpot plays
         boost?.move()?.alpha(if (showing) 0f else 1f)?.setDuration(220)?.start()
     }
+    /** A kept run reopens frozen with no menu: menu awards wait until a menu is back. */
+    private var menuHeld = thawing
     private val pollAchievements = object : Runnable {
         override fun run() {
             if (!isAttachedToWindow) return
-            if (runStarted && runOver == null && pauseSheet == null) {
-                achievementToast.enqueue(Achievements.drainUnlocks())
+            if (runStarted) {
+                if (runOver == null && pauseSheet == null) achievementToast.enqueue(Achievements.drainUnlocks())
+            } else {
+                // Menus: a purchase, a claimable toggle, a wardrobe unlock. Not over the launch shot
+                // or the void's show, whose awards wait until it is over.
+                val shown = !opening && !menuHeld && voidPurchase == null
+                achievementToast.setMenuActive(shown)
+                if (shown) achievementToast.enqueue(Achievements.drainUnlocks())
             }
             postDelayed(this, 500)
         }
@@ -232,6 +240,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         addView(achievementToast, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM; bottomMargin = dp(32f); leftMargin = dp(22f); rightMargin = dp(22f)
         })
+        // Pages are added above it later; raised, it draws over them (it takes no touches and casts no shadow).
+        achievementToast.translationZ = dpf(8f)
         addView(jackpotCounter, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         setBubbles(Progress.bubbles)
         setOnApplyWindowInsetsListener { _, insets ->
@@ -270,7 +280,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         cachePreferences.forEach { it.registerOnSharedPreferenceChangeListener(cacheChanges) }
         schedulePagePreparation()
         scheduleShopPreparation()
-        if (runStarted) postDelayed(pollAchievements, 500)
+        removeCallbacks(pollAchievements); postDelayed(pollAchievements, 500)
     }
 
     fun settleLanguageTransition() {
@@ -869,6 +879,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             return
         }
         SoundFx.play("whoosh", rate = 0.8f)
+        Achievements.drainUnlocks() // results awards belong on the achievement page, not over the next run's start
         activity.startActivity(Intent(activity, activity.javaClass).putExtra(EXTRA_AUTOSTART, autoStart))
         activity.finish()
     }
@@ -899,6 +910,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     /** Called after the GL thread has reset the run; the old menu and its page cache are still here. */
     fun finishMenuReturn() {
         resetRunChrome()
+        menuHeld = false
         Stage.homeScreen = true
         menu.showInstant()
         scheduleShopPreparation()
@@ -906,7 +918,6 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
 
     private fun resetRunChrome(keepPauseCard: Boolean = false) {
         clearHardwareFocus()
-        removeCallbacks(pollAchievements)
         listOfNotNull(runOver, pauseSheet.takeUnless { keepPauseCard }).forEach(::dissolve)
         runOver = null
         if (!keepPauseCard) pauseSheet = null
