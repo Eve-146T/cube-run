@@ -461,6 +461,51 @@ class AchievementsProgressTest {
         assertEquals(80, Progress.coins)
     }
 
+    @Test fun switchingDevOnStocksBubblesAndEarnsEveryAchievementQuietly() {
+        seed("coins" to 80, "bubbles" to 7)
+        Settings.setDevMode(true); Progress.enterDev(); Progress.stockDev()
+        assertEquals(Progress.DEV_BUBBLES, Progress.bubbles)
+        assertTrue(Progress.achievementsUnlocked)
+        for (snapshot in Achievements.snapshot()) {
+            assertEquals(snapshot.definition.id, snapshot.definition.thresholds.size, snapshot.earnedTiers)
+            assertEquals(snapshot.definition.id, 0, snapshot.claimedTiers)
+        }
+        assertTrue("No flood of popups", Achievements.drainUnlocks().isEmpty())
+        assertEquals(250, Achievements.claim("runner"))
+        Settings.setDevMode(false); Progress.leaveDev(); Progress.init(context)
+        assertEquals(330, Progress.coins)
+        assertTrue(Progress.achievementsUnlocked)
+        assertEquals(1, state("runner").claimedTiers)
+    }
+
+    @Test fun devStockNeverTakesBubblesAway() {
+        seed("bubbles" to 120, unlocked = true)
+        Settings.setDevMode(true); Progress.enterDev(); Progress.stockDev()
+        assertEquals(120, Progress.bubbles)
+    }
+
+    @Test fun theDevBankFillsUpWhenItRunsLowAndTheRealBankStaysPut() {
+        seed("coins" to 80)
+        Settings.setDevMode(true); Progress.enterDev()
+        val full = Progress.coins
+        var last = full
+        var refilled = false
+        repeat(1000) {
+            if (refilled) return@repeat
+            assertTrue(Progress.buyVoid())
+            refilled = Progress.coins > last; last = Progress.coins
+        }
+        assertTrue("Refilled", refilled)
+        assertEquals(full, Progress.coins)
+        prefs.edit().putInt("void_purchases", 5000).commit(); Progress.init(context)
+        Progress.enterDev()
+        assertTrue("A price beyond the whole bank is still paid", Progress.voidPrice > full)
+        assertTrue(Progress.buyVoid())
+        assertTrue(Progress.coins >= 1_000_000)
+        Settings.setDevMode(false); Progress.leaveDev()
+        assertEquals(80, Progress.coins)
+    }
+
     @Test fun oldEarnedTiersBecomeClaimableWithoutAnAutomaticPayout() {
         seed("coins" to 1000, "achievement_runner" to 4, unlocked = true)
         assertEquals(0, state("runner").claimedTiers)

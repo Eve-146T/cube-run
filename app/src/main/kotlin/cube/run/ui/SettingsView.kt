@@ -166,7 +166,7 @@ class SettingsView(
         ))
         if (devTools) column.addView(card(
             switchRow(devTile, activity.getString(R.string.cd_dev), devSwitch, { Settings.devMode }) {
-                Settings.setDevMode(it); if (it) Progress.enterDev() else Progress.leaveDev(); devChanged()
+                Settings.setDevMode(it); if (it) { Progress.enterDev(); Progress.stockDev() } else Progress.leaveDev(); devChanged()
             },
             row(tile(R.drawable.ic_sections, Theme.MUTED), activity.getString(R.string.cd_sections), chevron(), dp(22f), dp(22f)).apply {
                 contentDescription = activity.getString(R.string.cd_sections)

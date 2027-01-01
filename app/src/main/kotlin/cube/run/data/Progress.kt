@@ -426,10 +426,33 @@ object Progress {
     // ---- dev mode: an unlimited bank while it is on, the real one back when it is off (or on the next launch)
     private const val DEV_BANK = "bank_before_dev"
 
+    private const val DEV_COINS = 9_999_999
+    /** Below this the dev bank fills up again, so a long session of offerings and boxes never runs dry. */
+    private const val DEV_REFILL_BELOW = 1_000_000
+    const val DEV_BUBBLES = 50
+
     @Synchronized fun enterDev() {
         if (prefs.contains(DEV_BANK)) return
-        prefs.edit().putInt(DEV_BANK, coins).putInt("coins", 9_999_999).apply()
-        coins = 9_999_999
+        prefs.edit().putInt(DEV_BANK, coins).putInt("coins", DEV_COINS).apply()
+        coins = DEV_COINS
+    }
+
+    /**
+     * Switching dev mode on by hand: bubbles topped up to [DEV_BUBBLES] and every achievement
+     * earned and unlocked, so each card can be claimed and tried. Earned quietly: no popups.
+     */
+    @Synchronized fun stockDev() {
+        if (!Settings.devMode || !::prefs.isInitialized) return
+        if (bubbles < DEV_BUBBLES) {
+            bubbles = DEV_BUBBLES
+            prefs.edit().putInt("bubbles", bubbles).apply()
+            recordBubbles()
+        }
+        if (!achievementsUnlocked) {
+            achievementsUnlocked = true
+            prefs.edit().putBoolean("achievements_unlocked", true).apply()
+        }
+        Achievements.earnAll()
     }
 
     @Synchronized fun leaveDev() {
@@ -524,13 +547,20 @@ object Progress {
     }
 
     private fun spend(n: Int): Boolean {
-        if (n < 0 || n > coins) return false
+        if (n < 0) return false
+        val devBank = prefs.contains(DEV_BANK)
+        if (devBank && n > coins) coins = maxOf(DEV_COINS, n) // dev mode never runs out, even for a price beyond the bank
+        if (n > coins) return false
         coins -= n
         Stats.add(Stats.COINS_SPENT, n.toLong())
         prefs.edit().putInt("coins", coins).apply()
         if (n > 0) {
             shopSpendSerial++
             if (coins == 0) bestMetric("bankrupt", 1)
+        }
+        if (devBank && coins < DEV_REFILL_BELOW) {
+            coins = DEV_COINS
+            prefs.edit().putInt("coins", coins).apply()
         }
         return true
     }
