@@ -2,7 +2,6 @@
 <resources>
     <string name="stats_title">סטטיסטיקה</string>
     <string name="stats_runs">ריצות</string>
-    <string name="stats_best">שיא</string>
     <string name="stats_score">סך הנקודות</string>
     <string name="stats_time">זמן משחק</string>
     <string name="stats_distance">מרחק</string>

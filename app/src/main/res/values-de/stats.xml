@@ -2,7 +2,6 @@
 <resources>
     <string name="stats_title">Statistik</string>
     <string name="stats_runs">Läufe</string>
-    <string name="stats_best">Rekord</string>
     <string name="stats_score">Punkte gesamt</string>
     <string name="stats_time">Spielzeit</string>
     <string name="stats_distance">Strecke</string>
