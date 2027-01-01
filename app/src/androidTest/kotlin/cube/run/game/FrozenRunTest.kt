@@ -173,6 +173,9 @@ class FrozenRunTest {
             // checks contacts), as it would have died here: such a moment is played on and taken again.
             for (attempt in 1..6) {
                 waitFor("a moment clear of obstacles", 60) { SystemClock.uptimeMillis() - lastHit > 700 }
+                // A kept run comes back without the start's warp, so the moment is taken once it has faded.
+                gl { game -> (field(game, "startWarp").get(game) as StartWarp).reset() }
+                SystemClock.sleep(300)
                 gl { before(it) }
                 SystemClock.sleep(beforeMs)
                 main { hud(host()).pause(animate = false) }

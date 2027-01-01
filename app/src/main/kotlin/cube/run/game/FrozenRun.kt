@@ -308,8 +308,7 @@ object FrozenRun {
                 K_SHORT -> o.int(f.getShort(obj).toInt())
                 K_BYTE -> o.byte(f.getByte(obj).toInt())
                 K_CHAR -> o.int(f.getChar(obj).code)
-                // A `by lazy` property is kept as its value (built now if it has not been yet).
-                else -> f.get(obj).let { v -> writeAny(w, if (v is Lazy<*>) v.value else v, if (w.tracing) path + "." + f.name else path) }
+                else -> writeAny(w, f.get(obj), if (w.tracing) path + "." + f.name else path)
             }
         }
     }
@@ -461,10 +460,7 @@ object FrozenRun {
                 K_BYTE -> f.setByte(obj, i0.byte().toByte())
                 K_CHAR -> f.setChar(obj, i0.int().toChar())
                 else -> {
-                    val held = f.get(obj)
-                    // A `by lazy` property is restored into its live value; the delegate itself stays.
-                    if (held is Lazy<*>) { readAny(r, held.value); continue }
-                    val current = held
+                    val current = f.get(obj)
                     val v = readAny(r, current)
                     if (v !== SKIPPED && v !== current) f.set(obj, v)
                 }

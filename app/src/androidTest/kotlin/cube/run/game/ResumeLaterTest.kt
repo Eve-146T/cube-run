@@ -260,7 +260,7 @@ class ResumeLaterTest {
             assertNotNull("The damaged image was refused", FrozenRun.lastRefusal)
             gl { game ->
                 assertEquals(Bonus.SPACE, field(game, "bonus").getInt(game))
-                assertEquals(4242, value<SpaceWorld>(game, "space").trip!!.seed)
+                assertEquals(4242, game.space.trip!!.seed)
                 assertEquals(Bonus.SPACE, value<cube.run.game.track.Track>(game, "track").bonus)
                 assertEquals(600, game.session.score)
             }
