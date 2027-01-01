@@ -38,6 +38,8 @@ class GiftStage(private val game: Gdx3DGame) {
     private var autoOpen = false
     private var t = 0f
     private var yaw = 0f
+    /** The sunburst's turn, stepped by its speed each frame: speed × the clock would whip round as the speed changes. */
+    private var rayAngle = 0f
     private var drop = 0f          // extra height while a fresh box falls in
     private var dropV = 0f
     private var glow = 0f
@@ -87,6 +89,7 @@ class GiftStage(private val game: Gdx3DGame) {
                 if (autoOpen) { autoOpen = false; shake() }
             }
         }
+        rayAngle = (rayAngle + dt * (12f + 14f * rayOpen())) % 360f
         when (phase) {
             IDLE -> {
                 yaw += 35f * dt
@@ -166,6 +169,9 @@ class GiftStage(private val game: Gdx3DGame) {
         }
     }
 
+    /** 0 while the box waits, rising to 1 as it opens: the rays take the prize's colour and speed up. */
+    private fun rayOpen(): Float = if (phase == OPENED) min(1f, t * 3f) else 0f
+
     /** Stage camera: close, slightly above, looking at the box. */
     fun aimCamera(cam: PerspectiveCamera) {
         cam.position.set(0f, 2.6f, 7.6f)
@@ -189,11 +195,11 @@ class GiftStage(private val game: Gdx3DGame) {
     /** The one sunburst behind the box: a quiet violet while it waits, the reward's colour once it is open — centred on the box / prize as seen on screen. */
     fun renderShapes(shapes: ShapeRenderer, time: Float) {
         val open = phase == OPENED
-        val g = if (open) min(1f, t * 3f) else 0f
+        val g = rayOpen()
         val y = if (open) prizeY(time) else boxY + drop + 0.2f
         hsvInto(tmpCol, 268f, 0.5f, 0.75f)
         tmpCol.lerp(rayCol, g)
-        game.sunburstBehind(shapes, 0f, y, 0f, 3f, 9f + 3f * g, 12, time * (12f + 14f * g), tmpCol, 0.3f + 0.15f * g, 0.5f)
+        game.sunburstBehind(shapes, 0f, y, 0f, 3f, 9f + 3f * g, 12, rayAngle, tmpCol, 0.3f + 0.15f * g, 0.5f)
     }
 
     /** The bubble prize (or bubble-skin prize) where the box was. */
