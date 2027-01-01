@@ -474,7 +474,7 @@ class RunOverFlow(
             boxRack = LinearLayout(activity).apply { // one icon per box; opened ones go quiet
                 orientation = LinearLayout.HORIZONTAL
                 clipChildren = false; clipToPadding = false
-                for (i in 0 until boxes) addView(ImageView(activity).apply { setImageDrawable(BoxIcon()) }, LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginStart = dp(3f); marginEnd = dp(3f) })
+                for (i in 0 until boxes) addView(ImageView(activity).apply { setImageDrawable(GiftIcon()) }, LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginStart = dp(3f); marginEnd = dp(3f) })
             }
             addView(android.widget.HorizontalScrollView(activity).apply {
                 isHorizontalScrollBarEnabled = false

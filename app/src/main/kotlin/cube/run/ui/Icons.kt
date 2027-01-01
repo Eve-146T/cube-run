@@ -66,25 +66,42 @@ class BubbleIcon(private val color: Int = Theme.CYAN) : Icon() {
     }
 }
 
-/** A gift box: a purple cube with a gold ribbon. */
-class BoxIcon(private val color: Int = Theme.GRAPE) : Icon() {
+/**
+ * A mystery box, as the game's gift: a grape box under a wider lid, a gold ribbon and a fat
+ * two-loop bow, dropped on its darker lip, with one gloss stroke. Beside text and in the HUD.
+ */
+class GiftIcon(private val color: Int = Theme.GRAPE) : Icon() {
     override fun draw(canvas: Canvas) {
-        val b = bounds
-        val s = min(b.width(), b.height()).toFloat()
-        val x0 = b.exactCenterX() - s / 2f; val y0 = b.exactCenterY() - s / 2f
-        val r = s * 0.18f
+        val s = min(bounds.width(), bounds.height()) / 48f
+        canvas.save(); canvas.translate(bounds.exactCenterX() - 24f * s, bounds.exactCenterY() - 24f * s); canvas.scale(s, s)
         paint.style = Paint.Style.FILL
-        paint.color = Theme.darken(color, 0.3f)
-        rect.set(x0, y0 + s * 0.12f, x0 + s, y0 + s)
-        canvas.drawRoundRect(rect, r, r, paint)
-        paint.color = color
-        rect.set(x0, y0 + s * 0.05f, x0 + s, y0 + s * 0.92f)
-        canvas.drawRoundRect(rect, r, r, paint)
-        paint.color = Theme.GOLD
-        canvas.drawRect(x0 + s * 0.4f, y0 + s * 0.05f, x0 + s * 0.6f, y0 + s * 0.92f, paint)
-        canvas.drawRect(x0, y0 + s * 0.38f, x0 + s, y0 + s * 0.56f, paint)
-        paint.color = Theme.lighten(Theme.GOLD, 0.3f)
-        canvas.drawCircle(x0 + s * 0.5f, y0 + s * 0.12f, s * 0.12f, paint)
+        val lip = Theme.darken(color, 0.35f); val lipGold = Theme.darken(Theme.GOLD, 0.35f)
+        shape(canvas, 2.5f, lip, lip, lipGold)
+        shape(canvas, 0f, Theme.lighten(color, 0.18f), color, Theme.GOLD)
+        paint.color = Theme.darken(Theme.GOLD, 0.25f) // the loops' holes
+        loop(canvas, -1f, 13.5f, 9.5f, 20.5f, 13f)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 2.6f; paint.strokeCap = Paint.Cap.ROUND
+        paint.color = Theme.alpha(Theme.WHITE, 210)
+        canvas.drawLine(7f, 18f, 14f, 18f, paint)
+        paint.style = Paint.Style.FILL
+        canvas.restore()
+    }
+
+    private fun shape(canvas: Canvas, dy: Float, lid: Int, body: Int, gold: Int) {
+        paint.color = body; canvas.drawRoundRect(5f, 21f + dy, 43f, 46f + dy, 5f, 5f, paint)
+        paint.color = lid; canvas.drawRoundRect(2f, 14f + dy, 46f, 25f + dy, 4.5f, 4.5f, paint)
+        paint.color = gold
+        canvas.drawRect(20.5f, 14f + dy, 27.5f, 43f + dy, paint)
+        canvas.drawRoundRect(20.5f, 40f + dy, 27.5f, 46f + dy, 2f, 2f, paint)
+        loop(canvas, dy, 7f, 4f, 25f, 16f)
+        canvas.drawCircle(24f, 14f + dy, 5f, paint)
+    }
+
+    /** Both bow loops, tipped out from the knot; a negative [dy] means the holes (no drop). */
+    private fun loop(canvas: Canvas, dy: Float, l: Float, t: Float, r: Float, b: Float) {
+        val d = if (dy < 0f) 0f else dy
+        canvas.save(); canvas.rotate(-28f, 24f, 14f + d); canvas.drawOval(l, t + d, r, b + d, paint); canvas.restore()
+        canvas.save(); canvas.rotate(28f, 24f, 14f + d); canvas.drawOval(48f - r, t + d, 48f - l, b + d, paint); canvas.restore()
     }
 }
 
