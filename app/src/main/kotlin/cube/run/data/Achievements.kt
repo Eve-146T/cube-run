@@ -156,14 +156,6 @@ object Achievements {
         }
         edit?.apply()
     }
-    /** Dev mode: every achievement on offer earned to its last tier, claims waiting as usual, without a popup each. */
-    @Synchronized internal fun earnAll() {
-        if (!::prefs.isInitialized) return
-        val edit = prefs.edit()
-        for (definition in all) edit.putInt(definition.earnedKey, definition.thresholds.size)
-        edit.apply()
-        pending.clear()
-    }
     @Synchronized fun drainUnlocks(): List<Unlock> = pending.values.toList().also { pending.clear() }
     @Synchronized fun clearUnlocks() { pending.clear() }
 }

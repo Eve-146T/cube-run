@@ -270,8 +270,8 @@ and saved scores, then refreshes the shop and menu immediately. Sound, haptics,
 sensitivity, and dev mode are retained. The previous bank saved when entering dev
 mode is cleared too, so disabling dev cannot resurrect the deleted balance.
 The green achievement-unlocked status is read-only and has no press animation.
-Switching dev mode on unlocks achievements for free and earns every tier of every achievement on
-offer, secrets included, without popups; the CLAIMs then wait on the page as usual.
+Switching dev mode on unlocks the achievements for free, exactly as buying them would: progress
+already made is awarded quietly, and everything else is earned as usual.
 Achievement tracking, notifications and claims also work in dev mode. Permanent
 claim payouts are added to the saved real bank as well as the temporary dev bank,
 so turning dev off cannot erase a collected reward. Dev bypasses only the void's

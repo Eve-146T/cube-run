@@ -438,8 +438,8 @@ object Progress {
     }
 
     /**
-     * Switching dev mode on by hand: bubbles topped up to [DEV_BUBBLES] and every achievement
-     * earned and unlocked, so each card can be claimed and tried. Earned quietly: no popups.
+     * Switching dev mode on by hand: bubbles topped up to [DEV_BUBBLES] and the achievements
+     * unlocked as if bought, for free. Progress already made is awarded quietly, as after a purchase.
      */
     @Synchronized fun stockDev() {
         if (!Settings.devMode || !::prefs.isInitialized) return
@@ -451,8 +451,8 @@ object Progress {
         if (!achievementsUnlocked) {
             achievementsUnlocked = true
             prefs.edit().putBoolean("achievements_unlocked", true).apply()
+            Achievements.evaluate(false)
         }
-        Achievements.earnAll()
     }
 
     @Synchronized fun leaveDev() {

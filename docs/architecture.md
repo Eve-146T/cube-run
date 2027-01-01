@@ -108,7 +108,7 @@ again whenever a purchase leaves it under a million, or meets a price beyond it)
 included), a bubble on a double tap even with none in stock, and an END RUN
 button on the pause card so the results and box stage can be reached from any
 run. Switching it on (the Settings toggle or `--ez dev true`) also tops the bubble stock up to 50
-and unlocks achievements with every one of them earned, quietly, their claims waiting
+and unlocks the achievements as if they had been bought in the shop, without charging
 (`Progress.stockDev`); both outlast dev mode, like any save change. The section explorer loops one section;
 on its own it lays no pickups.
 

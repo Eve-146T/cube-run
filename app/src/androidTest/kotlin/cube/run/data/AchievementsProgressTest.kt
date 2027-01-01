@@ -461,21 +461,21 @@ class AchievementsProgressTest {
         assertEquals(80, Progress.coins)
     }
 
-    @Test fun switchingDevOnStocksBubblesAndEarnsEveryAchievementQuietly() {
-        seed("coins" to 80, "bubbles" to 7)
-        Settings.setDevMode(true); Progress.enterDev(); Progress.stockDev()
+    @Test fun switchingDevOnStocksBubblesAndUnlocksAchievementsAsIfBought() {
+        seed("coins" to 80, "bubbles" to 7, "achievement_best_score" to 600)
+        Settings.setDevMode(true); Progress.enterDev()
+        val bank = Progress.coins
+        Progress.stockDev()
         assertEquals(Progress.DEV_BUBBLES, Progress.bubbles)
         assertTrue(Progress.achievementsUnlocked)
-        for (snapshot in Achievements.snapshot()) {
-            assertEquals(snapshot.definition.id, snapshot.definition.thresholds.size, snapshot.earnedTiers)
-            assertEquals(snapshot.definition.id, 0, snapshot.claimedTiers)
-        }
-        assertTrue("No flood of popups", Achievements.drainUnlocks().isEmpty())
-        assertEquals(250, Achievements.claim("runner"))
+        assertEquals("Unlocked without charging", bank, Progress.coins)
+        assertEquals("Existing progress awarded, as after a purchase", 1, state("runner").earnedTiers)
+        assertTrue("Nothing else is earned", Achievements.snapshot().filter { it.definition.id != "runner" }
+            .all { it.earnedTiers == 0 })
+        assertTrue("Quietly: no popups", Achievements.drainUnlocks().isEmpty())
         Settings.setDevMode(false); Progress.leaveDev(); Progress.init(context)
-        assertEquals(330, Progress.coins)
+        assertEquals(80, Progress.coins)
         assertTrue(Progress.achievementsUnlocked)
-        assertEquals(1, state("runner").claimedTiers)
     }
 
     @Test fun devStockNeverTakesBubblesAway() {
