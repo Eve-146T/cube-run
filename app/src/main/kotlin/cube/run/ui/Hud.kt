@@ -198,9 +198,9 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
             if (runStarted) {
                 if (runOver == null && pauseSheet == null) achievementToast.enqueue(Achievements.drainUnlocks())
             } else {
-                // Menus: a purchase, a claimable toggle, a wardrobe unlock. Not over the launch shot
-                // or the void's show, whose awards wait until it is over.
-                val shown = !opening && !menuHeld && voidPurchase == null
+                // Menus: a purchase, a haptics toggle, a wardrobe unlock. Not over the launch shot,
+                // a restart's pause card or the void's show: their awards wait until they are over.
+                val shown = !opening && !menuHeld && voidPurchase == null && pauseSheet == null && restartBlocker == null
                 achievementToast.setMenuActive(shown)
                 if (shown) achievementToast.enqueue(Achievements.drainUnlocks())
             }
