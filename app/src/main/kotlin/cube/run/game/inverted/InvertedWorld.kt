@@ -157,7 +157,7 @@ class InvertedWorld(private val game: Gdx3DGame) {
 
     /**
      * The gates: a ring of blocks rolling round the road for a headstand (and unrolling the
-     * other way to end it), two chevrons sliding through each other for the mirror.
+     * other way to end it), a plain frame of blocks for the mirror.
      */
     fun renderGates(track: Track, time: Float) {
         val rows = track.rows
@@ -175,21 +175,11 @@ class InvertedWorld(private val game: Gdx3DGame) {
                     }
                 }
                 else -> {
-                    val slide = sin(time * 2.4f) * 1.2f
-                    chevron(-slide, r.z, -1f, gateA, fog, p)
-                    chevron(slide, r.z, 1f, gateB, fog, p)
+                    game.worldBox(0f, 3.35f, r.z, 6.55f, 0.35f, 0.35f, gateB, fog, p)
                     game.worldBox(-3.1f, 1.6f, r.z, 0.35f, 3.2f, 0.35f, gateA, fog, p)
                     game.worldBox(3.1f, 1.6f, r.z, 0.35f, 3.2f, 0.35f, gateA, fog, p)
                 }
             }
-        }
-    }
-
-    /** A chevron of blocks pointing [dir] (−1 left), floating over the road. */
-    private fun chevron(x: Float, z: Float, dir: Float, col: Color, fog: Float, p: Float) {
-        for (k in -3..3) {
-            val dx = dir * (1.2f - abs(k) * 0.4f)
-            game.worldBox(x + dx, 2.6f + k * 0.35f, z, 0.34f, 0.34f, 0.34f, col, fog, p)
         }
     }
 }
