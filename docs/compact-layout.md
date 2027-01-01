@@ -21,6 +21,8 @@ and calls `onCompactChanged` when a live resize crosses it.
   for the cube. Below 360 dp (a third of a phone) the dots go, the button is less tall and the
   arrows flank the button instead of the name.
 - Achievements: the title joins the back button's row, no trophy hero.
+- Stats: the same bento grid; below the height its rows need, each row keeps its minimum and the grid
+  scrolls, fading out under the title row.
 - Pause: essential actions (below 320 dp: RESUME, then RESTART and MENU in one row), a window-constrained card, and scrolling when text
   or window height requires it. Sound and haptics remain in the main menu.
 - Results: the cube and its sunburst above a smaller score and a one-line coin total;
