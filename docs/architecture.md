@@ -185,7 +185,9 @@ sunburst) over a butter sheet of white cards; the cards scroll inside the
 sheet, never over the cube. A card's buy button
 runs along its bottom and carries its level bar or stock rack. It pays
 where you tapped (`ui.PayFx`), following the button if you scroll while paying;
-new purchases wait for payment to finish. It then asks the stage for a demo
+new purchases wait for payment to finish. Bubbles and second winds don't: each tap buys one and
+flies its own coins, each landing chimes, flashes the card, restarts the demo and counts the
+stock up in place, and the list is rebuilt once the last has landed (`ShopView.quickPay`). It then asks the stage for a demo
 (`Stage.demoRequests` → `game.stage.Demos`): the bubble inflates around
 the cube, coins spiral into it, a twin splits off and slams back, it lifts
 on a jet of flame, fire streams off its back, gold rains, a portal ring

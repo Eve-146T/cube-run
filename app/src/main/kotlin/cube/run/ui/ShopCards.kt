@@ -39,10 +39,14 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
     val cards = HashMap<String, View>()
     val bars = HashMap<String, SegmentBar>()
     val values = HashMap<String, View>()
+    /** Stock cards' racks, their slot count and the colour an empty slot takes, by item key. */
+    private val racks = HashMap<String, ViewGroup>()
+    private val rackSlots = HashMap<String, Int>()
+    private val troughs = HashMap<String, Int>()
 
     private fun dp(v: Float) = kit.dp(v)
 
-    fun clear() { cards.clear(); bars.clear(); values.clear() }
+    fun clear() { cards.clear(); bars.clear(); values.clear(); racks.clear(); rackSlots.clear(); troughs.clear() }
 
     /** The sliding panel reuses one texture until navigation has settled. */
     fun holdNavigationSnapshot(hold: Boolean) {
@@ -60,7 +64,7 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
 
     /** Something you keep a stock of: the count, and a rack that fills up on the buy button. */
     fun stock(key: String, name: String, count: Int, slots: Int, rackIcon: () -> Drawable, offer: Offer?): View {
-        val lit = if (count == 0) 0 else ((count - 1) % slots) + 1
+        val lit = lit(count, slots)
         val rack = object : LinearLayout(activity) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 // The price keeps its room; shrink the whole rack evenly in a narrow pane.
@@ -77,7 +81,22 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, LinearLayout.LayoutParams(dp(26f), dp(26f)).apply { if (i > 0) marginStart = dp(4f) })
         }
+        racks[key] = rack; rackSlots[key] = slots
         return card(key, name, value(key, "×$count", null), bottom(key, rack, offer))
+    }
+
+    private fun lit(count: Int, slots: Int) = if (count == 0) 0 else ((count - 1) % slots) + 1
+
+    /** A quick repeat buy landed: the stock card shows [count] in place, with no rebuild under the taps still paying. */
+    fun restock(key: String, count: Int) {
+        (values[key] as? TextView)?.text = value(key, "×$count", null).text
+        val rack = racks[key] ?: return
+        val lit = lit(count, rackSlots[key] ?: return)
+        val trough = troughs[key] ?: TROUGH
+        for (i in 0 until rack.childCount) (rack.getChildAt(i) as? ImageView)?.let { slot ->
+            if (i < lit) { slot.tag = null; slot.clearColorFilter() }
+            else { slot.tag = EMPTY; slot.setColorFilter(trough, android.graphics.PorterDuff.Mode.SRC_IN) }
+        }
     }
 
     /** A level you buy up: "now → NEXT", and the level bar on the buy button. */
@@ -184,6 +203,7 @@ internal class ShopCards(private val activity: Activity, private val kit: UiKit)
         val bar = main as? SegmentBar
         // An empty rack slot is the item's shape in the trough colour, like an empty bar segment.
         fun empty(trough: Int) = (main as? ViewGroup)?.let { rack ->
+            troughs[key] = trough
             for (i in 0 until rack.childCount) (rack.getChildAt(i) as? ImageView)?.takeIf { it.tag == EMPTY }
                 ?.setColorFilter(trough, android.graphics.PorterDuff.Mode.SRC_IN)
         }
