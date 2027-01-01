@@ -2,5 +2,6 @@
 <resources>
     <string-array name="update_notes">
         <item>inverted | עולם חדש: הפוך | הכול ךופה!!</item>
+        <item>nervous_tic | להמשיך אחר כך | עצרו, הקישו על להמשיך אחר כך והאפליקציה תיסגר. פתחו אותה שוב והריצה שלכם תחכה בדיוק איפה שעזבתם, אפילו באמצע קפיצה.</item>
     </string-array>
 </resources>

@@ -12,5 +12,6 @@
     <string name="update_notes_for" translatable="false">2.9-beta1</string>
     <string-array name="update_notes">
         <item>inverted | New world: Inverted | EVERYTHING IS DETREVNI!!</item>
+        <item>nervous_tic | Resume later | Pause, tap RESUME LATER and the app closes. Open it again and your run is right where you left it, mid-jump and all.</item>
     </string-array>
 </resources>
