@@ -2,6 +2,7 @@ package cube.run.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -15,7 +16,6 @@ import android.widget.TextView
 import cube.run.R
 import cube.run.data.Progress
 import cube.run.data.Stats
-import java.text.NumberFormat
 
 /**
  * Lifetime stats as a bento grid of candy tiles. The total score runs across the top, the
@@ -35,7 +35,8 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
         HERO(100f, 60f, 44, 15), HEADLINE(82f, 40f, 30, 13), SMALL(62f, 24f, 22, 11)
     }
 
-    private class Entry(val icon: String, val label: Int, val value: String, val span: Int = 1)
+    /** [tint] picks a small tile's pastel when its picture's own colour would repeat a neighbour's or melt into the backdrop. */
+    private class Entry(val icon: String, val label: Int, val value: String, val span: Int = 1, val tint: Int? = null, val art: Drawable? = null)
 
     init {
         setBackgroundColor(BACKDROP)
@@ -56,17 +57,27 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
                 if (grid.childCount > 0) topMargin = dp(GAP)
             })
         }
-        content.addView(ScrollView(activity).apply {
+        content.addView(object : ScrollView(activity) {
+            override fun dispatchDraw(canvas: Canvas) {
+                // The page leaves its children unclipped: tiles must stop below the title row.
+                val saved = canvas.save()
+                canvas.clipRect(0, scrollY, width, scrollY + height)
+                super.dispatchDraw(canvas)
+                canvas.restoreToCount(saved)
+            }
+        }.apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             overScrollMode = OVER_SCROLL_NEVER
-            clipChildren = false
+            // Tiles slip away under the title row softly instead of being cut off on a hard line.
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(18f))
             addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     private fun rows(): List<Pair<Tier, List<Entry>>> = listOf(
-        Tier.HERO to listOf(Entry("exactly_67", R.string.stats_score, whole(Stats[Stats.SCORE]), span = 3)),
+        Tier.HERO to listOf(Entry("exactly_67", R.string.stats_score, whole(Stats[Stats.SCORE]), span = 3, art = StarIcon())),
         Tier.HEADLINE to listOf(
             Entry("insomniac", R.string.stats_time, time(Stats[Stats.PLAY_SECONDS]), span = 2),
             Entry("runner", R.string.stats_runs, big(Progress.runs.toLong())),
@@ -76,24 +87,24 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
             Entry("long_hauler", R.string.stats_distance, distance(Progress.metric("long_hauler").toLong()), span = 2),
         ),
         Tier.SMALL to listOf(
-            Entry("bounces", R.string.stats_jumps, big(Stats[Stats.JUMPS])),
-            Entry("pile_driver", R.string.stats_slams, big(Stats[Stats.SLAMS])),
-            Entry("stage_fright", R.string.stats_rolls, big(Stats[Stats.ROLLS])),
+            Entry("bounces", R.string.stats_jumps, big(Stats[Stats.JUMPS]), tint = Theme.YELLOW),
+            Entry("pile_driver", R.string.stats_slams, big(Stats[Stats.SLAMS]), tint = Theme.PINK),
+            Entry("stage_fright", R.string.stats_rolls, big(Stats[Stats.ROLLS]), tint = Theme.MINT),
         ),
         Tier.SMALL to listOf(
-            Entry("near_miss", R.string.stats_near_misses, big(Progress.metric("near_miss").toLong())),
-            Entry("bubble_popper", R.string.stats_bubble_saves, big(Stats[Stats.BUBBLE_SAVES])),
-            Entry("icarus", R.string.stats_second_winds, big(Stats[Stats.SECOND_WINDS])),
+            Entry("near_miss", R.string.stats_near_misses, big(Progress.metric("near_miss").toLong()), tint = Theme.ORANGE),
+            Entry("bubble_popper", R.string.stats_bubble_saves, big(Stats[Stats.BUBBLE_SAVES]), tint = Theme.GRAPE),
+            Entry("icarus", R.string.stats_second_winds, big(Stats[Stats.SECOND_WINDS]), tint = Theme.LIME),
         ),
         Tier.SMALL to listOf(
-            Entry("powerups", R.string.stats_powerups, big(Progress.totalPowerups.toLong())),
-            Entry("boxes", R.string.stats_boxes, big(Progress.boxesOpened.toLong())),
-            Entry("just_browsing", R.string.stats_spent, big(Stats[Stats.COINS_SPENT])),
+            Entry("powerups", R.string.stats_powerups, big(Progress.totalPowerups.toLong()), tint = Theme.PINK),
+            Entry("boxes", R.string.stats_boxes, big(Progress.boxesOpened.toLong()), tint = Theme.MINT),
+            Entry("just_browsing", R.string.stats_spent, big(Stats[Stats.COINS_SPENT]), tint = Theme.YELLOW),
         ),
         Tier.SMALL to listOf(
-            Entry("house_loses", R.string.stats_jackpots, big(Stats[Stats.JACKPOTS])),
-            Entry("globetrotter", R.string.stats_portals, big(Stats[Stats.PORTALS])),
-            Entry("juggernaut", R.string.stats_crashes, big(Stats[Stats.CRASHES])),
+            Entry("house_loses", R.string.stats_jackpots, big(Stats[Stats.JACKPOTS]), tint = Theme.GRAPE),
+            Entry("globetrotter", R.string.stats_portals, big(Stats[Stats.PORTALS]), tint = Theme.ORANGE),
+            Entry("juggernaut", R.string.stats_crashes, big(Stats[Stats.CRASHES]), tint = Theme.PINK),
         ),
     )
 
@@ -105,10 +116,11 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
     private fun tile(entry: Entry, tier: Tier): LinearLayout = LinearLayout(context).apply {
         val accent = AchievementCards.accent(entry.icon)
         val bold = tier != Tier.SMALL
-        val face = if (bold) accent else Theme.lighten(accent, .8f)
+        val tint = entry.tint ?: accent
+        val face = if (bold) accent else Theme.lighten(tint, .8f)
         val ink = if (bold) Theme.onColor(face) else Theme.INK
-        val soft = if (bold) Theme.alpha(ink, 215) else Theme.darken(accent, .4f)
-        background = slab(face, if (bold) Theme.darken(accent, .24f) else Theme.lerp(accent, face, .45f), if (tier == Tier.HERO) 26f else 20f)
+        val soft = if (bold) Theme.alpha(ink, 215) else Theme.darken(tint, .45f)
+        background = slab(face, if (bold) Theme.darken(accent, .24f) else Theme.lerp(tint, face, .45f), if (tier == Tier.HERO) 26f else 20f)
         val pad = dp(if (tier == Tier.SMALL) 8f else 12f)
         setPaddingRelative(pad, dp(4f), pad, dp(4f) + kit.CARD_LIP)
         clipChildren = false; clipToPadding = false
@@ -118,7 +130,7 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
         setOnClickListener { Pokes.press(this) }
 
         val picture = ImageView(context).apply {
-            setImageDrawable(if (bold) achievementIcon(entry.icon) else AchievementTile(entry.icon, accent))
+            setImageDrawable(entry.art ?: if (bold) achievementIcon(entry.icon) else AchievementTile(entry.icon, accent))
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val number = fit(kit.text(entry.value, tier.numberSp.toFloat(), ink, 700, Gravity.START or Gravity.CENTER_VERTICAL), tier.numberSp / 2, tier.numberSp)
@@ -135,6 +147,16 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
                 addView(number, LinearLayout.LayoutParams(-1, numberHeight))
                 addView(word, LinearLayout.LayoutParams(-1, wordHeight))
             }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(if (tier == Tier.HERO) 14f else 10f) })
+        } else if (bold) {
+            // Too narrow for the picture beside a big number: the word and the picture share the top line.
+            orientation = LinearLayout.VERTICAL
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(word, LinearLayout.LayoutParams(0, wordHeight, 1f))
+                addView(picture, LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginStart = dp(4f) })
+            }, LinearLayout.LayoutParams(-1, -2))
+            addView(number, LinearLayout.LayoutParams(-1, numberHeight).apply { topMargin = dp(2f) })
         } else {
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(context).apply {
@@ -143,7 +165,7 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
                 addView(picture, LinearLayout.LayoutParams(icon, icon))
                 addView(number, LinearLayout.LayoutParams(0, numberHeight, 1f).apply { marginStart = dp(6f) })
             }, LinearLayout.LayoutParams(-1, -2))
-            addView(word, LinearLayout.LayoutParams(-1, wordHeight).apply { topMargin = dp(if (bold) 6f else 3f) })
+            addView(word, LinearLayout.LayoutParams(-1, wordHeight).apply { topMargin = dp(3f) })
         }
     }
 
@@ -164,8 +186,11 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
         /** The page's own flat backdrop: Settings' blue, as Stats opens from there. */
         const val BACKDROP = Theme.SETTINGS_BLUE
 
-        /** The hero has room for every digit: 1,234,567 in the reader's grouping. */
-        fun whole(n: Long): String = NumberFormat.getIntegerInstance().format(n)
+        /**
+         * The hero has room for every digit, grouped by narrow spaces (48 213 977): a comma or a
+         * dot would read as the decimal point next to the small tiles' 1.52M in some languages.
+         */
+        fun whole(n: Long): String = String.format(java.util.Locale.ROOT, "%,d", n).replace(',', '\u202F')
 
         /** 987, 12.3K, 4.56M: big enough to read at a glance. */
         fun big(n: Long): String = when {
