@@ -113,7 +113,7 @@ to zero, so an empty new account does not qualify.
 
 Four challenges came from issue #73 and after. Icarus (Toxic cube, 2,000) is a death to a green
 coin while flying the jetpack; poison is the only way to die in the air, and other cubes never count.
-Poltergeist (Ghost cube, 2,000) counts every obstacle the Ghost slips through across runs, one a run,
+Poltergeist (Ghost cube, 2,000) counts every obstacle the Ghost slips through (three a run) across runs,
 up to 100. Juggernaut (2,500) counts the solid obstacles a bubble or a second wind shatters in one
 run, the row you hit and everything in the breather zone ahead; platforms, pads and the jackpot's
 shockwave do not count. A survey that keeps a bubble up and rams the first thing in its lane, with

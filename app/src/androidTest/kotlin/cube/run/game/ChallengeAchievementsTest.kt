@@ -57,15 +57,21 @@ class ChallengeAchievementsTest {
         run.frames(40)
         assertFalse("The Ghost slipped through", run.read<Boolean>("dead"))
         assertEquals(1, Progress.metric("poltergeist"))
+        repeat(Skins.PHASES_PER_RUN - 1) {
+            run.rows(listOf(Row(-6f, arrayListOf(pillar()))))
+            run.frames(40)
+            assertFalse("Three slips a run", run.read<Boolean>("dead"))
+        }
+        assertEquals(Skins.PHASES_PER_RUN, Progress.metric("poltergeist"))
         run.rows(listOf(Row(-6f, arrayListOf(pillar()))))
         run.frames(40)
-        assertTrue("One phase per run", run.read<Boolean>("dead"))
-        assertEquals(1, Progress.metric("poltergeist"))
+        assertTrue("No fourth slip", run.read<Boolean>("dead"))
+        assertEquals(Skins.PHASES_PER_RUN, Progress.metric("poltergeist"))
         run.restart()
         run.rows(listOf(Row(-6f, arrayListOf(pillar()))))
         run.frames(40)
-        assertEquals("Lifetime count", 2, Progress.metric("poltergeist"))
-        Progress.addMetric("poltergeist", 98)
+        assertEquals("Lifetime count", Skins.PHASES_PER_RUN + 1, Progress.metric("poltergeist"))
+        Progress.addMetric("poltergeist", 100 - Skins.PHASES_PER_RUN - 1)
         assertEquals(1, earned("poltergeist"))
     }
 

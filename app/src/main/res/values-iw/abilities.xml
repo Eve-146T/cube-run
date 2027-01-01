@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="game_gambler">מהמר</string><string name="game_cloud">ענן</string><string name="game_black_void">חלל שחור</string><string name="game_event_horizon">אופק האירועים</string><string name="game_afterimage">תמונת רפאים</string>
-    <string name="ability_phase_detail">מעבר דרך מכשול אחד בכל ריצה!</string><string name="ability_speed_detail" formatted="false">הקובייה שלך רצה מהר יותר ב־30%!</string>
+    <string name="ability_phase_detail">מעבר דרך שלושה מכשולים בכל ריצה!</string><string name="ability_speed_detail" formatted="false">הקובייה שלך רצה מהר יותר ב־30%!</string>
     <string name="ability_bubble_saver_detail" formatted="false">סיכוי של 55% לשמור את הבועה בזמן השימוש!</string>
     <string name="ability_midas">הבוהן הקטנה של מידאס</string><string name="ability_midas_detail" formatted="false">ערך המטבעות שנאספו גבוה ב־40%!</string>
     <string name="ability_zappy">ברק</string><string name="ability_zappy_detail">השתגרות בין נתיבים כהרף עין!</string>

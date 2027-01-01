@@ -87,7 +87,7 @@
     <string name="game_bubble">Blase</string>
     <string name="game_trail">SPUR</string>
     <string name="game_phase">Phasensprung</string>
-    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">Durchquere ein Hindernis pro Lauf, ohne Schaden zu nehmen.</string>
+    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">Durchquere drei Hindernisse pro Lauf, ohne Schaden zu nehmen.</string>
     <string name="game_1_run">1 / LAUF</string>
     <string name="game_speed">Tempo</string>
     <string name="game_makes_you_30_faster" formatted="false">Macht dich 30 % schneller.</string>

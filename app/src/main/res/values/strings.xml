@@ -109,7 +109,7 @@
     <string name="game_bubble">Bubble</string>
     <string name="game_trail">TRAIL</string>
     <string name="game_phase">Phase</string>
-    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">Allows you to phase through one obstacle per run.</string>
+    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">Allows you to phase through three obstacles per run.</string>
     <string name="game_1_run">1 / RUN</string>
     <string name="game_speed">Speed</string>
     <string name="game_makes_you_30_faster" formatted="false">Makes you 30% faster.</string>

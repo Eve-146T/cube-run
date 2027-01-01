@@ -87,7 +87,7 @@
     <string name="game_bubble">בועה</string>
     <string name="game_trail">שובל</string>
     <string name="game_phase">מעבר רפאים</string>
-    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">מאפשרת לעבור דרך מכשול אחד בכל ריצה.</string>
+    <string name="game_allows_you_to_phase_through_one_obstacle_per_run">מאפשרת לעבור דרך שלושה מכשולים בכל ריצה.</string>
     <string name="game_1_run">פעם בריצה</string>
     <string name="game_speed">מהירות</string>
     <string name="game_makes_you_30_faster" formatted="false">מגבירה את המהירות ב־30%.</string>
