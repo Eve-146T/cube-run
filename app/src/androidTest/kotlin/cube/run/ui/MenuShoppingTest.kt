@@ -49,11 +49,22 @@ class MenuShoppingTest {
         descendants(card(page, key)).first { it is CandyRow || it is CandyButton }
     private fun paying(page: ShopView) = field(page, "paying").getBoolean(page)
 
-    private fun awaitUi(scenario: ActivityScenario<GameActivity>, label: String, predicate: (GameActivity) -> Boolean) {
+    /** Samples on the main thread without waiting for it to idle: the animated menu never does, and a popup lasts 2.8 s. */
+    private fun awaitUi(scenario: ActivityScenario<GameActivity>, label: String, predicate: (GameActivity) -> Boolean) =
+        awaitUi(activityOf(scenario), label, predicate)
+
+    private fun activityOf(scenario: ActivityScenario<GameActivity>): GameActivity {
+        lateinit var activity: GameActivity
+        scenario.onActivity { activity = it }
+        return activity
+    }
+
+    private fun awaitUi(activity: GameActivity, label: String, predicate: (GameActivity) -> Boolean) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val deadline = SystemClock.uptimeMillis() + 15000
         var ready = false
         while (!ready && SystemClock.uptimeMillis() < deadline) {
-            scenario.onActivity { ready = predicate(it) }
+            instrumentation.runOnMainSync { ready = predicate(activity) }
             if (!ready) SystemClock.sleep(40)
         }
         assertTrue(label, ready)
@@ -93,7 +104,9 @@ class MenuShoppingTest {
     @Test fun anAwardEarnedOnTheMenuPopsUpThere() = withFixture({
         putInt("coins", 5_000_000).putBoolean("achievements_unlocked", true).putInt("owned_skins", 1)
     }) { scenario ->
-        scenario.onActivity {
+        val activity = activityOf(scenario)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val it = activity
             val cubes = Progress.unowned(Wardrobe.CUBE)
             // Up to one short of Unlocked Cubes' silver; that tier is earned quietly, as a save would hold it.
             for (id in cubes.take(8)) assertTrue(Progress.buy(Wardrobe.CUBE, id))
@@ -101,7 +114,7 @@ class MenuShoppingTest {
             assertTrue(Progress.buy(Wardrobe.CUBE, cubes[8]))
             assertEquals(10, Integer.bitCount(Progress.ownedSkins))
         }
-        awaitUi(scenario, "The tenth cube's badge shows over the menu") {
+        awaitUi(activity, "The tenth cube's badge shows over the menu") {
             shown(it)?.definition?.id == "cubes" && shown(it)?.tier == 1
         }
     }
@@ -110,8 +123,9 @@ class MenuShoppingTest {
         putInt("coins", 500_000).putBoolean("achievements_unlocked", true).putInt("bubbles", 999)
     }) { scenario ->
         openShop(scenario)
-        scenario.onActivity { buyButton(shop(it), ShopIcon.BUBBLES).performClick() }
-        awaitUi(scenario, "Big Bubble shows over the open shop") { shown(it)?.definition?.id == "bubbles" && field(hud(it), "page").get(hud(it)) is ShopView }
+        val activity = activityOf(scenario)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { buyButton(shop(activity), ShopIcon.BUBBLES).performClick() }
+        awaitUi(activity, "Big Bubble shows over the open shop") { shown(it)?.definition?.id == "bubbles" && field(hud(it), "page").get(hud(it)) is ShopView }
     }
 
     @Test fun bubblesAndSecondWindsCanBeBoughtAsFastAsYouTapButBoxesAndUpgradesWait() = withFixture({
@@ -152,8 +166,9 @@ class MenuShoppingTest {
             box.performClick(); box.performClick()
             assertEquals("One box per payment", opened + 1, Progress.boxesOpened)
             assertTrue(paying(page))
+            val stock = Progress.bubbles // the box may have held bubbles
             buyButton(page, ShopIcon.BUBBLES).performClick()
-            assertEquals("Bubbles wait for a box", 6, Progress.bubbles)
+            assertEquals("Bubbles wait for a box", stock, Progress.bubbles)
         }
     }
 }
