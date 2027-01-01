@@ -38,7 +38,7 @@ HUD lives on the UI thread. They only meet through `core.GameSession`
   and floating card bases), `Hud` (in-run HUD + page host), `MainMenu`,
   `ShopView`, `WardrobeView`, `SectionsView`, `PauseSheet` (RESUME, RESUME
   LATER, RESTART, MENU; no pausing while a crash plays out, `GameSession.setPausable`),
-  `StatsView` (opened from Settings), `RunOverFlow`,
+  `StatsView` (the lifetime stats as a bento grid, opened from Settings), `RunOverFlow`,
   `CelebrationView`, `PayFx` (coins flying from the balance into the button
   you pressed: every purchase pays where you tapped).
 
