@@ -178,6 +178,13 @@ Results (the cube in front of a sunburst, the score, the stars and coins)
 and its prize hangs where it was) → straight back to the main menu. There
 is no "go again" page: restart and everything else live on the menu.
 
+The stars rate the run against your best before it (`RunOverFlow.stars`): a record is
+five, and otherwise a run needs 15%, 40%, 65% and 90% of that best for its second to fifth
+star, so five means at or near it. A best under 300 counts as 300, so a new player's first
+runs have something to climb towards. The sunburst behind the cube takes the rating's colour
+(`RunOverFlow.rayHue`: cherry, mint, sky, violet, hot pink, gold for a record), drawn
+saturated and bright by `Showcase`, since a pale orange went brown over the sky.
+
 ## The shop
 
 The shop is a showroom strip with your cube (on its own grape sky, with a

@@ -318,7 +318,7 @@ class Showcase(private val game: Gdx3DGame, private val player: Player, private 
         val g = if (shop) shopMix else 1f - (1f - grow) * (1f - grow)
         when (Stage.mode) {
             Stage.RESULT -> { // one sunburst, centred on the cube as seen on screen
-                hsvInto(rayCol, Stage.resultHue, 0.5f, 0.9f)
+                hsvInto(rayCol, Stage.resultHue, 0.85f, 1f) // saturated and bright: washed out, warm hues went brown
                 game.sunburstBehind(shapes, player.px, player.py, 0f, 3f, 12f * g, 14, time * 18f, rayCol, (if (Stage.resultRecord) 0.5f else 0.36f) * g, 0.5f)
             }
             Stage.SHOP -> {
