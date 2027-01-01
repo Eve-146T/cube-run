@@ -153,11 +153,12 @@ object Anim {
     }
 
     /** A soft repeating alpha breath; cancel the returned animator when done. */
-    fun breathe(v: View, min: Float = 0.5f, max: Float = 1f, period: Long = 800): ValueAnimator =
+    fun breathe(v: View, min: Float = 0.5f, max: Float = 1f, period: Long = 800, gain: (() -> Float)? = null): ValueAnimator =
         ValueAnimator.ofFloat(min, max).apply {
             duration = period; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
             cacheTransform(v, this)
-            addUpdateListener { a -> v.alpha = a.animatedValue as Float; repaintWindow(v) }
+            // [gain] scales the breath, so a hint can fade in underneath it.
+            addUpdateListener { a -> v.alpha = (a.animatedValue as Float) * (gain?.invoke() ?: 1f); repaintWindow(v) }
             start()
         }
 

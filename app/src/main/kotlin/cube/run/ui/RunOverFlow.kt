@@ -77,7 +77,15 @@ class RunOverFlow(
     // Tap hints wait until the screen has been left alone for a while, so an impatient tap never meets one.
     private val idleHints = ArrayList<TextView>()
     private var lastTouch = android.os.SystemClock.uptimeMillis()
-    private val revealHints = Runnable { if (!leaving && !boxBusy) idleHints.forEach { it.visibility = VISIBLE } }
+    /** When the hints last came up: they fade in from there, under their breath. */
+    private var hintsShownAt = 0L
+    private val revealHints = Runnable {
+        if (!leaving && !boxBusy) { hintsShownAt = android.os.SystemClock.uptimeMillis(); idleHints.forEach { it.visibility = VISIBLE } }
+    }
+    private val hintFade = {
+        val k = ((android.os.SystemClock.uptimeMillis() - hintsShownAt) / HINT_FADE_MS.toFloat()).coerceIn(0f, 1f)
+        k * k * (3f - 2f * k)
+    }
 
     private fun quietHints() {
         lastTouch = android.os.SystemClock.uptimeMillis()
@@ -144,7 +152,7 @@ class RunOverFlow(
     /** A soft hint that breathes at the bottom of a page once the screen sits idle (hide it with visibility, not alpha). */
     private fun tapHint(text: String): TextView = kit.stageText(text, 14f, Theme.alpha(Theme.WHITE, 220), weight = 600, stroke = 2f).apply {
         letterSpacing = kit.tracking(0.14f)
-        hintPulse = Anim.breathe(this, 0.5f, 1f, 700).also { anims.add(it) }
+        hintPulse = Anim.breathe(this, 0.5f, 1f, 700, gain = hintFade).also { anims.add(it) }
         visibility = INVISIBLE
         idleHints.add(this)
         scheduleHints()
@@ -693,3 +701,5 @@ class RunOverFlow(
 
 /** How long the screen sits untouched before a tap hint shows. */
 private const val HINT_IDLE_MS = 5_000L
+/** How long a tap hint takes to fade in once it shows. */
+private const val HINT_FADE_MS = 1_200L
