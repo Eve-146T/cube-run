@@ -135,9 +135,12 @@ class VoidShow(private val game: Gdx3DGame, private val player: Player) {
         }
     }
 
+    /** How far the accretion disk has turned: its speed summed frame by frame (see update). */
+    private var diskTurn = 0.0
+
     fun start(px: Float, py: Float) {
         active = true
-        t = 0f; released = false; spin = 0f; gulp = 0f; heat = 0f; eaten = 0; cubeYaw = 0f
+        t = 0f; released = false; spin = 0f; diskTurn = 7.0; gulp = 0f; heat = 0f; eaten = 0; cubeYaw = 0f
         home.set(px, py, 0f)
         hole.set(px, py + 2.6f, -5.2f)
         java.util.Arrays.fill(coinDone, false)
@@ -159,10 +162,13 @@ class VoidShow(private val game: Gdx3DGame, private val player: Player) {
             else released = true
         }
         val before = t
+        // The disk spins up as it feeds and collapses: its turn is summed, so a faster spin never lurches it round.
+        val spinUp = 1f + 2.4f * heat + 2f * VoidBeats.span(t, PULL, TAKEN) + 7f * VoidBeats.span(t, COLLAPSE, NOVA)
         // Nothing moves on to the shop until the player taps the line away.
         t = if (released || t > HOLD) t + dt else min(t + dt, HOLD)
         if (t >= VoidBeats.SPEAK) Stage.voidSpeech += dt
         Stage.voidClock = t
+        diskTurn += (t - before) * spinUp // it holds when the show holds
         fun crossed(beat: Float) = before < beat && t >= beat
 
         // ---- the hole: opens, swells with every coin, spins up and collapses to a point
@@ -394,8 +400,7 @@ class VoidShow(private val game: Gdx3DGame, private val player: Player) {
         val fade = 1f - VoidBeats.span(t, NOVA - 0.2f, NOVA)
         val appear = VoidBeats.span(t, 0.15f, 0.9f)
         // The show's own short clock: the game's running time is too large for mediump shaders.
-        val spinUp = 1f + 2.4f * heat + 2f * VoidBeats.span(t, PULL, TAKEN) + 7f * collapse
-        if (t < NOVA) r.drawHole(cam, hole, radius, t + 7f, heat, spinUp, appear * fade * (1f + 0.35f * gulp + 0.8f * collapse), appear * fade, DISK_TILT)
+        if (t < NOVA) r.drawHole(cam, hole, radius, t + 7f, heat, diskTurn, appear * fade * (1f + 0.35f * gulp + 0.8f * collapse), appear * fade, DISK_TILT)
         // As it shrinks to nothing, what is left is light, not a black dot.
         val spark = VoidBeats.span(t, COLLAPSE + 0.3f, NOVA)
         if (spark > 0.01f && t < NOVA) r.drawGlow(cam, hole, 0.3f + 0.9f * spark, white, 2.2f * spark)

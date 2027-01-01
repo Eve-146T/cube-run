@@ -222,9 +222,10 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
 
     /**
      * The black hole at [center], horizon radius [r]. [tilt] is the disk's tilt from edge-on
-     * (degrees, towards the camera), [heat] 0 violet → 1 gold-hot, [spin] how fast it turns.
+     * (degrees, towards the camera), [heat] 0 violet → 1 gold-hot, [turn] how far the disk has turned (its speed summed over
+     * the frames: a clock times a changing speed would lurch round whenever the speed rose).
      */
-    fun drawHole(cam: Camera, center: Vector3, r: Float, time: Float, heat: Float, spin: Float, diskAlpha: Float, haloAlpha: Float, tilt: Float) {
+    fun drawHole(cam: Camera, center: Vector3, r: Float, time: Float, heat: Float, turn: Double, diskAlpha: Float, haloAlpha: Float, tilt: Float) {
         if (r <= 0.001f) return
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
         Gdx.gl.glDisable(GL20.GL_BLEND)
@@ -249,8 +250,8 @@ class VoidRenderer(mb: ModelBuilder) : Disposable {
             diskShader.setUniformMatrix("u_projViewTrans", cam.combined)
             diskShader.setUniformMatrix("u_worldTrans", world)
             diskShader.setUniformf("u_camPos", cam.position)
-            diskShader.setUniformf("u_fast", loop(time * spin * 2.2, DISK_LOOP))
-            diskShader.setUniformf("u_slow", loop(time * spin * 0.8, DISK_LOOP))
+            diskShader.setUniformf("u_fast", loop(turn * 2.2, DISK_LOOP))
+            diskShader.setUniformf("u_slow", loop(turn * 0.8, DISK_LOOP))
             diskShader.setUniformf("u_heat", heat)
             diskShader.setUniformf("u_alpha", diskAlpha)
             disk.render(diskShader, GL20.GL_TRIANGLES)
