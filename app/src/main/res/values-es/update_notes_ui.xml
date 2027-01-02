@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_notes_title">En esta actualización</string>
+    <string name="update_notes_version">Versión %1$s</string>
+    <string name="update_notes_done">VAMOS</string>
+    <string name="update_notes_usual_title">Y lo de siempre</string>
+    <string name="update_notes_usual_text">Ajustes de equilibrio, fallos corregidos, más rendimiento y algunos cambios en los menús.</string>
+</resources>

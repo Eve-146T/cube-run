@@ -37,7 +37,7 @@ Write each line plainly, in the game's tone, with the glossary terms (road, worl
 
 The card pops up once on the first launch after an update, and Settings opens it any time. A fresh install never sees it.
 
-- The list lives in `app/src/main/res/values*/update_notes.xml` (English, German, Hebrew), one `icon | title | text` line per item. The icon is an achievement id (its tile is shown) or `news` for anything else.
+- The list lives in `app/src/main/res/values*/update_notes.xml` (English, German, Hebrew, Spanish), one `icon | title | text` line per item. The icon is an achievement id (its tile is shown) or `news` for anything else.
 - Every update starts from nothing: delete the last update's items, then write this one's. Set `update_notes_for` (English file only) to the new `versionName`. Notes written for another version are stale: they never pop up and never show as new. `UpdateNotesTest.theNotesAreWrittenForThisVersion` fails until they are rewritten.
 - "And the usual" ("Balance changes, bug fixes, moar performance and moving stuff around in the UI.") is not in that list. It lives in `update_notes_ui.xml` and is always the last item, so nobody writes it and nobody forgets it. An update with nothing else to say shows only that in Settings and does not pop up.
 - A worktree keeps the version and rewrites the list to say what that worktree changes. New text makes the card pop up again on the next launch, so testers see what the worktree is about.

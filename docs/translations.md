@@ -1,7 +1,7 @@
 # Translations
 
-English is the fallback catalog in `app/src/main/res/values/strings.xml` and
-`language.xml`. German lives in `values-de`; Hebrew uses Android's compatible
+English is the fallback in `app/src/main/res/values/`. German lives in
+`values-de` and Spanish in `values-es`. Hebrew uses Android's compatible
 `values-iw` resource qualifier and the modern `he` language code in the picker.
 The first launch chooses a supported device language, falling back to English.
 The English option is displayed as American with a US flag and uses `en-US`.
@@ -9,7 +9,8 @@ An explicit selection is saved in settings and takes precedence on later launche
 
 ## Add a language
 
-1. Copy both English catalogs into the appropriate Android `values-…` directory.
+1. Translate the English strings, plurals and update notes in the appropriate
+   Android `values-…` directory. Leave `translatable="false"` entries in the fallback.
    Translate whole sentences; keep resource names and numbered format arguments
    (`%1$s`, `%2$d`) intact. Translate each plural form required by that language.
 2. Add an option to `data/Languages.kt`: language tag, native language name,

@@ -13,6 +13,7 @@ object Languages {
     val options = listOf(
         Option("en", "American", R.string.country_us, R.drawable.flag_us),
         Option("de", "Deutsch", R.string.country_germany, R.drawable.flag_de),
+        Option("es", "Castellano", R.string.country_spain, R.drawable.flag_es),
         Option("he", "עברית", R.string.country_israel, R.drawable.flag_il),
     )
 

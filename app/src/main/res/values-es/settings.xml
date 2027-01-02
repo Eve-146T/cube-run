@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_codes">Códigos</string>
+    <string name="codes_enter">Introduce un código</string>
+    <string name="codes_redeem">Canjear</string>
+    <string name="codes_coins">Se añadieron %1$d monedas a tu saldo.\nSaldo: %2$d monedas.</string>
+    <string name="codes_unlocked">Desbloqueado: %1$s</string>
+    <string name="codes_invalid">Código no encontrado.</string>
+    <string name="codes_used">Este código ya se ha usado.</string>
+    <string name="codes_retry">No se pudo canjear. Inténtalo otra vez.</string>
+    <string name="settings_volume">Volumen</string>
+    <string name="settings_start_speed">Velocidad inicial</string>
+    <string name="settings_coins">Monedas silenciosas</string>
+    <string name="settings_multiswipe">Deslizamiento múltiple</string>
+    <string name="codes_redeeming">Canjeando…</string>
+</resources>

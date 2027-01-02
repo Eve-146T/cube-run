@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="achievement_icarus">Ícaro</string>
+    <string name="achievement_poltergeist">Poltergeist</string>
+    <string name="achievement_juggernaut">Imparable</string>
+    <string name="achievement_full_throttle">A toda máquina</string>
+    <string name="achievement_goal_icarus">Muere al tocar una moneda verde mientras vuelas con la mochila propulsora y el cubo Tóxico.</string>
+    <string name="achievement_goal_poltergeist">Atraviesa 100 obstáculos con el cubo Fantasma.</string>
+    <string name="achievement_goal_juggernaut">Rompe 300 obstáculos con burbujas en una partida.</string>
+    <string name="achievement_goal_full_throttle">Llega a 1500 puntos en una partida iniciada con los 10 impulsos.</string>
+    <string name="achievement_sky_sweeper">Barrendero del cielo</string>
+    <string name="achievement_goal_sky_sweeper">Recoge todas las monedas en un vuelo con la mochila propulsora, sin contar el aterrizaje.</string>
+</resources>

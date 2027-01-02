@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="languages_title">Idiomas</string>
+    <string name="cd_languages">Elegir idioma</string>
+    <string name="language_option">%1$s, %2$s</string>
+    <string name="country_us">Estados Unidos</string>
+    <string name="country_germany">Alemania</string>
+    <string name="country_israel">Israel</string>
+    <string name="country_spain">España</string>
+    <string name="tap_to_start">TOCA PARA EMPEZAR</string>
+</resources>
