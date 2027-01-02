@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="performance_test_title">PRUEBA DE RENDIMIENTO</string>
+    <string name="performance_test_start">PISTA LLENA DE MONEDAS</string>
+    <string name="performance_test_description">Muchas monedas · mundo fijo · efectos completos</string>
+</resources>

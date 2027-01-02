@@ -11,11 +11,17 @@ class UpdateNotesTest {
     private val prefs = context.getSharedPreferences("update_notes", Context.MODE_PRIVATE)
 
     @Test fun everyShippedLineParsesInEveryLanguage() {
-        for (language in listOf("en", "de", "iw")) {
+        fun localized(language: String): Context {
             val config = android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(language)) }
-            val localized = context.createConfigurationContext(config)
+            return context.createConfigurationContext(config)
+        }
+        val englishIcons = UpdateNotes.news(localized("en")).map { it.icon }
+        for (language in Languages.options.map { it.code }) {
+            val localized = localized(language)
             val lines = localized.resources.getStringArray(cube.run.R.array.update_notes)
-            assertEquals("$language: every line is icon | title | text", lines.size, UpdateNotes.parse(lines).size)
+            val parsed = UpdateNotes.parse(lines)
+            assertEquals("$language: every line is icon | title | text", lines.size, parsed.size)
+            assertEquals("$language: covers the same update items as English", englishIcons, parsed.map { it.icon })
             assertEquals("$language: the usual is present even without new features", UpdateNotes.USUAL, UpdateNotes.items(localized).last().icon)
         }
         assertEquals(listOf(UpdateNotes.Item("news", "A", "B | still text")), UpdateNotes.parse(arrayOf(" news | A | B | still text ", "broken", "x | | y")))

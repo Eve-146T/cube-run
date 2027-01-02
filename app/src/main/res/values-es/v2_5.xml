@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ability_coal_alchemy">HABILIDAD SECRETA: Bajo presión</string>
+    <string name="ability_coal_alchemy_detail">A partir de 1000 puntos, el carbón empieza a convertirse en gemas de 3 monedas. ¡Al llegar a 3000, todo el carbón se convierte en gemas!</string>
+</resources>

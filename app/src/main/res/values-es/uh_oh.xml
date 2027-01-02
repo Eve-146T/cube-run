@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="uhoh_title">¡Vaya!</string>
+    <string name="uhoh_body">Cube Run se ha cerrado. Qué pena.</string>
+    <string name="uhoh_copy">Copiar informe del fallo</string>
+    <string name="uhoh_copied">¡Copiado!</string>
+    <string name="uhoh_play">Volver a jugar</string>
+    <string name="uhoh_report">Notifica el fallo:</string>
+</resources>

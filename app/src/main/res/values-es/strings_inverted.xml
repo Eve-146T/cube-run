@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_inverted">Del revés</string>
+    <string name="game_inverted_blurb">Todo está del revés. Hasta tú.</string>
+    <string name="achievement_head_over_heels">Patas arriba</string>
+    <string name="achievement_goal_head_over_heels">Recoge 30 monedas boca abajo en una partida.</string>
+</resources>

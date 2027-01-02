@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_gambler">Apostador</string>
+    <string name="game_cloud">Nube</string>
+    <string name="game_black_void">Vacío negro</string>
+    <string name="game_event_horizon">Horizonte de sucesos</string>
+    <string name="game_afterimage">Eco visual</string>
+    <string name="ability_phase_detail">¡Atraviesa un obstáculo en cada partida!</string>
+    <string name="ability_speed_detail" formatted="false">¡Tu cubo va un 30 % más rápido!</string>
+    <string name="ability_bubble_saver_detail" formatted="false">¡Tienes un 55 % de probabilidad de conservar la burbuja al usarla!</string>
+    <string name="ability_midas">Meñique de Midas</string>
+    <string name="ability_midas_detail" formatted="false">¡Las monedas que recoges valen un 40 % más!</string>
+    <string name="ability_zappy">Chispazo</string>
+    <string name="ability_zappy_detail">¡Teletranspórtate de un carril a otro en un instante!</string>
+    <string name="ability_power_stretch">Potencia prolongada</string>
+    <string name="ability_power_stretch_detail" formatted="false">¡Tus potenciadores duran el doble!</string>
+    <string name="ability_quick_bubble">Burbuja exprés</string>
+    <string name="ability_quick_bubble_detail" formatted="false">¡Puedes usar otra burbuja un 35 % antes!</string>
+    <string name="ability_coal_detail">Convierte todas las monedas en carbón. El carbón no vale nada.</string>
+    <string name="ability_lottery">Lotería</string>
+    <string name="ability_lottery_detail">Todas las monedas y cajas misteriosas que recoges se gastan en la lotería.</string>
+    <string name="ability_floaty">Flotante</string>
+    <string name="ability_floaty_detail">¡Tu cubo flota más!</string>
+    <string name="ability_double_jump">Salto doble</string>
+    <string name="ability_double_jump_detail">¡Salta dos veces mientras tu burbuja está activa!</string>
+    <string name="ability_long_bubble">Burbuja duradera</string>
+    <string name="ability_long_bubble_detail" formatted="false">¡Tu burbuja dura un 30 % más!</string>
+    <string name="lottery_explanation">¡Todas las monedas y cajas misteriosas que recoges se gastan en la lotería!\n\nEl premio gordo es de 250 mil%1$s. Estas son las probabilidades:</string>
+    <string name="lottery_one_in">1 entre 100 000</string>
+    <string name="lottery_per_coin">por cada moneda de valor</string>
+    <string name="lottery_per_box">por caja misteriosa</string>
+    <string name="game_zen">Zen</string>
+    <string name="ability_zen">Zen</string>
+    <string name="ability_zen_detail">Los obstáculos desaparecen. Tú sigue rodando.</string>
+    <string name="ability_calm">Calma</string>
+    <string name="ability_calm_detail">Una suave neblina cubre el mundo y atenúa sus colores.</string>
+    <string name="ability_smol">Chiquitín</string>
+    <string name="ability_smol_detail">¡Tan pequeño que pasa por debajo de las barras sin agacharse!</string>
+    <string name="ability_bubble_score">Puntos dobles</string>
+    <string name="ability_bubble_score_detail">¡Suma puntos el doble de rápido mientras tu burbuja está activa!</string>
+    <string name="ability_pound_magnet">Pisotón magnético</string>
+    <string name="ability_pound_magnet_detail">¡Al golpear el suelo atraes las monedas cercanas si tu burbuja está activa!</string>
+    <string name="ability_bubble_slowmo">Cámara lenta</string>
+    <string name="ability_bubble_slowmo_detail">¡El mundo va más despacio mientras tu burbuja está activa!</string>
+</resources>
