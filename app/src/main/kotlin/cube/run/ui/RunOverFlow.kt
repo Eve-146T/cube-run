@@ -56,6 +56,33 @@ class RunOverFlow(
     private val giftsOnly: Boolean = false,
 ) : FrameLayout(activity) {
 
+    companion object {
+        /** Until a best is worth more, runs are rated against this score. */
+        const val STAR_FLOOR = 300
+        /** The percentage of the best each star needs, from the second up: five is at or near it. */
+        private val starPercents = intArrayOf(15, 40, 65, 90)
+
+        /**
+         * Stars out of five, the rating with no words: how close the run came to your own best
+         * before it ([best]); a new record is always five. New players, whose best is still small,
+         * are rated against [STAR_FLOOR] instead.
+         */
+        fun stars(score: Int, best: Int, isNewBest: Boolean): Int {
+            if (isNewBest) return 5
+            val against = maxOf(best, STAR_FLOOR).toLong()
+            return 1 + starPercents.count { score * 100L >= it * against }
+        }
+
+        /** The sunburst's hue by rating, gold for a record: every one a clear, saturated colour. */
+        fun rayHue(stars: Int, isNewBest: Boolean): Float = if (isNewBest) 48f else when (stars) {
+            5 -> 330f  // hot pink
+            4 -> 285f  // violet
+            3 -> 200f  // sky blue
+            2 -> 150f  // mint
+            else -> 8f // cherry red
+        }
+    }
+
     private fun dp(v: Float) = kit.dp(v)
     private fun dpf(v: Float) = kit.dpf(v)
     private var page: View? = null
@@ -184,17 +211,8 @@ class RunOverFlow(
     private lateinit var stars: LinearLayout
     private var record: TextView? = null
 
-    /** Stars out of five, by score — the rating, no words needed. */
-    private fun starCount(): Int = when {
-        score >= 300 -> 5
-        score >= 180 -> 4
-        score >= 100 -> 3
-        score >= 40 -> 2
-        else -> 1
-    }
-
-    /** The sunburst's hue by rating (yellow for a record). */
-    private fun rayHue(): Float = if (isNewBest) 48f else when (starCount()) { 5 -> 330f; 4 -> 265f; 3 -> 200f; 2 -> 160f; else -> 28f }
+    private fun starCount(): Int = stars(score, best, isNewBest)
+    private fun rayHue(): Float = rayHue(starCount(), isNewBest)
 
     private fun showResults() {
         Stage.resultHue = rayHue()

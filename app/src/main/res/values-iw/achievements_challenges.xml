@@ -12,4 +12,6 @@
     <string name="achievement_goal_sky_sweeper">אספו כל מטבע בטיסה בתרמיל הסילון, בלי לספור את הנחיתה.</string>
     <string name="achievement_what_goes_up">מה שעולה</string>
     <string name="achievement_goal_what_goes_up">להקיש על הקובייה בחנות עד שהיא עפה מחוץ למסך.</string>
+    <string name="achievement_crown_jewels">תכשיטי הכתר</string>
+    <string name="achievement_goal_crown_jewels">לפתוח את כל שלוש קוביות השברים.</string>
 </resources>

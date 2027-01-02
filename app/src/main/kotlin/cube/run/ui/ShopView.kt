@@ -60,6 +60,8 @@ class ShopView(
     private val shopCards = ShopCards(activity, kit)
     private val cards = shopCards.cards
     private var paying = false
+    /** Consumables in flight, by item key: they may be bought again before the last payment lands. */
+    private val quickPays = HashMap<String, Int>()
     private var preparedState = currentState()
     private var cubeDownX = 0f
     private var cubeDownY = 0f
@@ -390,11 +392,15 @@ class ShopView(
      */
     private fun offer(price: Int?, key: String, u: Progress.Upgrade?, demo: Int, buy: () -> Boolean): ShopCards.Offer? {
         if (price == null) return null
+        val quick = key in QUICK_BUYS
         return ShopCards.Offer(price, price <= Progress.coins) tap@{ btn ->
-            if (paying || closing || progress < 1f) return@tap
+            // Bubbles and second winds can be bought as fast as you tap; anything else waits for
+            // its payment to land, so an upgrade or a box is never bought twice by accident.
+            if ((paying && !(quick && quickPays.isNotEmpty())) || closing || progress < 1f) return@tap
             val before = Progress.coins
             if (!buy()) { broke(); return@tap }
-            pay(btn, before, key, u, demo, if (key == "mystery") before - price else Progress.coins)
+            if (quick) quickPay(btn, key, demo)
+            else pay(btn, before, key, u, demo, if (key == "mystery") before - price else Progress.coins)
         }
     }
 
@@ -488,6 +494,33 @@ class ShopView(
         }
     }
 
+    /**
+     * A consumable's payment: like [pay], but the next tap may come before it lands. Every payment
+     * flies its own coins and lands with its own chime, flash and demo (the demo restarts); the
+     * card counts up in place as they land and is rebuilt once the last one has.
+     */
+    private fun quickPay(btn: View, key: String, demo: Int) {
+        paying = true
+        quickPays[key] = (quickPays[key] ?: 0) + 1
+        Haptics.click()
+        val shown = shownBalance()
+        balanceCount?.cancel()
+        val ms = PayFx.fly(this, kit, balance, btn, n = 6, followTarget = true, onDone = {
+            val left = (quickPays[key] ?: 1) - 1
+            if (left > 0) quickPays[key] = left else quickPays.remove(key)
+            if (closing) return@fly
+            SoundFx.play("buy", vol = 0.7f); Haptics.success()
+            if (!compactLayout) Stage.demoRequests.set(demo)
+            if (quickPays.isEmpty()) { paying = false; render() }
+            else shopCards.restock(key, (if (key == ShopIcon.BUBBLES) Progress.bubbles else Progress.revives) - left)
+            cards[key]?.let { PayFx.flash(it, dpf(ShopCards.RADIUS), lip = kit.CARD_LIP) }
+            shopCards.values[key]?.let { Anim.popIn(it, 0, 0.6f, 360) }
+        })
+        balanceCount = Anim.countTo(kit.labelOf(balance), shown, Progress.coins, ms)
+    }
+
+    private fun shownBalance(): Int = kit.labelOf(balance).text.filter { it.isDigit() }.toString().toIntOrNull() ?: Progress.coins
+
     private fun broke() {
         SoundFx.play("tap", rate = 0.6f); Haptics.tick()
         Anim.shake(balance, dpf(8f))
@@ -513,6 +546,10 @@ class ShopView(
         // The menu's shared bank is a sibling above the shop. A full-window sibling sheet
         // covers that bank too, owns backdrop touches, and leaves the shop's stacking intact.
         host.addView(sheet, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private companion object {
+        val QUICK_BUYS = setOf(ShopIcon.BUBBLES, ShopIcon.REVIVES)
     }
 
     override fun onBack() {

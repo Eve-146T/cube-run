@@ -113,7 +113,7 @@ to zero, so an empty new account does not qualify.
 
 Four challenges came from issue #73 and after. Icarus (Toxic cube, 2,000) is a death to a green
 coin while flying the jetpack; poison is the only way to die in the air, and other cubes never count.
-Poltergeist (Ghost cube, 2,000) counts every obstacle the Ghost slips through across runs, one a run,
+Poltergeist (Ghost cube, 2,000) counts every obstacle the Ghost slips through (three a run) across runs,
 up to 100. Juggernaut (2,500) counts the solid obstacles a bubble or a second wind shatters in one
 run, the row you hit and everything in the breather zone ahead; platforms, pads and the jackpot's
 shockwave do not count. A survey that keeps a bubble up and rams the first thing in its lane, with
@@ -133,6 +133,9 @@ follow the cube's climb so the whole line is reachable.
 Head Over Heels (2,000) needs 30 coins taken upside down in one run: in the Inverted world,
 between a headstand's gates (`InvertedWorld.coinsFlipped`, reported through
 `GameSession.worldFeat`). One headstand lays well over 30, a coin field included.
+
+Crown Jewels (2,000) counts the shard cubes owned (Inferno, Glacier, Eclipse) and is won with
+all three. Its picture is a golden crown set with one gem of each shard kind.
 
 Big Bubble requires 1,000 stocked bubbles at once. Bouncer requires 67 deliberate
 side-wall hits in one run. Holding a smooth drag beyond an edge does not repeatedly
@@ -174,9 +177,13 @@ Run notifications are silent, show one badge at a time for 2.8 seconds, and star
 at least 10 seconds apart. Pending tiers from the same achievement coalesce into
 the highest tier. The compact white candy popup shows a badge, the achievement
 name, and its coin reward. A new run gets a 2.2-second grace period. Pausing hides
-and preserves an interrupted popup;
-results and store awards never spill into the next run. Earned badges persist even
-if a run is interrupted or stocked bubbles are later consumed.
+and preserves an interrupted popup. The same popup shows in the menus and every page
+over them (the shop, the wardrobe, settings): an award earned there (the tenth cube, a
+thousandth haptics tap) shows at once, above the page, and the next follows 3.4 seconds
+later. Awards earned on the results wait for the main menu; the launch shot and the void's
+show hold them until they are over. Nothing spills into the next run: starting one drops
+what has not been shown. Earned badges persist even if a run is interrupted or stocked
+bubbles are later consumed.
 
 ## Mystery-box pricing
 
@@ -263,6 +270,8 @@ and saved scores, then refreshes the shop and menu immediately. Sound, haptics,
 sensitivity, and dev mode are retained. The previous bank saved when entering dev
 mode is cleared too, so disabling dev cannot resurrect the deleted balance.
 The green achievement-unlocked status is read-only and has no press animation.
+Switching dev mode on unlocks the achievements for free, exactly as buying them would: progress
+already made is awarded quietly, and everything else is earned as usual.
 Achievement tracking, notifications and claims also work in dev mode. Permanent
 claim payouts are added to the saved real bank as well as the temporary dev bank,
 so turning dev off cannot erase a collected reward. Dev bypasses only the void's

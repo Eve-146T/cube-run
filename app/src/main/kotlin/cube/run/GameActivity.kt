@@ -165,7 +165,7 @@ open class GameActivity : AndroidApplication() {
                 Progress.buy(cube.run.data.Wardrobe.CUBE, 1)
                 Progress.equip(cube.run.data.Wardrobe.CUBE, 1)
             }
-            if (intent.getBooleanExtra("dev", false) && !Settings.devMode) { Settings.setDevMode(true); Progress.enterDev() }
+            if (intent.getBooleanExtra("dev", false) && !Settings.devMode) { Settings.setDevMode(true); Progress.enterDev(); Progress.stockDev() }
             intent.getIntExtra("section", -2).let { if (it >= -1) { Settings.testSection = it; Settings.testPillWorld = false; Settings.testLoopWorld = -1 } }
             if (intent.hasExtra("pillworld")) Settings.testPillWorld = intent.getBooleanExtra("pillworld", false)
             if (intent.hasExtra("spaceworld")) Settings.testLoopWorld = if (intent.getBooleanExtra("spaceworld", false)) cube.run.data.Bonus.SPACE else -1

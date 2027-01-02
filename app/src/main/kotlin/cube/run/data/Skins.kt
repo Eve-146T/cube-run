@@ -14,6 +14,8 @@ object Skins {
     const val VOID_ID = 24
     const val ZEN_ID = 25
     const val SMOL_ID = 26
+    /** The Ghost cube's slips through an obstacle, each run. */
+    const val PHASES_PER_RUN = 3
     // colour modes
     const val COMP = 0      // complementary to the world's base hue (the classic look)
     const val FIXED = 1     // one fixed hue
@@ -25,7 +27,7 @@ object Skins {
 
     enum class Ability(val title: String, val detail: String) {
         SECRET("???", ""),
-        PHASE("Phase", "Slip through one obstacle each run!"),
+        PHASE("Phase", "Slip through three obstacles each run!"),
         SPEED("Speed", "Your cube runs 30% faster!"),
         BUBBLE_SAVER("Bubble saver", "55% chance to keep your bubble when you use it!"),
         GOLD_BUBBLE("Golden Bubble", "Coins are worth 60% more while your bubble is active!"),

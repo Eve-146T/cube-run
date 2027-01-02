@@ -166,8 +166,8 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
     private var zen = false
     private var zenStreak = 0
     private val zenCeiling = 0.4f     // the auto-climb rests at an unhurried pace
-    private var phaseUsed = false
-    private var phasedObstacle: Ob? = null
+    /** The Ghost's slips used this run, out of [Skins.PHASES_PER_RUN]. */
+    private var phasesUsed = 0
     private var groundObstacle: Ob? = null
     private var lastTapT = -9f       // for double-tap detection (bubble activation)
 
@@ -273,7 +273,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         voidFall.reset()
         introT = 1.8f; introAtStart = 0f; skyBlend = 0f; bonus = Bonus.NONE
         kaleido = 0f; kaleidoHue = 0f; jetBoost = 0f; jetGroundT = 0f; bubbleSlow = 0f; sweepFlight = 0
-        phaseUsed = false; phasedObstacle = null; groundObstacle = null
+        phasesUsed = 0; groundObstacle = null
         zen = false; zenStreak = 0; Progress.zenRun = false; difficulty.ceiling = 1f; calmWash = 0f
         styleCombo = 0; sideBounces = 0; smoothWall = 0; smoothVAccum = 0f
         smoothAnchorX = 0f; smoothAnchorLane = 1; lastTapT = -9f
@@ -342,7 +342,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
             .put("bubble", timer(bubble.timer)).put("bubbleCooldown", bubble.cooldownLeft)
             .put("magnet", timer(powerUps.magnet)).put("mult", timer(powerUps.mult)).put("jet", timer(powerUps.jet))
             .put("pill", timer(redPill.timer))
-            .put("phaseUsed", phaseUsed).put("zenStreak", zenStreak).put("sideBounces", sideBounces).put("coinStreak", coinStreak)
+            .put("phasesUsed", phasesUsed).put("zenStreak", zenStreak).put("sideBounces", sideBounces).put("coinStreak", coinStreak)
             .put("boostPresses", fire.presses).put("boostTime", fire.windowTime)
             .put("lottery", lottery.save()).put("track", track.checkpoint()).put("resumes", resumes).put("zen", zen)
     }
@@ -423,7 +423,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         player.gigajumpEnabled = false
         trackArt.coalCoins = Skins.Ability.COAL in runSkin.abilities
         lottery = Lottery(rnd, if (Settings.devMode) Lottery.DEV_COIN_CHANCE else Lottery.COIN_CHANCE)
-        phaseUsed = false; player.phaseSpent = false; phasedObstacle = null; lastTapT = -9f
+        phasesUsed = 0; player.phaseSpent = false; lastTapT = -9f
         runT = 0f; rampFrom = 0f; lastCheckpointT = 0f; statsFlushT = 0f; resumes = 0
         startGateRunT = -1f
         sideBounces = 0; smoothWall = 0
@@ -518,7 +518,10 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         session.setWorld(worlds.world.name)
         track.resume(saved.part("track"))
         lottery.restore(saved.part("lottery"))
-        phaseUsed = saved.bool("phaseUsed") && Skins.Ability.PHASE in runSkin.abilities; player.phaseSpent = phaseUsed
+        // Runs kept before the Ghost had three slips saved one flag: a used slip counts as one of three.
+        phasesUsed = if (Skins.Ability.PHASE !in runSkin.abilities) 0
+            else saved.int("phasesUsed", if (saved.bool("phaseUsed")) 1 else 0, 0, Skins.PHASES_PER_RUN)
+        player.phaseSpent = phasesUsed >= Skins.PHASES_PER_RUN
         zenStreak = if (zen) saved.int("zenStreak", 0, 0, 100) else 0
         sideBounces = saved.int("sideBounces"); coinStreak = saved.int("coinStreak")
         fun RunVault.Snapshot.left(key: String) = part(key).float("left", 0f, 0f, 3600f)
@@ -693,10 +696,10 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
     }
 
     private fun phase(ob: Ob): Boolean {
-        if (phaseUsed || Skins.Ability.PHASE !in runSkin.abilities) return false
-        phaseUsed = true
-        player.phaseSpent = true
-        phasedObstacle = ob
+        if (phasesUsed >= Skins.PHASES_PER_RUN || Skins.Ability.PHASE !in runSkin.abilities) return false
+        phasesUsed++
+        player.phaseSpent = phasesUsed >= Skins.PHASES_PER_RUN
+        ob.phased = true
         session.obstaclePhased()
         SoundFx.play("whoosh", rate = 1.4f)
         Haptics.success()
@@ -745,7 +748,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         for (row in track.rows) {
             if (abs(row.z) >= 0.86f) continue
             for (ob in row.obs) {
-                if (!isRift(ob) || ob.type != ObType.SOLID || ob === phasedObstacle || ob.lateral(px) >= 0f) continue
+                if (!isRift(ob) || ob.type != ObType.SOLID || ob.phased || ob.lateral(px) >= 0f) continue
                 // A hole in space opens under the cube's centre, and its slices overlap into one void (each spans its whole depth).
                 if (abs(row.z) < ob.sz / 2f && abs(px - ob.x) < ob.sx / 2f) return true
             }
@@ -1128,7 +1131,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
         for (row in track.rows) {
             if (row.z < 0f || row.z > 6.6f) continue
             for (ob in row.obs) {
-                if (ob === phasedObstacle || ob.type != ObType.PLAT || abs(px - ob.x) > ob.halfW + 0.3f) continue
+                if (ob.phased || ob.type != ObType.PLAT || abs(px - ob.x) > ob.halfW + 0.3f) continue
                 val local = row.z // how far the front has passed the player
                 if (local > ob.sz) continue
                 val top = ob.clear
@@ -1424,7 +1427,7 @@ class CubeRun(session: GameSession, @Transient private var autoStart: Boolean = 
                         }
                         continue
                     }
-                    if (immune || ob === phasedObstacle || ob.type != ObType.SOLID || ob.pit && isRift(ob)) continue
+                    if (immune || ob.phased || ob.type != ObType.SOLID || ob.pit && isRift(ob)) continue
                     val lat = ob.lateral(px)
                     if (lat >= 0f) { row.minClear = min(row.minClear, lat); continue } // beside it: the lateral gap is the clearance
                     val vert = max(cubeBottom - ob.top, ob.bottom - headY)              // over / under it: the vertical gap (positive = clear)

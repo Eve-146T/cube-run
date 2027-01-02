@@ -136,13 +136,18 @@ class RebalancingTest {
 
     private fun obstacle() = Ob(Color.CYAN, 0f, .8f, .7f, ObType.SOLID, 1.4f, 1.6f, .9f)
 
-    @Test fun ghostPhasesOneWholeObstacleWithoutDestroyingItThenDiesOnTheNext() = withGame(13) { game ->
+    @Test fun ghostPhasesThreeWholeObstaclesWithoutDestroyingThemThenDiesOnTheNext() = withGame(13) { game ->
         val track = field(game, "track").get(game) as Track
-        val first = obstacle(); val row = Row(0f, arrayListOf(first)); track.rows.add(row)
-        repeat(12) { game.tick(0f) }
-        assertFalse(field(game, "dead").getBoolean(game))
-        assertTrue(field(game, "phaseUsed").getBoolean(game)); assertSame(first, row.obs.single())
-        row.z = 3f
+        val player = field(game, "player").get(game) as Player
+        for (slip in 1..Skins.PHASES_PER_RUN) {
+            track.rows.forEach { it.z = 3f }
+            val ob = obstacle(); val row = Row(0f, arrayListOf(ob)); track.rows.add(row)
+            repeat(12) { game.tick(0f) }
+            assertFalse(field(game, "dead").getBoolean(game))
+            assertEquals(slip, field(game, "phasesUsed").getInt(game)); assertSame(ob, row.obs.single())
+            assertEquals("Spent only after the last slip", slip == Skins.PHASES_PER_RUN, player.phaseSpent)
+        }
+        track.rows.forEach { it.z = 3f }
         track.rows.add(Row(0f, arrayListOf(obstacle())))
         game.tick(0f)
         assertTrue(field(game, "dead").getBoolean(game))
@@ -153,7 +158,7 @@ class RebalancingTest {
         track.rows.add(Row(0f, arrayListOf(obstacle())))
         val bubble = field(game, "bubble").get(game) as Bubble
         bubble.activate(0f, .45f, quiet = true); game.tick(0f)
-        assertFalse(field(game, "phaseUsed").getBoolean(game))
+        assertEquals(0, field(game, "phasesUsed").getInt(game))
         assertFalse(field(game, "dead").getBoolean(game)); assertFalse(bubble.active)
         assertEquals(Progress.FASTBUBBLES.duration(0), bubble.cooldownLeft, .001f)
     }
@@ -258,7 +263,7 @@ class RebalancingTest {
         val platform = Ob(Color.CYAN, 0f, .5f, .7f, ObType.PLAT, 1.4f, 1f, 4f)
         track.rows.add(Row(1f, arrayListOf(platform)))
         repeat(12) { game.tick(0f) }
-        assertTrue(field(game, "phaseUsed").getBoolean(game))
+        assertEquals(1, field(game, "phasesUsed").getInt(game))
         assertFalse(field(game, "dead").getBoolean(game))
         val player = field(game, "player").get(game) as Player
         assertEquals(player.ground, player.py, .001f)

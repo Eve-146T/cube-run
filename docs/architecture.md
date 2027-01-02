@@ -103,10 +103,13 @@ No obstacle hue comes within 50° of the road tiles it stands on
 
 ## Test tools
 
-Dev mode (debug builds only, this launch only): free coins, a pickup every few rows (boxes
+Dev mode (debug builds only, this launch only): free coins (a bank of 9,999,999 that fills up
+again whenever a purchase leaves it under a million, or meets a price beyond it), a pickup every few rows (boxes
 included), a bubble on a double tap even with none in stock, and an END RUN
 button on the pause card so the results and box stage can be reached from any
-run. The section explorer loops one section;
+run. Switching it on (the Settings toggle or `--ez dev true`) also tops the bubble stock up to 50
+and unlocks the achievements as if they had been bought in the shop, without charging
+(`Progress.stockDev`); both outlast dev mode, like any save change. The section explorer loops one section;
 on its own it lays no pickups.
 
 The section explorer's TEST WORLDS, a section of their own above the sections, start the run inside the red pill's test road
@@ -175,6 +178,13 @@ Results (the cube in front of a sunburst, the score, the stars and coins)
 and its prize hangs where it was) → straight back to the main menu. There
 is no "go again" page: restart and everything else live on the menu.
 
+The stars rate the run against your best before it (`RunOverFlow.stars`): a record is
+five, and otherwise a run needs 15%, 40%, 65% and 90% of that best for its second to fifth
+star, so five means at or near it. A best under 300 counts as 300, so a new player's first
+runs have something to climb towards. The sunburst behind the cube takes the rating's colour
+(`RunOverFlow.rayHue`: cherry, mint, sky, violet, hot pink, gold for a record), drawn
+saturated and bright by `Showcase`, since a pale orange went brown over the sky.
+
 ## The shop
 
 The shop is a showroom strip with your cube (on its own grape sky, with a
@@ -182,7 +192,9 @@ sunburst) over a butter sheet of white cards; the cards scroll inside the
 sheet, never over the cube. A card's buy button
 runs along its bottom and carries its level bar or stock rack. It pays
 where you tapped (`ui.PayFx`), following the button if you scroll while paying;
-new purchases wait for payment to finish. It then asks the stage for a demo
+new purchases wait for payment to finish. Bubbles and second winds don't: each tap buys one and
+flies its own coins, each landing chimes, flashes the card, restarts the demo and counts the
+stock up in place, and the list is rebuilt once the last has landed (`ShopView.quickPay`). It then asks the stage for a demo
 (`Stage.demoRequests` → `game.stage.Demos`): the bubble inflates around
 the cube, coins spiral into it, a twin splits off and slams back, it lifts
 on a jet of flame, fire streams off its back, gold rains, a portal ring

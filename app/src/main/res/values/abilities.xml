@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="game_gambler">Gambler</string><string name="game_cloud">Cloud</string><string name="game_black_void">Black void</string><string name="game_event_horizon">Event horizon</string><string name="game_afterimage">Afterimage</string>
-    <string name="ability_phase_detail">Slip through one obstacle each run!</string><string name="ability_speed_detail" formatted="false">Your cube runs 30% faster!</string>
+    <string name="ability_phase_detail">Slip through three obstacles each run!</string><string name="ability_speed_detail" formatted="false">Your cube runs 30% faster!</string>
     <string name="ability_bubble_saver_detail" formatted="false">55% chance to keep your bubble when you use it!</string>
     <string name="ability_midas">Midas Little Toe</string><string name="ability_midas_detail" formatted="false">Coins you collect are worth 40% more!</string>
     <string name="ability_zappy">Zappy</string><string name="ability_zappy_detail">Teleport between lanes in a flash!</string>

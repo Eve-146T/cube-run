@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="game_gambler">Glücksspieler</string><string name="game_cloud">Wolke</string><string name="game_black_void">Schwarze Leere</string><string name="game_event_horizon">Ereignishorizont</string><string name="game_afterimage">Nachbild</string>
-    <string name="ability_phase_detail">Gleite einmal pro Lauf durch ein Hindernis!</string><string name="ability_speed_detail" formatted="false">Dein Würfel läuft 30 % schneller!</string>
+    <string name="ability_phase_detail">Gleite pro Lauf durch drei Hindernisse!</string><string name="ability_speed_detail" formatted="false">Dein Würfel läuft 30 % schneller!</string>
     <string name="ability_bubble_saver_detail" formatted="false">Mit 55 % Chance bleibt deine Blase beim Einsatz erhalten!</string>
     <string name="ability_midas">Kleiner Midas-Zeh</string><string name="ability_midas_detail" formatted="false">Gesammelte Münzen sind 40 % mehr wert!</string>
     <string name="ability_zappy">Blitz</string><string name="ability_zappy_detail">Blitzschnell zwischen den Spuren teleportieren!</string>

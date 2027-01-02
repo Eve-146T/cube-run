@@ -56,8 +56,8 @@ fun Context.gameText(stableLabel: String): String = when (stableLabel) {
     "BUBBLE" -> getString(R.string.game_bubble)
     "TRAIL" -> getString(R.string.game_trail)
     "Phase" -> getString(R.string.game_phase)
-    "Slip through one obstacle each run!" -> getString(R.string.ability_phase_detail)
-    "Allows you to phase through one obstacle per run." -> getString(R.string.game_allows_you_to_phase_through_one_obstacle_per_run)
+    "Slip through three obstacles each run!" -> getString(R.string.ability_phase_detail)
+    "Allows you to phase through three obstacles per run." -> getString(R.string.game_allows_you_to_phase_through_one_obstacle_per_run)
     "1 / RUN" -> getString(R.string.game_1_run)
     "Speed" -> getString(R.string.game_speed)
     "Your cube runs 30% faster!" -> getString(R.string.ability_speed_detail)
@@ -277,6 +277,7 @@ fun Context.achievementTitle(id: String): String = getString(when (id) {
     "icarus" -> R.string.achievement_icarus
     "sky_sweeper" -> R.string.achievement_sky_sweeper
     "head_over_heels" -> R.string.achievement_head_over_heels
+    "crown_jewels" -> R.string.achievement_crown_jewels
     "poltergeist" -> R.string.achievement_poltergeist
     "juggernaut" -> R.string.achievement_juggernaut
     "full_throttle" -> R.string.achievement_full_throttle
@@ -329,6 +330,7 @@ fun Context.achievementGoal(id: String): String = getString(when (id) {
     "icarus" -> R.string.achievement_goal_icarus
     "sky_sweeper" -> R.string.achievement_goal_sky_sweeper
     "head_over_heels" -> R.string.achievement_goal_head_over_heels
+    "crown_jewels" -> R.string.achievement_goal_crown_jewels
     "poltergeist" -> R.string.achievement_goal_poltergeist
     "juggernaut" -> R.string.achievement_goal_juggernaut
     "full_throttle" -> R.string.achievement_goal_full_throttle

@@ -15,7 +15,7 @@ base 750, Rich coins uses 2,400, Even faster starts uses 300 and the other perma
 
 All 70 permanent levels cost **1,198,800 coins**. Consumable bubble and Second
 Wind prices are unchanged. Developer mode's temporary bank is large enough to
-try every upgrade; leaving it restores the real bank.
+try every upgrade and refills itself below a million coins; leaving it restores the real bank.
 
 Lucky boxes increases road box frequency by 20% per level, up to 2×. It fills
 normally empty box slots instead of adding entries to the pickup bag, so other

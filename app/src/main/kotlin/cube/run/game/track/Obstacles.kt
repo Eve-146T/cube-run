@@ -65,6 +65,8 @@ class Ob(
 ) {
     /** Pads: launched the player already (once per pass). */
     var used = false
+    /** The Ghost slipped through it: air to the cube for the rest of its pass. */
+    var phased = false
 
     val bottom: Float get() = cy - sy / 2f
     val top: Float get() = cy + sy / 2f

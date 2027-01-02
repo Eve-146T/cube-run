@@ -11,7 +11,7 @@ internal fun achievementIcon(id: String): android.graphics.drawable.Drawable = w
     "magpie", "shard_hunter", "full_kit", "long_con", "insomniac", "bankrupt",
     "exactly_67", "just_browsing", "two_ez", "nervous_tic", "silent_treatment", "very_silent_treatment", "secret", "stage_fright", "neo", "monk",
     "icarus", "poltergeist", "juggernaut", "full_throttle", "sky_sweeper", "what_goes_up", "news", "tweaks",
-    "head_over_heels", "inverted" -> ChallengeIcon(id)
+    "head_over_heels", "inverted", "crown_jewels" -> ChallengeIcon(id)
     "trailblazer", "bubble_bath" -> CollectionIcon(id)
     else -> ChallengeIcon("runner")
 }

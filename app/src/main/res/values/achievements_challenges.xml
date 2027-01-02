@@ -13,4 +13,6 @@
     <string name="achievement_goal_sky_sweeper">Collect every coin on a jetpack flight, not counting the landing.</string>
     <string name="achievement_what_goes_up">What Goes Up</string>
     <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
+    <string name="achievement_crown_jewels">Crown Jewels</string>
+    <string name="achievement_goal_crown_jewels">Unlock all three shard cubes.</string>
 </resources>
