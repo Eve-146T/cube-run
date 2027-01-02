@@ -2,82 +2,178 @@ package cube.run.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import cube.run.R
 import cube.run.data.Progress
-import cube.run.data.Scores
 import cube.run.data.Stats
 
 /**
- * Lifetime stats: a grid of candy tiles, an achievement icon, a big number and a word
- * each. The rows share the page's height, so the grid always fits without scrolling.
- * Tapping a tile only pokes it.
+ * Lifetime stats as a bento grid of candy tiles. The total score runs across the top, the
+ * headline numbers (play time, runs, coins, distance) sit on wide and narrow tiles in their
+ * picture's own colour, and the small counts share pastel tiles in rows of three. What the
+ * menu and the results already show (the best score) is not repeated here.
+ *
+ * Rows share the page's height in proportion to their tier, so the grid fills the reference
+ * 360 × 720 dp window without scrolling; a shorter pane keeps each row at its minimum and
+ * scrolls instead of squashing the numbers. Tapping a tile only pokes it.
  */
 @SuppressLint("ViewConstructor")
 class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
     Page(activity, kit, activity.getString(R.string.stats_title), dark = false, onClosed = onClosed) {
 
-    private class Entry(val icon: String, val label: Int, val value: String)
+    private enum class Tier(val rowDp: Float, val iconDp: Float, val numberSp: Int, val labelSp: Int) {
+        HERO(100f, 60f, 44, 15), HEADLINE(82f, 40f, 30, 13), SMALL(62f, 24f, 22, 11)
+    }
+
+    /** [tint] picks a small tile's pastel when its picture's own colour would repeat a neighbour's or melt into the backdrop. */
+    private class Entry(val icon: String, val label: Int, val value: String, val span: Int = 1, val tint: Int? = null, val art: Drawable? = null)
 
     init {
-        val entries = entries()
+        setBackgroundColor(BACKDROP)
         val grid = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false; clipToPadding = false
             setPadding(dp(14f), dp(4f), dp(14f), dp(14f))
         }
-        for (row in entries.chunked(COLUMNS)) {
-            val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
-            for ((i, entry) in row.withIndex()) line.addView(tile(entry), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                if (i > 0) marginStart = dp(GAP)
+        for ((tier, row) in rows()) {
+            val line = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false
+                minimumHeight = dp(tier.rowDp)
+            }
+            for ((i, entry) in row.withIndex()) line.addView(tile(entry, tier),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, entry.span.toFloat()).apply { if (i > 0) marginStart = dp(GAP) })
+            // Weights follow the minimum heights, so sharing out a taller page never drops a row below its minimum.
+            grid.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, tier.rowDp).apply {
+                if (grid.childCount > 0) topMargin = dp(GAP)
             })
-            grid.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { if (grid.childCount > 0) topMargin = dp(GAP) })
         }
-        content.addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        content.addView(object : ScrollView(activity) {
+            override fun dispatchDraw(canvas: Canvas) {
+                // The page leaves its children unclipped: tiles must stop below the title row.
+                val saved = canvas.save()
+                canvas.clipRect(0, scrollY, width, scrollY + height)
+                super.dispatchDraw(canvas)
+                canvas.restoreToCount(saved)
+            }
+        }.apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_NEVER
+            // Tiles slip away under the title row softly instead of being cut off on a hard line.
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(18f))
+            addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    private fun entries(): List<Entry> = listOf(
-        Entry("runner", R.string.stats_runs, big(Progress.runs.toLong())),
-        Entry("two_ez", R.string.stats_best, big(Scores.best("cuberun").toLong())),
-        Entry("exactly_67", R.string.stats_score, big(Stats[Stats.SCORE])),
-        Entry("insomniac", R.string.stats_time, time(Stats[Stats.PLAY_SECONDS])),
-        Entry("long_hauler", R.string.stats_distance, distance(Progress.metric("long_hauler").toLong())),
-        Entry("coins", R.string.stats_coins, big(Progress.totalCoins.toLong())),
-        Entry("just_browsing", R.string.stats_spent, big(Stats[Stats.COINS_SPENT])),
-        Entry("bounces", R.string.stats_jumps, big(Stats[Stats.JUMPS])),
-        Entry("pile_driver", R.string.stats_slams, big(Stats[Stats.SLAMS])),
-        Entry("stage_fright", R.string.stats_rolls, big(Stats[Stats.ROLLS])),
-        Entry("near_miss", R.string.stats_near_misses, big(Progress.metric("near_miss").toLong())),
-        Entry("bubble_popper", R.string.stats_bubble_saves, big(Stats[Stats.BUBBLE_SAVES])),
-        Entry("powerups", R.string.stats_powerups, big(Progress.totalPowerups.toLong())),
-        Entry("boxes", R.string.stats_boxes, big(Progress.boxesOpened.toLong())),
-        Entry("house_loses", R.string.stats_jackpots, big(Stats[Stats.JACKPOTS])),
-        Entry("globetrotter", R.string.stats_portals, big(Stats[Stats.PORTALS])),
-        Entry("icarus", R.string.stats_second_winds, big(Stats[Stats.SECOND_WINDS])),
-        Entry("juggernaut", R.string.stats_crashes, big(Stats[Stats.CRASHES])),
+    private fun rows(): List<Pair<Tier, List<Entry>>> = listOf(
+        Tier.HERO to listOf(Entry("exactly_67", R.string.stats_score, whole(Stats[Stats.SCORE]), span = 3, art = StarIcon())),
+        Tier.HEADLINE to listOf(
+            Entry("insomniac", R.string.stats_time, time(Stats[Stats.PLAY_SECONDS]), span = 2),
+            Entry("runner", R.string.stats_runs, big(Progress.runs.toLong())),
+        ),
+        Tier.HEADLINE to listOf(
+            Entry("coins", R.string.stats_coins, big(Progress.totalCoins.toLong())),
+            Entry("long_hauler", R.string.stats_distance, distance(Progress.metric("long_hauler").toLong()), span = 2),
+        ),
+        Tier.SMALL to listOf(
+            Entry("bounces", R.string.stats_jumps, big(Stats[Stats.JUMPS]), tint = Theme.YELLOW),
+            Entry("pile_driver", R.string.stats_slams, big(Stats[Stats.SLAMS]), tint = Theme.PINK),
+            Entry("stage_fright", R.string.stats_rolls, big(Stats[Stats.ROLLS]), tint = Theme.MINT),
+        ),
+        Tier.SMALL to listOf(
+            Entry("near_miss", R.string.stats_near_misses, big(Progress.metric("near_miss").toLong()), tint = Theme.ORANGE),
+            Entry("bubble_popper", R.string.stats_bubble_saves, big(Stats[Stats.BUBBLE_SAVES]), tint = Theme.GRAPE),
+            Entry("icarus", R.string.stats_second_winds, big(Stats[Stats.SECOND_WINDS]), tint = Theme.LIME),
+        ),
+        Tier.SMALL to listOf(
+            Entry("powerups", R.string.stats_powerups, big(Progress.totalPowerups.toLong()), tint = Theme.PINK),
+            Entry("boxes", R.string.stats_boxes, big(Progress.boxesOpened.toLong()), tint = Theme.MINT),
+            Entry("just_browsing", R.string.stats_spent, big(Stats[Stats.COINS_SPENT]), tint = Theme.YELLOW),
+        ),
+        Tier.SMALL to listOf(
+            Entry("house_loses", R.string.stats_jackpots, big(Stats[Stats.JACKPOTS]), tint = Theme.GRAPE),
+            Entry("globetrotter", R.string.stats_portals, big(Stats[Stats.PORTALS]), tint = Theme.ORANGE),
+            Entry("juggernaut", R.string.stats_crashes, big(Stats[Stats.CRASHES]), tint = Theme.PINK),
+        ),
     )
 
-    private fun tile(entry: Entry): LinearLayout = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        background = kit.cardDrawable(Theme.CARD, null, 20f)
-        setPadding(dp(4f), dp(4f), dp(4f), dp(4f) + kit.CARD_LIP)
+    /**
+     * One tile. Hero and headline tiles are their picture's own colour with the picture
+     * straight on the face; small ones are a pastel of it with the picture on its candy tile.
+     * Wide tiles put the words beside the picture, one-wide tiles put the label underneath.
+     */
+    private fun tile(entry: Entry, tier: Tier): LinearLayout = LinearLayout(context).apply {
+        val accent = AchievementCards.accent(entry.icon)
+        val bold = tier != Tier.SMALL
+        val tint = entry.tint ?: accent
+        val face = if (bold) accent else Theme.lighten(tint, .8f)
+        val ink = if (bold) Theme.onColor(face) else Theme.INK
+        val soft = if (bold) Theme.alpha(ink, 215) else Theme.darken(tint, .45f)
+        background = slab(face, if (bold) Theme.darken(accent, .24f) else Theme.lerp(tint, face, .45f), if (tier == Tier.HERO) 26f else 20f)
+        val pad = dp(if (tier == Tier.SMALL) 8f else 12f)
+        setPaddingRelative(pad, dp(4f), pad, dp(4f) + kit.CARD_LIP)
+        clipChildren = false; clipToPadding = false
         val label = context.getString(entry.label)
         contentDescription = "$label: ${entry.value}"
         isClickable = true; isFocusable = true
         setOnClickListener { Pokes.press(this) }
-        addView(ImageView(context).apply {
-            setImageDrawable(AchievementTile(entry.icon, AchievementCards.accent(entry.icon)))
+
+        val picture = ImageView(context).apply {
+            setImageDrawable(entry.art ?: if (bold) achievementIcon(entry.icon) else AchievementTile(entry.icon, accent))
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { bottomMargin = dp(2f) })
-        addView(fit(kit.text(entry.value, 22f, Theme.INK, 800), 12, 22), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(26f)))
-        addView(fit(kit.text(label, 12f, Theme.MUTED, 700), 8, 12), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16f)))
+        }
+        val number = fit(kit.text(entry.value, tier.numberSp.toFloat(), ink, 700, Gravity.START or Gravity.CENTER_VERTICAL), tier.numberSp / 2, tier.numberSp)
+        val word = fit(kit.text(label, tier.labelSp.toFloat(), soft, 700, Gravity.START or Gravity.CENTER_VERTICAL), 8, tier.labelSp)
+        val numberHeight = dp(tier.numberSp * 1.2f)
+        val wordHeight = dp(tier.labelSp * 1.35f)
+        val icon = dp(tier.iconDp)
+        gravity = Gravity.CENTER_VERTICAL
+        if (entry.span >= 2) {
+            orientation = LinearLayout.HORIZONTAL
+            addView(picture, LinearLayout.LayoutParams(icon, icon))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(number, LinearLayout.LayoutParams(-1, numberHeight))
+                addView(word, LinearLayout.LayoutParams(-1, wordHeight))
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(if (tier == Tier.HERO) 14f else 10f) })
+        } else if (bold) {
+            // Too narrow for the picture beside a big number: the word and the picture share the top line.
+            orientation = LinearLayout.VERTICAL
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(word, LinearLayout.LayoutParams(0, wordHeight, 1f))
+                addView(picture, LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginStart = dp(4f) })
+            }, LinearLayout.LayoutParams(-1, -2))
+            addView(number, LinearLayout.LayoutParams(-1, numberHeight).apply { topMargin = dp(2f) })
+        } else {
+            orientation = LinearLayout.VERTICAL
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(picture, LinearLayout.LayoutParams(icon, icon))
+                addView(number, LinearLayout.LayoutParams(0, numberHeight, 1f).apply { marginStart = dp(6f) })
+            }, LinearLayout.LayoutParams(-1, -2))
+            addView(word, LinearLayout.LayoutParams(-1, wordHeight).apply { topMargin = dp(3f) })
+        }
     }
+
+    /** A tile's face on its solid lip, the build every card page shares. */
+    private fun slab(face: Int, lip: Int, radius: Float): Drawable = LayerDrawable(arrayOf(
+        GradientDrawable().apply { cornerRadius = dpf(radius); setColor(lip) },
+        GradientDrawable().apply { cornerRadius = dpf(radius); setColor(face) },
+    )).apply { setLayerInset(1, 0, 0, 0, kit.CARD_LIP) }
 
     private fun fit(view: TextView, min: Int, max: Int) = view.apply {
         maxLines = 1; ellipsize = TextUtils.TruncateAt.END
@@ -86,8 +182,15 @@ class StatsView(activity: Activity, kit: UiKit, onClosed: () -> Unit) :
     }
 
     private companion object {
-        const val COLUMNS = 3
         const val GAP = 8f
+        /** The page's own flat backdrop: Settings' blue, as Stats opens from there. */
+        const val BACKDROP = Theme.SETTINGS_BLUE
+
+        /**
+         * The hero has room for every digit, grouped by narrow spaces (48 213 977): a comma or a
+         * dot would read as the decimal point next to the small tiles' 1.52M in some languages.
+         */
+        fun whole(n: Long): String = String.format(java.util.Locale.ROOT, "%,d", n).replace(',', '\u202F')
 
         /** 987, 12.3K, 4.56M: big enough to read at a glance. */
         fun big(n: Long): String = when {

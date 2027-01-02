@@ -6,6 +6,7 @@ Cube Run's menus are candy arcade: bright, chunky and quick, and they never get 
 
 - Flat saturated colours and chunky rounded slabs with a darker lip under them. White cards sit on a flat backdrop: no gradients, no bokeh, no drop shadows.
 - Pages of cards share one build: slabs on a solid lip, each item's picture on its candy tile, a bar underneath. Each page has its own flat backdrop: lavender for achievements (`TrophyRoom`), butter for the shop (`ShopCards`), whose cards are white too; there, the buy button runs along the card's bottom and carries the bar. Cards in each item's own colour were tried and rejected.
+- Stats (`StatsView`) is a bento grid on Settings' blue that fills the page: the total score across the top, the headline numbers (play time, runs, coins, distance) on wide and narrow tiles in their picture's own colour, and the small counts on pastel tiles, three to a row. A big number, a short word and the achievement picture per tile. It shows nothing the menu or results already show, such as the best score.
 - The Fredoka font. Over the 3D stage, white text with an ink outline.
 - Every menu is full screen, with the one standard back button top-left. The pause menu is a compact card over the frozen run and repeats nothing the HUD already shows.
 - The cube is never hidden behind UI.
