@@ -84,7 +84,11 @@ when it overlaps sideways and vertically. That one rule covers pillars
 (clear them from a platform or a bounce), walls (jump), bars (roll), tar,
 pistons, sweepers, stompers, zappers (only while lit), pendulums and the
 windmill arm (whose sideways gap depends on where the arm is right now).
-Bounce pads are harmless triggers; platforms raise the ground.
+Bounce pads are harmless triggers; platforms raise the ground. The road lays a
+wall only a launch clears on the row right after its pad, where the arc is high at
+the cruising speed; while that wall is ahead the arc is topped up to clear it at
+the road's speed right now (`game.PadArc`), so a Slow Motion bubble, raised before
+the pad or mid-air, never leaves the cube short in any world.
 
 Walking off an edge keeps the jump until the cube lands (`Player.LEDGE_GRACE`), and a drop no
 bigger than a ramp step (`Player.STEP_DOWN`) is stepped down without leaving the ground, so a
@@ -303,6 +307,11 @@ place lane geometry lives) and tells the game which world it entered:
   (`InvertedSections.gap`). Controls follow the screen: the cube goes the way the finger
   goes as it looks; upside down either vertical swipe jumps (a headstand lays no bars).
   The idle pilot steers in the road's own directions (`CubeRun.steer`).
+
+Which unlocked world a portal opens to leans on the player's last eight visits, saved across
+runs (`data.PortalPick`, `Progress.portalHistory`): a world not among them pulls hardest, the
+longer ago a world was visited the likelier it is, and none comes three times in a row. Dev mode
+and the test worlds leave the saved visits alone.
 
 An exit portal after ~46 rows brings the normal road back. The results
 page lists the portals visited and any newly unlocked.

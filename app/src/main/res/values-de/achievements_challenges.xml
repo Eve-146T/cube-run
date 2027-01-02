@@ -14,4 +14,6 @@
     <string name="achievement_goal_what_goes_up">Tippe den Würfel im Shop an, bis er aus dem Bild fliegt.</string>
     <string name="achievement_crown_jewels">Kronjuwelen</string>
     <string name="achievement_goal_crown_jewels">Schalte alle drei Splitter-Würfel frei.</string>
+    <string name="achievement_silent_but_deadly">Leise, aber tödlich</string>
+    <string name="achievement_goal_silent_but_deadly">Erreiche 500 Punkte als Gift-Würfel mit leisen Münzen.</string>
 </resources>

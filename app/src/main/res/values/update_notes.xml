@@ -13,5 +13,7 @@
     <string-array name="update_notes">
         <item>inverted | New world: Inverted | EVERYTHING IS DETREVNI!!</item>
         <item>nervous_tic | Resume later | Pause, tap RESUME LATER and the app closes. Open it again and your run is right where you left it, mid-jump and all.</item>
+        <item>crown_jewels | Crown Jewels | Unlock all three shard cubes for a new achievement.</item>
+        <item>silent_but_deadly | Silent but Deadly | Reach 500 as the Toxic cube with quiet coins on.</item>
     </string-array>
 </resources>

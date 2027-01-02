@@ -3,5 +3,7 @@
     <string-array name="update_notes">
         <item>inverted | Neue Welt: Invertiert | ALLES IST TREITREVNI!!</item>
         <item>nervous_tic | Später weiter | Pausiere, tippe auf SPÄTER WEITER und die App schließt sich. Öffne sie wieder und dein Lauf ist genau da, wo du aufgehört hast, sogar mitten im Sprung.</item>
+        <item>crown_jewels | Kronjuwelen | Schalte alle drei Splitter-Würfel frei für einen neuen Erfolg.</item>
+        <item>silent_but_deadly | Leise, aber tödlich | Erreiche 500 Punkte als Gift-Würfel mit leisen Münzen.</item>
     </string-array>
 </resources>

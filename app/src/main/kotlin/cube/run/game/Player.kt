@@ -441,6 +441,20 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
         stretch = 1f
     }
 
+    /** What pulls the airborne cube down right now (units/s²): Cloud's soft fall, Outer Space's low gravity. */
+    private val gravity: Float get() = (if (floaty && !slamming) 16f else 26f) * (if (lowGravity) LOW_G else 1f)
+
+    /**
+     * Keep a pad's arc over its wall, whose row is at [wallZ] with its top at
+     * [top], at the road's current [speed] ([PadArc]). False once the arc is
+     * no longer the pad's: landed, slammed, flying or falling.
+     */
+    fun holdOver(wallZ: Float, top: Float, speed: Float, dt: Float): Boolean {
+        if (!air || slamming || flying || hover || falling) return false
+        vy = PadArc.lift(vy, cubeBottom, gravity, wallZ, top, speed, dt)
+        return true
+    }
+
     /** Context-sensitive DOWN: slam when airborne, roll under when grounded. */
     fun downAction() {
         clearJumpInput() // a newer DOWN replaces a pending UP
@@ -502,7 +516,7 @@ class Player(private val game: Gdx3DGame, private val rnd: Random) {
             py += (HOVER_Y + 0.15f * sin(time * 2.2f) - py) * min(1f, dt * 3f)
             air = false; vy = 0f
         } else if (air) {
-            vy -= (if (floaty && !slamming) 16f else 26f) * (if (lowGravity) LOW_G else 1f) * dt
+            vy -= gravity * dt
             py += vy * dt
             if (py <= gy && vy <= 0f) {
                 py = gy; air = false; vy = 0f

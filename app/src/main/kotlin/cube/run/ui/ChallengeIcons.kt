@@ -380,6 +380,18 @@ internal class ChallengeIcon(private val id: String) : CandyArt(id) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.2f; paint.strokeCap = Paint.Cap.ROUND; paint.color = Theme.alpha(Theme.WHITE, 220)
                 path.reset(); path.moveTo(31f, 13.5f); path.cubicTo(35f, 15.5f, 38f, 19f, 38.5f, 23f); lastCanvas!!.drawPath(path, paint)
             }
+            "silent_but_deadly" -> {
+                // A drop of the Toxic cube's poison, out cold: deadly, and not a peep out of it.
+                path.reset(); path.moveTo(24f, 2f)
+                path.cubicTo(29f, 11f, 39f, 19f, 39f, 30f); path.cubicTo(39f, 38.5f, 32f, 45f, 24f, 45f)
+                path.cubicTo(16f, 45f, 9f, 38.5f, 9f, 30f); path.cubicTo(9f, 19f, 19f, 11f, 24f, 2f); path.close()
+                lipped(TOXIC) { lastCanvas!!.drawPath(path, paint) }
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3.2f; paint.strokeCap = Paint.Cap.ROUND; paint.color = Theme.alpha(Theme.WHITE, 220)
+                path.reset(); path.moveTo(14.5f, 30f); path.quadTo(14.5f, 22.5f, 19.5f, 16f); lastCanvas!!.drawPath(path, paint)
+                val eye = Theme.darken(TOXIC, .6f)
+                for (x in listOf(19f, 29f)) { line(x - 2.8f, 28.2f, x + 2.8f, 33.8f, eye, 2.8f); line(x + 2.8f, 28.2f, x - 2.8f, 33.8f, eye, 2.8f) }
+                line(21f, 39f, 27f, 39f, eye, 2.8f)
+            }
             "poltergeist" -> {
                 // The Ghost cube's spirit: a sheet with a wavy hem.
                 fun sheet() {

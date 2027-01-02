@@ -68,7 +68,7 @@ class MoreAchievementsTest {
 
     @Test fun allSelectedAchievementsHaveTargetsAndPayouts() {
         val all = Achievements.all
-        assertEquals(48, all.size)
+        assertEquals(49, all.size)
         assertEquals(listOf("very_silent_treatment", "neo", "what_goes_up"), all.filter { it.secret }.map { it.id })
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertFalse(all.any { it.id == "portal_hopper" })

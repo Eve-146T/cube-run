@@ -14,4 +14,6 @@
     <string name="achievement_goal_what_goes_up">להקיש על הקובייה בחנות עד שהיא עפה מחוץ למסך.</string>
     <string name="achievement_crown_jewels">תכשיטי הכתר</string>
     <string name="achievement_goal_crown_jewels">לפתוח את כל שלוש קוביות השברים.</string>
+    <string name="achievement_silent_but_deadly">שקט אבל קטלני</string>
+    <string name="achievement_goal_silent_but_deadly">הגיעו ל־500 נקודות עם הקובייה הרעילה כשמטבעות שקטים פועלים.</string>
 </resources>

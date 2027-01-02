@@ -40,7 +40,7 @@
     <string name="achievement_goal_regular">ריצות שהתחלת</string>
     <string name="achievement_goal_bubble_popper">בועות שנוצלו</string>
     <string name="achievement_goal_near_miss">התחמקויות ברגע האחרון</string>
-    <string name="achievement_goal_untouchable">להגיע ל-150 בלי לאסוף אף שדרוג.</string>
+    <string name="achievement_goal_untouchable">להגיע ל-150 בלי לאסוף אף שדרוג. בועות מותרות.</string>
     <string name="achievement_goal_house_loses">לזכות בפרס הגדול של המהמר.</string>
     <string name="achievement_goal_voidwalker">להקריב חמש מנחות לריק.</string>
     <string name="achievement_goal_greedy">לאסוף 13 תיבות הפתעה בריצה אחת.</string>

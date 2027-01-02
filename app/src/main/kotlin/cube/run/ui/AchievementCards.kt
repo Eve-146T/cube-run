@@ -360,6 +360,7 @@ internal class AchievementCards(
             "sky_sweeper" -> Theme.GRAPE
             "head_over_heels" -> Theme.SKY
             "crown_jewels" -> Theme.GRAPE
+            "silent_but_deadly" -> Theme.GRAPE
             "inverted" -> 0xFFB5C059.toInt() // the globe's deep indigo tile, inverted too
             "full_throttle" -> DEEP
             "tweaks" -> Theme.MINT

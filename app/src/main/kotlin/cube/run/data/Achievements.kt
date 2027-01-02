@@ -34,7 +34,7 @@ object Achievements {
         definition.id == "gambliphobic" -> 1500
         definition.id == "cookie" -> 2000
         definition.id in setOf("greed", "greedy", "coal_miner", "full_kit", "insomniac", "bankrupt", "exactly_67", "nervous_tic", "silent_treatment", "stage_fright") -> 1500
-        definition.id in setOf("scenic_route", "full_throttle", "juggernaut") -> 2500
+        definition.id in setOf("scenic_route", "full_throttle", "juggernaut", "silent_but_deadly") -> 2500
         definition.id == "very_silent_treatment" -> 5000
         definition.id in setOf("pile_driver", "just_browsing", "two_ez", "untouchable", "house_loses", "voidwalker", "magpie", "shard_hunter", "long_con", "neo", "monk", "icarus", "poltergeist", "sky_sweeper", "head_over_heels", "crown_jewels") -> 2000
         definition.id == "what_goes_up" -> 1500
@@ -64,7 +64,7 @@ object Achievements {
         Definition("regular", "Regular", "Start runs.", intArrayOf(10, 100, 500, 2000)),
         Definition("bubble_popper", "Bubble Popper", "Spend bubbles from your stash.", intArrayOf(10, 100, 500, 2000)),
         Definition("near_miss", "Near Miss", "Earn near-miss bonuses.", intArrayOf(50, 500, 2500, 10000)),
-        Definition("untouchable", "Untouchable", "Reach 150 without picking up a power-up.", intArrayOf(150), false),
+        Definition("untouchable", "Untouchable", "Reach 150 without picking up a power-up. Bubbles are fine.", intArrayOf(150), false),
         Definition("house_loses", "House Always Loses", "Win a Gambler jackpot.", intArrayOf(1), false),
         Definition("voidwalker", "Voidwalker", "Make five offerings to the void.", intArrayOf(5), false),
         Definition("greedy", "Greedy", "Collect 13 mystery boxes in one run.", intArrayOf(13), false),
@@ -94,6 +94,7 @@ object Achievements {
         Definition("sky_sweeper", "Sky Sweeper", "Collect every coin on a jetpack flight, not counting the landing.", intArrayOf(1), false),
         Definition("head_over_heels", "Head Over Heels", "Collect 30 coins upside down in one run.", intArrayOf(30), false),
         Definition("crown_jewels", "Crown Jewels", "Unlock all three shard cubes.", intArrayOf(3), false),
+        Definition("silent_but_deadly", "Silent but Deadly", "Reach 500 points as the Toxic cube with quiet coins on.", intArrayOf(500), false),
         Definition("what_goes_up", "What Goes Up", "Tap the shop's cube until it flies off the screen.", intArrayOf(1), false, secret = true),
         Definition("trailblazer", "Trailblazer", "Own trails.", intArrayOf(3, 5, 8, 11)),
         Definition("bubble_bath", "Bubble Bath", "Own bubble skins.", intArrayOf(3, 5, 7, 10)),

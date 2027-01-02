@@ -15,4 +15,6 @@
     <string name="achievement_goal_what_goes_up">Tap the shop\'s cube until it flies off the screen.</string>
     <string name="achievement_crown_jewels">Crown Jewels</string>
     <string name="achievement_goal_crown_jewels">Unlock all three shard cubes.</string>
+    <string name="achievement_silent_but_deadly">Silent but Deadly</string>
+    <string name="achievement_goal_silent_but_deadly">Reach 500 points as the Toxic cube with quiet coins on.</string>
 </resources>

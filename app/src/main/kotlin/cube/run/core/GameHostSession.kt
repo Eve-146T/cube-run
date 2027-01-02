@@ -65,6 +65,8 @@ class GameHostSession(
     private var silentRevision = 0
     /** Silent, and stripped of everything else too: free bubble, no trail, quiet coins, no head start. */
     private var barestAtStart = false
+    /** Silent but Deadly: the Toxic cube with quiet coins, kept on all run (its green coins barely show). */
+    private var quietToxic = false
 
     init {
         // Older versions saved dev scores to the leaderboard while excluding
@@ -80,7 +82,7 @@ class GameHostSession(
     @Synchronized fun resetToMenu() {
         over.set(false); scoreV.set(0); coinsV.set(0); boxesV.set(0); bestBeforeLoss = -1
         for (i in 0..2) shardsV.set(i, 0)
-        runHasStarted = false; centerLaneObserved = false; stayedCentered = true; stayedCoinless = true
+        runHasStarted = false; centerLaneObserved = false; stayedCentered = true; stayedCoinless = true; quietToxic = false
         missedBoxes = 0; noPowerup = true; runBoxesCollected = 0; runGroundPounds = 0; bonusMask = 0; shardMask = 0
         runSmashed = 0; runBoosts = 0; runAlive = 0
         lastDistance = 0; observedDistance = 0; lastSwipeFrom = -1; lastSwipeTo = -1
@@ -114,6 +116,7 @@ class GameHostSession(
         noPowerup = true; runBoxesCollected = 0; runGroundPounds = 0; bonusMask = 0; shardMask = 0; runSmashed = 0; runAlive = 0
         lastDistance = 0; observedDistance = 0; lastSwipeFrom = -1; lastSwipeTo = -1; reversals = 0
         runSkin = Progress.skin
+        quietToxic = runSkin == Skins.TOXIC_ID && Settings.quietCoins
         silentAtStart = runSkin == 0 && !Settings.soundEnabled && !Settings.hapticsEnabled
         silentRevision = Settings.audioHapticRevision
         barestAtStart = silentAtStart && Progress.bubbleSkin == 0 && Progress.trail == Trails.NONE_ID &&
@@ -146,6 +149,8 @@ class GameHostSession(
         if (runHasStarted && centerLaneObserved && stayedCentered) Progress.recordCenteredScore(score)
         if (runHasStarted && stayedCoinless) Progress.recordCoinlessScore(score)
         if (runHasStarted && noPowerup) Progress.bestMetric("untouchable", score.coerceAtMost(150))
+        if (quietToxic && !Settings.quietCoins) quietToxic = false // the coins came back to full view: not this run
+        if (runHasStarted && quietToxic) Progress.bestMetric(SILENT_BUT_DEADLY, score.coerceAtMost(SILENT_BUT_DEADLY_SCORE))
         // Live in steps of 50 so the bar needs no save on every point; game over records the exact score.
         if (runHasStarted && runBoosts >= FULL_THROTTLE_BOOSTS) Progress.bestMetric("full_throttle", score / 50 * 50)
     }
@@ -273,9 +278,10 @@ class GameHostSession(
         val boxes = if (zen) 0 else if (cube.run.data.RunVault.testRun) boxesV.get() else Progress.unopenedBoxes
         val runShards = IntArray(3) { if (zen) 0 else shardsV.get(it) }
         Progress.bestMetric("magpie", runCoins)
-        // Untouchable is capped while it counts live; the whole run's score is its record.
+        // Untouchable and Silent but Deadly are capped while they count live; the whole run's score is their record.
         if (runHasStarted && noPowerup && !zen) Progress.bestMetric("untouchable", finalScore)
         if (runHasStarted && runBoosts >= FULL_THROTTLE_BOOSTS && !zen) Progress.bestMetric("full_throttle", finalScore)
+        if (runHasStarted && quietToxic && Settings.quietCoins && !zen) Progress.bestMetric(SILENT_BUT_DEADLY, finalScore)
         if (runHasStarted) Progress.bestMetric("long_con", runAlive)
         if (finalScore == 67) Progress.bestMetric("exactly_67", 1)
         if (finalScore >= 100 && silentAtStart && silentRevision == Settings.audioHapticRevision && !Settings.soundEnabled && !Settings.hapticsEnabled)
@@ -382,6 +388,9 @@ class GameHostSession(
     private companion object {
         /** Full Throttle: every boost press the Even faster starts upgrade can give. */
         const val FULL_THROTTLE_BOOSTS = 10
+        const val SILENT_BUT_DEADLY = "silent_but_deadly"
+        /** Silent but Deadly's goal: capped while it counts live, like Untouchable. */
+        const val SILENT_BUT_DEADLY_SCORE = 500
     }
 
     private val waiting = ArrayList<(Hud) -> Unit>()

@@ -4,6 +4,7 @@ import cube.run.bot.JetDescent
 import cube.run.data.Bonus
 import cube.run.data.Skins
 import cube.run.data.Progress
+import cube.run.data.PortalPick
 import cube.run.data.Settings
 import cube.run.game.JetFlight
 import cube.run.game.Lanes
@@ -106,6 +107,8 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
     private var wideRows = 0
     /** Unlocked bonus worlds a portal may open to (set by the game from the best score). */
     var portalPool: List<Int> = emptyList()
+    /** The worlds the last portals opened to, oldest first ([PortalPick]); the game seeds it from the save. */
+    var portalRecent: List<Int> = emptyList()
     /** Rows between portals (the Portal luck perk shortens it). */
     var portalEvery = 110
 
@@ -247,6 +250,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
             return Bonus.NONE
         }
         shapeRoad(id)
+        portalRecent = PortalPick.remember(portalRecent, id)
         return id
     }
 
@@ -307,6 +311,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         val gap = when {
             code == Step.PORTAL || prevKind == Step.PORTAL || bonus == Bonus.FLOAT -> max(recover, 12f)
             code == Step.EM -> max(recover, breatherGap)
+            Step.isTall(code) && Step.isPad(prevKind) -> recover // the wall meets the pad's arc on its way up; a longer gap meets its fall
             code == Step.WIDE || bonus == Bonus.HILLS -> max(recover, jumpRecoverGap)
             else -> recover
         }
@@ -369,7 +374,7 @@ class Track(private val rnd: Random, private val fx: ObstacleFactory) {
         // a portal is due: one row of it, then the world changes for the rows behind it
         if (bonus == Bonus.NONE && portalPending == Bonus.NONE && portalPool.isNotEmpty() && !noPickups() &&
             rowsSpawned > 40 && rowsSincePortal >= portalEvery && pillHoldRows <= 0) {
-            portalPending = portalPool[rnd.nextInt(portalPool.size)]
+            portalPending = PortalPick.choose(portalPool, portalRecent, rnd)
             pendingSteps.add(Step.PORTAL)
             return
         }
