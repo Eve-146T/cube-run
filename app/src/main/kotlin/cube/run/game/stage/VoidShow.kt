@@ -276,7 +276,11 @@ class VoidShow(private val game: Gdx3DGame, private val player: Player) {
 
     // ---------------------------------------------------------------- pose, camera, sky
 
+    /** The world's tint on the cube, so the shards it is rebuilt from match it. */
+    private var cubeHue = 0f
+
     fun posePlayer(time: Float, baseHue: Float) {
+        cubeHue = baseHue
         // Violet as it slips away; white-hot as it is rebuilt.
         if (t < REBIRTH) glowCol.set(violet) else glowCol.set(white)
         val s = max(0.001f, cubeScale)
@@ -365,7 +369,7 @@ class VoidShow(private val game: Gdx3DGame, private val player: Player) {
             game.worldCoin(tmp.x, tmp.y, tmp.z, size * 0.64f, size * 0.56f, coins[o + 4] + u * 1100f, colB)
         }
         val gather = ((t - REBIRTH) / 0.45f).coerceIn(0f, 1f)
-        hsvInto(cubeCol, player.skin.hueAt(time, 0f), player.skin.sat, player.skin.valueAt(time))
+        hsvInto(cubeCol, player.skin.hueAt(time, cubeHue), player.skin.sat, player.skin.valueAt(time))
         if (t >= REBIRTH && gather < 1f) for (i in 0 until shardCount) {
             val o = i * 4
             // Flying in and snapping onto the cube's faces.

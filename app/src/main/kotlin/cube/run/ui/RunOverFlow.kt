@@ -52,6 +52,8 @@ class RunOverFlow(
     private val onRestart: () -> Unit,
     private val onMenu: () -> Unit,
     private val shards: IntArray = IntArray(3),
+    /** Only the boxes (one bought in the shop): no results first, and [onMenu] goes back to the shop. */
+    private val giftsOnly: Boolean = false,
 ) : FrameLayout(activity) {
 
     private fun dp(v: Float) = kit.dp(v)
@@ -75,7 +77,15 @@ class RunOverFlow(
     // Tap hints wait until the screen has been left alone for a while, so an impatient tap never meets one.
     private val idleHints = ArrayList<TextView>()
     private var lastTouch = android.os.SystemClock.uptimeMillis()
-    private val revealHints = Runnable { if (!leaving && !boxBusy) idleHints.forEach { it.visibility = VISIBLE } }
+    /** When the hints last came up: they fade in from there, under their breath. */
+    private var hintsShownAt = 0L
+    private val revealHints = Runnable {
+        if (!leaving && !boxBusy) { hintsShownAt = android.os.SystemClock.uptimeMillis(); idleHints.forEach { it.visibility = VISIBLE } }
+    }
+    private val hintFade = {
+        val k = ((android.os.SystemClock.uptimeMillis() - hintsShownAt) / HINT_FADE_MS.toFloat()).coerceIn(0f, 1f)
+        k * k * (3f - 2f * k)
+    }
 
     private fun quietHints() {
         lastTouch = android.os.SystemClock.uptimeMillis()
@@ -142,7 +152,7 @@ class RunOverFlow(
     /** A soft hint that breathes at the bottom of a page once the screen sits idle (hide it with visibility, not alpha). */
     private fun tapHint(text: String): TextView = kit.stageText(text, 14f, Theme.alpha(Theme.WHITE, 220), weight = 600, stroke = 2f).apply {
         letterSpacing = kit.tracking(0.14f)
-        hintPulse = Anim.breathe(this, 0.5f, 1f, 700).also { anims.add(it) }
+        hintPulse = Anim.breathe(this, 0.5f, 1f, 700, gain = hintFade).also { anims.add(it) }
         visibility = INVISIBLE
         idleHints.add(this)
         scheduleHints()
@@ -464,7 +474,7 @@ class RunOverFlow(
             boxRack = LinearLayout(activity).apply { // one icon per box; opened ones go quiet
                 orientation = LinearLayout.HORIZONTAL
                 clipChildren = false; clipToPadding = false
-                for (i in 0 until boxes) addView(ImageView(activity).apply { setImageDrawable(BoxIcon()) }, LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginStart = dp(3f); marginEnd = dp(3f) })
+                for (i in 0 until boxes) addView(ImageView(activity).apply { setImageDrawable(GiftIcon()) }, LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginStart = dp(3f); marginEnd = dp(3f) })
             }
             addView(android.widget.HorizontalScrollView(activity).apply {
                 isHorizontalScrollBarEnabled = false
@@ -651,7 +661,7 @@ class RunOverFlow(
         rewardCard?.let { Anim.reset(it) }
         boxBusy = false
         boxHint?.text = if (boxesLeft > 0) kit.ctx.getString(R.string.text_tap_for_the_next_box)
-        else kit.ctx.getString(R.string.text_tap_for_the_menu)
+        else kit.ctx.getString(if (giftsOnly) R.string.text_tap_to_continue else R.string.text_tap_for_the_menu)
         scheduleHints()
     }
 
@@ -665,7 +675,7 @@ class RunOverFlow(
             requestLayout()
             insets
         }
-        showResults()
+        if (giftsOnly) showBoxes() else showResults()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -691,3 +701,5 @@ class RunOverFlow(
 
 /** How long the screen sits untouched before a tap hint shows. */
 private const val HINT_IDLE_MS = 5_000L
+/** How long a tap hint takes to fade in once it shows. */
+private const val HINT_FADE_MS = 1_200L

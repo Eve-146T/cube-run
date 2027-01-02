@@ -684,9 +684,15 @@ object Progress {
     }
 
     val mysteryBoxPrice: Int get() = BoxLoot.purchasePrice()
-    @Synchronized fun buyMysteryBox(random: Random = Random.Default): BoxReward? {
-        if (!spend(mysteryBoxPrice)) return null
-        return openBox(random)
+    /**
+     * A mystery box bought in the shop is kept like one picked up on the road, and opened the same
+     * way, on the gift stage ([openKeptBox]). If the app goes before it is opened, the next results open it.
+     */
+    @Synchronized fun buyMysteryBox(): Boolean {
+        if (!spend(mysteryBoxPrice)) return false
+        unopenedBoxes = saturatedAdd(unopenedBoxes, 1)
+        prefs.edit().putInt("unopened_boxes", unopenedBoxes).apply()
+        return true
     }
 
     /** Open a mystery box: roll a reward and bank it immediately. */

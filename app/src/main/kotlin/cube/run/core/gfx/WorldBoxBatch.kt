@@ -228,9 +228,14 @@ class WorldBoxBatch(private val kit: BoxMeshKit, private val maxBoxes: Int = 900
         )
     }
 
-    /** One opaque, depth-written draw call for every queued box (two for a [layered] batch: depth, then colour). */
+    /**
+     * One opaque, depth-written draw call for every queued box; two (depth, then colour) for a
+     * [layered] batch, and for any batch while it is see-through (the launch's road fade, the
+     * shop move). Blended in one pass, the next road tile's front face showed through the top of
+     * the one before it: a hairline across the road at every tile joint.
+     */
     fun render(cam: Camera) {
-        if (!layered) return draw(cam, translucent)
+        if (!layered && !translucent) return draw(cam, false)
         if (count == 0) return
         Gdx.gl.glColorMask(false, false, false, false)
         draw(cam, false)

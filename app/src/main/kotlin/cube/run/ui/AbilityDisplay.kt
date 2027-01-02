@@ -170,7 +170,7 @@ class AbilityDisplay(private val activity: Activity, private val kit: UiKit, val
                     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10f) })
                 }
                 odds(CoinIcon(), if (cube.run.data.Settings.devMode) "2%" else activity.getString(R.string.lottery_one_in), activity.getString(R.string.lottery_per_coin))
-                odds(BoxIcon(), "1.3%", activity.getString(R.string.lottery_per_box))
+                odds(GiftIcon(), "1.3%", activity.getString(R.string.lottery_per_box))
             } else section.addView(description(ability), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2f) }) // the subtitle sits right under its name
             addView(section, LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = dp(14f) })
         }
@@ -414,9 +414,20 @@ class AbilityIcon(private val ability: Ability) : Icon() {
             canvas.drawLine(24f, 7f, 12f, 19f, paint)
             canvas.drawLine(24f, 7f, 36f, 19f, paint)
             paint.color = Theme.MINT; canvas.drawLine(12f, 44f, 36f, 44f, paint)
-        } else if (ability == Ability.DOUBLE_JUMP || ability == Ability.MIND_SYNERGY) {
+        } else if (ability == Ability.DOUBLE_JUMP) {
+            // A mint wing: the second jump pushes off thin air.
+            path.reset(); path.moveTo(7f, 33f)
+            path.cubicTo(6f, 16f, 22f, 6f, 43f, 6f)
+            path.quadTo(42f, 15f, 33f, 17f); path.quadTo(35f, 24f, 25f, 25f)
+            path.quadTo(26f, 32f, 16f, 34f); path.quadTo(10f, 39f, 7f, 33f); path.close()
+            paint.style = Paint.Style.FILL; paint.color = Theme.MINT; canvas.drawPath(path, paint)
+            paint.style = Paint.Style.STROKE; paint.color = Theme.INK; canvas.drawPath(path, paint)
+            paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 2.4f
+            canvas.drawLine(31f, 17f, 21f, 20f, paint); canvas.drawLine(24f, 25f, 15f, 28f, paint)
+            paint.strokeWidth = 3f
+        } else if (ability == Ability.MIND_SYNERGY) {
             paint.style = Paint.Style.STROKE; paint.color = Theme.INK; paint.strokeCap = Paint.Cap.ROUND; paint.strokeWidth = 4f
-            for (y in if (ability == Ability.MIND_SYNERGY) listOf(3f, 16f, 29f) else listOf(8f, 25f)) {
+            for (y in listOf(3f, 16f, 29f)) {
                 path.reset(); path.moveTo(12f, y + 11f); path.lineTo(24f, y); path.lineTo(36f, y + 11f)
                 canvas.drawPath(path, paint)
             }

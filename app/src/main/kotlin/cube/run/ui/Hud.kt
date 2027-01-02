@@ -61,7 +61,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     // ---- in-run HUD
     private val scoreText = kit.stageText("0", 60f, stroke = 7f)
     private val haul = kit.iconPill(CoinIcon(), "0", Theme.INK, 18f, Theme.WHITE)
-    private val boxes = kit.iconPill(BoxIcon(), "", Theme.INK, 18f, Theme.LAVENDER).apply { visibility = GONE }
+    private val boxes = kit.iconPill(GiftIcon(), "", Theme.INK, 18f, Theme.LAVENDER).apply { visibility = GONE }
     private val bubbles = kit.iconPill(BubbleIcon(), "", Theme.INK, 18f, Theme.lighten(Theme.CYAN, 0.55f)).apply { visibility = GONE }
     private val pauseChip = kit.chip(R.drawable.ic_pause, Theme.WHITE, Theme.INK, activity.getString(R.string.cd_pause)) { pause() }.apply { visibility = GONE }
     private var boost: BoostArrows? = null
@@ -185,6 +185,8 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
     private var runOver: RunOverFlow? = null
     private val hardwareNavigation = HardwareNavigation()
     private var voidPurchase: VoidShowOverlay? = null
+    /** A mystery box bought in the shop, opening on the gift stage exactly as the boxes after a run do. */
+    private var shopGift: RunOverFlow? = null
     private val achievementToast = AchievementToast(activity, kit)
     private val jackpotCounter = JackpotCounter(activity, kit, { haulCentre() }) { showing ->
         // the BOOST chevrons stand aside while the jackpot plays
@@ -297,6 +299,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         removeCallbacks(pollAchievements)
         preparedShop?.let { removeView(it) }; preparedShop = null; closedShop = null
         voidPurchase = null
+        shopGift = null
         super.onDetachedFromWindow()
     }
 
@@ -377,7 +380,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         languageSheet?.let { it.dismiss(); return }
         statsPage?.let { it.navigateBack(); return }
         if (runStarted || pauseSheet != null || runOver != null) return
-        if (voidPurchase != null) return // keep a purchased presentation intact
+        if (voidPurchase != null || shopGift != null) return // keep a purchased presentation intact
         val current = page
         if (current is ShopView || current is WardrobeView || current is AchievementsView || current is SettingsView) current.navigateBack()
     }
@@ -401,12 +404,13 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
                 updateNotes != null -> updateNotes?.dismiss()
                 languageSheet != null -> languageSheet?.dismiss()
                 statsPage != null -> statsPage?.navigateBack()
+                shopGift != null -> Unit // the box is already paid for: it opens, as after a run
                 page != null -> page?.navigateBack()
                 runOver == null -> pause()
             }
             return true
         }
-        runOver?.let {
+        (runOver ?: shopGift)?.let {
             if (action == PhysicalAction.CONFIRM) it.confirm()
             return true
         }
@@ -451,6 +455,7 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         lateinit var shop: ShopView
         shop = ShopView(activity, kit, menu.shopBalance, menu::setShopProgress,
             onVoidPurchase = ::showVoidPurchase,
+            onGiftPurchase = ::showShopGift,
             onProgressReset = ::refreshAfterProgressReset) {
             clearHardwareFocus()
             page = null
@@ -614,6 +619,34 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
         addView(fx, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // The stage starts as the sheet starts to move, so the camera never drags the cube under it.
         postDelayed({ if (voidPurchase === fx) Stage.voidRequests.incrementAndGet() }, 120)
+    }
+
+    /**
+     * A mystery box bought in the shop is opened the way the boxes after a run are, with the same
+     * page (RunOverFlow's boxes) on the same 3D gift stage (game.stage.GiftStage): the shop steps
+     * away for it, and comes back once the prize has been seen. [onFinished] runs as it returns.
+     */
+    private fun showShopGift(onFinished: () -> Unit) {
+        val shop = page as? ShopView
+        if (shopGift != null || shop == null) { onFinished(); return }
+        clearHardwareFocus()
+        val bank = menu.shopBalance
+        val hidden = listOf<View>(shop, bank)
+        hidden.forEach { v -> v.animate().cancel(); v.animate().alpha(0f).setDuration(160).setUpdateListener { Anim.repaintWindow(this) }.start() }
+        lateinit var flow: RunOverFlow
+        flow = RunOverFlow(activity, kit, 0, best, false, 0, 1, world, emptyList(), giftsOnly = true,
+            onRestart = {}, onMenu = {
+                if (shopGift !== flow) return@RunOverFlow
+                shopGift = null
+                flow.inert = true
+                Stage.mode = Stage.SHOP // the showroom comes back around the cube
+                flow.move().alpha(0f).setDuration(200).withEndAction { removeView(flow) }.start()
+                kit.labelOf(bank).text = Progress.coins.toString() // a coin prize is in the bank already
+                hidden.forEach { v -> v.animate().cancel(); v.animate().alpha(1f).setDuration(220).setUpdateListener { Anim.repaintWindow(this) }.start() }
+                onFinished()
+            })
+        shopGift = flow
+        addView(flow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     private fun centreOf(v: View): android.graphics.PointF {
@@ -963,6 +996,6 @@ class Hud(private val activity: Activity, openingEntrance: Boolean = false, retu
 
     /** The game's 3D gift stage opened a box (GL → UI via the session). */
     fun onBoxOpened(kind: Int, amount: Int, cat: Int, id: Int) {
-        runOver?.onBoxOpened(kind, amount, cat, id)
+        (runOver ?: shopGift)?.onBoxOpened(kind, amount, cat, id)
     }
 }
